@@ -1,0 +1,62 @@
+{
+  "schema_version": 4,
+  "type": "telemetry",
+  "device_id": "smart-locker-01",
+  "timestamp": null,
+  "uptime_ms": 5000,
+  "firmware": "4.0.0",
+  "boot_id": 1,
+  "healthy": true,
+  "network": {
+    "configured": false,
+    "wifi": false,
+    "mqtt": false,
+    "rssi_dbm": 0,
+    "reconnects": 0,
+    "dropped_messages": 0
+  },
+  "security": {
+    "keypad_blocked": false,
+    "failed_attempts": 0
+  },
+  "pending_events": 1,
+  "dropped_events": 0,
+  "lockers": [
+    {
+      "id": 1,
+      "state": "EMPTY",
+      "door_closed": true,
+      "parcel_present": false,
+      "lock_command_active": false,
+      "shipment_id": "",
+      "pickup_ready": false
+    },
+    {
+      "id": 2,
+      "state": "EMPTY",
+      "door_closed": true,
+      "parcel_present": false,
+      "lock_command_active": false,
+      "shipment_id": "",
+      "pickup_ready": false
+    },
+    {
+      "id": 3,
+      "state": "EMPTY",
+      "door_closed": true,
+      "parcel_present": false,
+      "lock_command_active": false,
+      "shipment_id": "",
+      "pickup_ready": false
+    },
+    {
+      "id": 4,
+      "state": "EMPTY",
+      "door_closed": true,
+      "parcel_present": false,
+      "lock_command_active": false,
+      "shipment_id": "",
+      "pickup_ready": false
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+#!/usr/bin/env sh
+set -eu
+cd "$(dirname "$0")/.."
+task_root=$(pwd)
+case "$(uname -s)" in
+  MINGW*|MSYS*|CYGWIN*) task_bin="$task_root/.tools/pio-venv/Scripts" ;;
+  *) task_bin="$task_root/.tools/pio-venv/bin" ;;
+esac
+if [ -d "$task_bin" ]; then
+  PATH="$task_bin:$PATH"
+  export PATH
+fi
+if [ -d "$task_root/.tools/platformio" ]; then
+  # Native Windows tools need a Windows path when invoked through Git Bash.
+  if command -v cygpath >/dev/null 2>&1; then
+    PLATFORMIO_CORE_DIR=$(cygpath -w "$task_root/.tools/platformio")
+  else
+    PLATFORMIO_CORE_DIR="$task_root/.tools/platformio"
+  fi
+  export PLATFORMIO_CORE_DIR
+fi
+task_python() {
+  if [ -x "$task_bin/python.exe" ]; then
+    "$task_bin/python.exe" "$@"
+  elif [ -x "$task_bin/python" ]; then
+    "$task_bin/python" "$@"
+  elif command -v python3 >/dev/null 2>&1; then
+    python3 "$@"
+  else
+    python "$@"
+  fi
+}
+case "${1:-host}" in
+  host) cmake --preset host; cmake --build --preset host ;;
+  test) cmake --preset host; cmake --build --preset host; ctest --preset host ;;
+  demo) cmake --preset host; cmake --build --preset host; task_python -B simulation/server/demo.py --sim build/host/simulation/host/locker_sim ;;
+  firmware) task_python -B tools/pipeline.py --firmware-only --incremental ;;
+  pipeline) task_python -B tools/pipeline.py ;;
+  -h|--help|help) echo 'Usage: sh tools/build.sh [host|test|firmware|pipeline|demo] (default: host)' ;;
+  *) echo 'Usage: sh tools/build.sh [host|test|firmware|pipeline|demo] (default: host)' >&2; exit 2 ;;
+esac

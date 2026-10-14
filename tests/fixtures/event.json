@@ -1,0 +1,18 @@
+{
+  "schema_version": 4,
+  "type": "event",
+  "device_id": "smart-locker-01",
+  "event_id": "smart-locker-01:1",
+  "boot_id": 1,
+  "timestamp": null,
+  "uptime_ms": 0,
+  "event": "device_boot",
+  "locker": 0,
+  "from": "EMPTY",
+  "to": "EMPTY",
+  "door_closed": false,
+  "parcel_present": false,
+  "keypad_blocked": false,
+  "command_id": "",
+  "shipment_id": ""
+}

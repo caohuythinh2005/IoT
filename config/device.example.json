@@ -1,0 +1,9 @@
+{
+  "device_id": "smart-locker-01",
+  "demo_mode": false,
+  "ssid": "your-wifi",
+  "password": "",
+  "mqtt_uri": "mqtts://your-broker.example:8883",
+  "mqtt_user": "",
+  "mqtt_password": ""
+}

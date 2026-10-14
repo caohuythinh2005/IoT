@@ -1,0 +1,5 @@
+add_library(locker_mock STATIC mock.c)
+target_include_directories(locker_mock PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(locker_mock PUBLIC locker_core)
+add_executable(locker_sim main.c)
+target_link_libraries(locker_sim PRIVATE locker_mock)

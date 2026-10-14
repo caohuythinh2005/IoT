@@ -1,0 +1,1049 @@
+{
+  "version": 1,
+  "author": "Smart Locker",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "wokwi-esp32-devkit-v1",
+      "id": "esp",
+      "top": 180,
+      "left": 0,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-lcd2004",
+      "id": "lcd",
+      "top": -130,
+      "left": 0,
+      "attrs": {
+        "pins": "i2c"
+      }
+    },
+    {
+      "type": "wokwi-membrane-keypad",
+      "id": "keypad",
+      "top": 200,
+      "left": 450,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-74hc165",
+      "id": "inputs",
+      "top": 305,
+      "left": -280,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-buzzer",
+      "id": "buzzer",
+      "top": 500,
+      "left": 470,
+      "attrs": {
+        "volume": "0.1"
+      }
+    },
+    {
+      "type": "wokwi-led-ring",
+      "id": "status",
+      "top": -100,
+      "left": 460,
+      "attrs": {
+        "pixels": "4"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "title",
+      "top": -240,
+      "left": -700,
+      "attrs": {
+        "text": "SMART LOCKER - 4 COMPARTMENTS"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "keys",
+      "top": -210,
+      "left": -700,
+      "attrs": {
+        "text": "A: SEND (DEMO) | B: NEXT | C: SERVICE (DEMO) | D: RESET (DEMO) | #: CONFIRM | *: CLEAR"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "legend",
+      "top": -180,
+      "left": -700,
+      "attrs": {
+        "text": "DOOR: LEFT=CLOSED / RIGHT=OPEN | PARCEL: LEFT=ABSENT / RIGHT=PRESENT"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "t0",
+      "top": 45,
+      "left": -700,
+      "attrs": {
+        "text": "LOCKER 1 - SENSORS"
+      }
+    },
+    {
+      "type": "wokwi-slide-switch",
+      "id": "door0",
+      "top": 90,
+      "left": -680,
+      "attrs": {
+        "value": "",
+        "bounce": "0"
+      }
+    },
+    {
+      "type": "wokwi-slide-switch",
+      "id": "parcel0",
+      "top": 90,
+      "left": -500,
+      "attrs": {
+        "value": "",
+        "bounce": "0"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "dl0",
+      "top": 120,
+      "left": -700,
+      "attrs": {
+        "text": "DOOR"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "pl0",
+      "top": 120,
+      "left": -510,
+      "attrs": {
+        "text": "PARCEL"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "lock0",
+      "top": 80,
+      "left": 250,
+      "attrs": {
+        "color": "yellow",
+        "label": "LOCK 1"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r0",
+      "top": 140,
+      "left": 250,
+      "attrs": {
+        "value": "220"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "t1",
+      "top": 195,
+      "left": -700,
+      "attrs": {
+        "text": "LOCKER 2 - SENSORS"
+      }
+    },
+    {
+      "type": "wokwi-slide-switch",
+      "id": "door1",
+      "top": 240,
+      "left": -680,
+      "attrs": {
+        "value": "",
+        "bounce": "0"
+      }
+    },
+    {
+      "type": "wokwi-slide-switch",
+      "id": "parcel1",
+      "top": 240,
+      "left": -500,
+      "attrs": {
+        "value": "",
+        "bounce": "0"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "dl1",
+      "top": 270,
+      "left": -700,
+      "attrs": {
+        "text": "DOOR"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "pl1",
+      "top": 270,
+      "left": -510,
+      "attrs": {
+        "text": "PARCEL"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "lock1",
+      "top": 230,
+      "left": 250,
+      "attrs": {
+        "color": "yellow",
+        "label": "LOCK 2"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r1",
+      "top": 290,
+      "left": 250,
+      "attrs": {
+        "value": "220"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "t2",
+      "top": 345,
+      "left": -700,
+      "attrs": {
+        "text": "LOCKER 3 - SENSORS"
+      }
+    },
+    {
+      "type": "wokwi-slide-switch",
+      "id": "door2",
+      "top": 390,
+      "left": -680,
+      "attrs": {
+        "value": "",
+        "bounce": "0"
+      }
+    },
+    {
+      "type": "wokwi-slide-switch",
+      "id": "parcel2",
+      "top": 390,
+      "left": -500,
+      "attrs": {
+        "value": "",
+        "bounce": "0"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "dl2",
+      "top": 420,
+      "left": -700,
+      "attrs": {
+        "text": "DOOR"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "pl2",
+      "top": 420,
+      "left": -510,
+      "attrs": {
+        "text": "PARCEL"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "lock2",
+      "top": 380,
+      "left": 250,
+      "attrs": {
+        "color": "yellow",
+        "label": "LOCK 3"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r2",
+      "top": 440,
+      "left": 250,
+      "attrs": {
+        "value": "220"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "t3",
+      "top": 495,
+      "left": -700,
+      "attrs": {
+        "text": "LOCKER 4 - SENSORS"
+      }
+    },
+    {
+      "type": "wokwi-slide-switch",
+      "id": "door3",
+      "top": 540,
+      "left": -680,
+      "attrs": {
+        "value": "",
+        "bounce": "0"
+      }
+    },
+    {
+      "type": "wokwi-slide-switch",
+      "id": "parcel3",
+      "top": 540,
+      "left": -500,
+      "attrs": {
+        "value": "",
+        "bounce": "0"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "dl3",
+      "top": 570,
+      "left": -700,
+      "attrs": {
+        "text": "DOOR"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "pl3",
+      "top": 570,
+      "left": -510,
+      "attrs": {
+        "text": "PARCEL"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "lock3",
+      "top": 530,
+      "left": 250,
+      "attrs": {
+        "color": "yellow",
+        "label": "LOCK 4"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r3",
+      "top": 590,
+      "left": 250,
+      "attrs": {
+        "value": "220"
+      }
+    }
+  ],
+  "connections": [
+    [
+      "door0:1",
+      "esp:GND.1",
+      "black",
+      [
+        "v25",
+        "h-55",
+        "*",
+        "v170",
+        "h-35"
+      ]
+    ],
+    [
+      "door0:3",
+      "esp:3V3",
+      "red",
+      [
+        "v-30",
+        "h-70",
+        "*",
+        "v195",
+        "h-60"
+      ]
+    ],
+    [
+      "door0:2",
+      "inputs:D0",
+      "blue",
+      [
+        "v55",
+        "h55",
+        "*",
+        "v35",
+        "h-35"
+      ]
+    ],
+    [
+      "parcel0:1",
+      "esp:GND.1",
+      "black",
+      [
+        "v25",
+        "h-35",
+        "*",
+        "v170",
+        "h-35"
+      ]
+    ],
+    [
+      "parcel0:3",
+      "esp:3V3",
+      "red",
+      [
+        "v-30",
+        "h-50",
+        "*",
+        "v195",
+        "h-60"
+      ]
+    ],
+    [
+      "parcel0:2",
+      "inputs:D1",
+      "orange",
+      [
+        "v64",
+        "h69",
+        "*",
+        "v45",
+        "h-47"
+      ]
+    ],
+    [
+      "esp:D4",
+      "r0:1",
+      "green",
+      [
+        "h35",
+        "*",
+        "v20",
+        "h-30"
+      ]
+    ],
+    [
+      "r0:2",
+      "lock0:A",
+      "green",
+      [
+        "h25",
+        "*",
+        "v20",
+        "h25"
+      ]
+    ],
+    [
+      "lock0:C",
+      "esp:GND.1",
+      "black",
+      [
+        "h85",
+        "v40",
+        "*",
+        "v130",
+        "h170"
+      ]
+    ],
+    [
+      "door1:1",
+      "esp:GND.1",
+      "black",
+      [
+        "v28",
+        "h-55",
+        "*",
+        "v170",
+        "h-35"
+      ]
+    ],
+    [
+      "door1:3",
+      "esp:3V3",
+      "red",
+      [
+        "v-34",
+        "h-70",
+        "*",
+        "v195",
+        "h-60"
+      ]
+    ],
+    [
+      "door1:2",
+      "inputs:D2",
+      "blue",
+      [
+        "v73",
+        "h83",
+        "*",
+        "v55",
+        "h-59"
+      ]
+    ],
+    [
+      "parcel1:1",
+      "esp:GND.1",
+      "black",
+      [
+        "v28",
+        "h-35",
+        "*",
+        "v170",
+        "h-35"
+      ]
+    ],
+    [
+      "parcel1:3",
+      "esp:3V3",
+      "red",
+      [
+        "v-34",
+        "h-50",
+        "*",
+        "v195",
+        "h-60"
+      ]
+    ],
+    [
+      "parcel1:2",
+      "inputs:D3",
+      "orange",
+      [
+        "v82",
+        "h97",
+        "*",
+        "v65",
+        "h-71"
+      ]
+    ],
+    [
+      "esp:D5",
+      "r1:1",
+      "green",
+      [
+        "h51",
+        "*",
+        "v20",
+        "h-30"
+      ]
+    ],
+    [
+      "r1:2",
+      "lock1:A",
+      "green",
+      [
+        "h25",
+        "*",
+        "v20",
+        "h25"
+      ]
+    ],
+    [
+      "lock1:C",
+      "esp:GND.1",
+      "black",
+      [
+        "h95",
+        "v40",
+        "*",
+        "v130",
+        "h170"
+      ]
+    ],
+    [
+      "door2:1",
+      "esp:GND.1",
+      "black",
+      [
+        "v31",
+        "h-55",
+        "*",
+        "v170",
+        "h-35"
+      ]
+    ],
+    [
+      "door2:3",
+      "esp:3V3",
+      "red",
+      [
+        "v-38",
+        "h-70",
+        "*",
+        "v195",
+        "h-60"
+      ]
+    ],
+    [
+      "door2:2",
+      "inputs:D4",
+      "blue",
+      [
+        "v91",
+        "h111",
+        "*",
+        "v75",
+        "h-83"
+      ]
+    ],
+    [
+      "parcel2:1",
+      "esp:GND.1",
+      "black",
+      [
+        "v31",
+        "h-35",
+        "*",
+        "v170",
+        "h-35"
+      ]
+    ],
+    [
+      "parcel2:3",
+      "esp:3V3",
+      "red",
+      [
+        "v-38",
+        "h-50",
+        "*",
+        "v195",
+        "h-60"
+      ]
+    ],
+    [
+      "parcel2:2",
+      "inputs:D5",
+      "orange",
+      [
+        "v100",
+        "h125",
+        "*",
+        "v85",
+        "h-95"
+      ]
+    ],
+    [
+      "esp:D23",
+      "r2:1",
+      "green",
+      [
+        "h67",
+        "*",
+        "v20",
+        "h-30"
+      ]
+    ],
+    [
+      "r2:2",
+      "lock2:A",
+      "green",
+      [
+        "h25",
+        "*",
+        "v20",
+        "h25"
+      ]
+    ],
+    [
+      "lock2:C",
+      "esp:GND.1",
+      "black",
+      [
+        "h105",
+        "v40",
+        "*",
+        "v130",
+        "h170"
+      ]
+    ],
+    [
+      "door3:1",
+      "esp:GND.1",
+      "black",
+      [
+        "v34",
+        "h-55",
+        "*",
+        "v170",
+        "h-35"
+      ]
+    ],
+    [
+      "door3:3",
+      "esp:3V3",
+      "red",
+      [
+        "v-42",
+        "h-70",
+        "*",
+        "v195",
+        "h-60"
+      ]
+    ],
+    [
+      "door3:2",
+      "inputs:D6",
+      "blue",
+      [
+        "v109",
+        "h139",
+        "*",
+        "v95",
+        "h-107"
+      ]
+    ],
+    [
+      "parcel3:1",
+      "esp:GND.1",
+      "black",
+      [
+        "v34",
+        "h-35",
+        "*",
+        "v170",
+        "h-35"
+      ]
+    ],
+    [
+      "parcel3:3",
+      "esp:3V3",
+      "red",
+      [
+        "v-42",
+        "h-50",
+        "*",
+        "v195",
+        "h-60"
+      ]
+    ],
+    [
+      "parcel3:2",
+      "inputs:D7",
+      "orange",
+      [
+        "v118",
+        "h153",
+        "*",
+        "v105",
+        "h-119"
+      ]
+    ],
+    [
+      "esp:D27",
+      "r3:1",
+      "green",
+      [
+        "h83",
+        "*",
+        "v20",
+        "h-30"
+      ]
+    ],
+    [
+      "r3:2",
+      "lock3:A",
+      "green",
+      [
+        "h25",
+        "*",
+        "v20",
+        "h25"
+      ]
+    ],
+    [
+      "lock3:C",
+      "esp:GND.1",
+      "black",
+      [
+        "h115",
+        "v40",
+        "*",
+        "v130",
+        "h170"
+      ]
+    ],
+    [
+      "keypad:R1",
+      "esp:D13",
+      "purple",
+      [
+        "v95",
+        "h-130",
+        "*",
+        "h35"
+      ]
+    ],
+    [
+      "keypad:R2",
+      "esp:D14",
+      "purple",
+      [
+        "v107",
+        "h-144",
+        "*",
+        "h45"
+      ]
+    ],
+    [
+      "keypad:R3",
+      "esp:D18",
+      "purple",
+      [
+        "v119",
+        "h-158",
+        "*",
+        "h55"
+      ]
+    ],
+    [
+      "keypad:R4",
+      "esp:D19",
+      "purple",
+      [
+        "v131",
+        "h-172",
+        "*",
+        "h65"
+      ]
+    ],
+    [
+      "keypad:C1",
+      "esp:D16",
+      "magenta",
+      [
+        "v143",
+        "h-186",
+        "*",
+        "h75"
+      ]
+    ],
+    [
+      "keypad:C2",
+      "esp:D17",
+      "magenta",
+      [
+        "v155",
+        "h-200",
+        "*",
+        "h85"
+      ]
+    ],
+    [
+      "keypad:C3",
+      "esp:D25",
+      "magenta",
+      [
+        "v167",
+        "h-214",
+        "*",
+        "h95"
+      ]
+    ],
+    [
+      "keypad:C4",
+      "esp:D26",
+      "magenta",
+      [
+        "v179",
+        "h-228",
+        "*",
+        "h105"
+      ]
+    ],
+    [
+      "lcd:SDA",
+      "esp:D21",
+      "green",
+      [
+        "h-25",
+        "*",
+        "h25"
+      ]
+    ],
+    [
+      "lcd:SCL",
+      "esp:D22",
+      "blue",
+      [
+        "h-40",
+        "*",
+        "h40"
+      ]
+    ],
+    [
+      "lcd:VCC",
+      "esp:VIN",
+      "red",
+      [
+        "h-90",
+        "*",
+        "v80",
+        "h-90"
+      ]
+    ],
+    [
+      "lcd:GND",
+      "esp:GND.1",
+      "black",
+      [
+        "h-75",
+        "*",
+        "v80",
+        "h-75"
+      ]
+    ],
+    [
+      "inputs:PL",
+      "esp:D32",
+      "purple",
+      [
+        "v-70",
+        "h90",
+        "*",
+        "h-25"
+      ]
+    ],
+    [
+      "inputs:CP",
+      "esp:D33",
+      "cyan",
+      [
+        "v-84",
+        "h106",
+        "*",
+        "h-39"
+      ]
+    ],
+    [
+      "inputs:Q7",
+      "esp:D34",
+      "blue",
+      [
+        "v-98",
+        "h122",
+        "*",
+        "h-53"
+      ]
+    ],
+    [
+      "inputs:CE",
+      "esp:GND.1",
+      "black",
+      [
+        "v100",
+        "*",
+        "v120",
+        "h-140"
+      ]
+    ],
+    [
+      "inputs:DS",
+      "esp:GND.1",
+      "black",
+      [
+        "v100",
+        "*",
+        "v120",
+        "h-140"
+      ]
+    ],
+    [
+      "inputs:GND",
+      "esp:GND.1",
+      "black",
+      [
+        "v100",
+        "*",
+        "v120",
+        "h-140"
+      ]
+    ],
+    [
+      "inputs:VCC",
+      "esp:3V3",
+      "red",
+      [
+        "v100",
+        "*",
+        "v120",
+        "h-140"
+      ]
+    ],
+    [
+      "buzzer:2",
+      "esp:D15",
+      "brown",
+      [
+        "v60",
+        "h-80",
+        "*",
+        "h120"
+      ]
+    ],
+    [
+      "buzzer:1",
+      "esp:GND.1",
+      "black",
+      [
+        "v60",
+        "h-80",
+        "*",
+        "h120"
+      ]
+    ],
+    [
+      "status:DIN",
+      "esp:D2",
+      "green",
+      [
+        "v40",
+        "h-90",
+        "*",
+        "h100"
+      ]
+    ],
+    [
+      "status:VCC",
+      "esp:VIN",
+      "red",
+      [
+        "h80",
+        "v-90",
+        "*",
+        "v110",
+        "h210"
+      ]
+    ],
+    [
+      "status:GND",
+      "esp:GND.1",
+      "black",
+      [
+        "h80",
+        "v-90",
+        "*",
+        "v110",
+        "h210"
+      ]
+    ],
+    [
+      "esp:TX0",
+      "$serialMonitor:RX",
+      "",
+      []
+    ],
+    [
+      "esp:RX0",
+      "$serialMonitor:TX",
+      "",
+      []
+    ]
+  ],
+  "dependencies": {}
+}

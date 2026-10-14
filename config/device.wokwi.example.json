@@ -1,0 +1,9 @@
+{
+  "device_id": "smart-locker-01",
+  "ssid": "Wokwi-GUEST",
+  "password": "",
+  "mqtt_uri": "mqtt://host.wokwi.internal:1883",
+  "mqtt_user": "",
+  "mqtt_password": "",
+  "demo_mode": true
+}

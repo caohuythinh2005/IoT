@@ -1,0 +1,123 @@
+menu "Smart Locker"
+config LOCKER_DEVICE_ID
+    string "DEVICE_ID"
+    default "smart-locker-01"
+config LOCKER_WIFI_SSID
+    string "WIFI_SSID"
+    default "Wokwi-GUEST"
+config LOCKER_WIFI_PASSWORD
+    string "WIFI_PASSWORD"
+    default ""
+config LOCKER_MQTT_URI
+    string "MQTT_URI"
+    default ""
+config LOCKER_MQTT_USER
+    string "MQTT_USER"
+    default ""
+config LOCKER_MQTT_PASSWORD
+    string "MQTT_PASSWORD"
+    default ""
+config LOCKER_DEMO_MODE
+    bool "Enable local demo controls (disable for deployment)"
+    default y
+config LOCKER_LOCK_MS
+    int "LOCK_MS"
+    default 3000
+config LOCKER_ACTION_MS
+    int "ACTION_MS"
+    default 60000
+config LOCKER_REQUEST_TIMEOUT_MS
+    int "Online request timeout (ms)"
+    range 1000 30000
+    default 10000
+config LOCKER_BLOCK_MS
+    int "BLOCK_MS"
+    default 120000
+config LOCKER_ALARM_MS
+    int "ALARM_MS"
+    default 5000
+config LOCKER_TELEMETRY_MS
+    int "TELEMETRY_MS"
+    default 5000
+config LOCKER_EVENT_RETRY_MS
+    int "EVENT_RETRY_MS"
+    default 5000
+config LOCKER_DEBOUNCE_MS
+    int "DEBOUNCE_MS"
+    default 40
+config LOCKER_KEYPAD_SCAN_MS
+    int "Keypad scan interval (ms)"
+    range 1 10
+    default 5
+config LOCKER_KEYPAD_PRESS_MS
+    int "Keypad press debounce (ms)"
+    range 5 100
+    default 10
+config LOCKER_KEYPAD_RELEASE_MS
+    int "Keypad release debounce (ms)"
+    range 5 100
+    default 10
+config LOCKER_MAX_ATTEMPTS
+    int "MAX_ATTEMPTS"
+    default 3
+config LOCKER_LOCK_1
+    int "LOCK_1"
+    default 4
+config LOCKER_LOCK_2
+    int "LOCK_2"
+    default 5
+config LOCKER_LOCK_3
+    int "LOCK_3"
+    default 23
+config LOCKER_LOCK_4
+    int "LOCK_4"
+    default 27
+config LOCKER_ROW_1
+    int "ROW_1"
+    default 13
+config LOCKER_ROW_2
+    int "ROW_2"
+    default 14
+config LOCKER_ROW_3
+    int "ROW_3"
+    default 18
+config LOCKER_ROW_4
+    int "ROW_4"
+    default 19
+config LOCKER_COL_1
+    int "COL_1"
+    default 16
+config LOCKER_COL_2
+    int "COL_2"
+    default 17
+config LOCKER_COL_3
+    int "COL_3"
+    default 25
+config LOCKER_COL_4
+    int "COL_4"
+    default 26
+config LOCKER_SENSOR_LOAD
+    int "SENSOR_LOAD"
+    default 32
+config LOCKER_SENSOR_CLOCK
+    int "SENSOR_CLOCK"
+    default 33
+config LOCKER_SENSOR_DATA
+    int "SENSOR_DATA"
+    default 34
+config LOCKER_BUZZER
+    int "BUZZER"
+    default 15
+config LOCKER_STATUS_LED
+    int "STATUS_LED"
+    default 2
+config LOCKER_LCD_SDA
+    int "LCD_SDA"
+    default 21
+config LOCKER_LCD_SCL
+    int "LCD_SCL"
+    default 22
+config LOCKER_LCD_ADDRESS
+    int "LCD_ADDRESS"
+    default 39
+endmenu

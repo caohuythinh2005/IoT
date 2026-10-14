@@ -1,0 +1,24 @@
+param([ValidateSet('firmware','host','test','pipeline','demo')][string]$Target='firmware')
+$ErrorActionPreference='Stop'
+$taskRoot=Split-Path -Parent $PSScriptRoot
+$taskOldPath=$env:PATH
+$taskOldCore=$env:PLATFORMIO_CORE_DIR
+Push-Location $taskRoot
+try {
+  $taskBin=Join-Path $taskRoot '.tools/pio-venv/Scripts'
+  if(Test-Path -LiteralPath $taskBin){$env:PATH="$taskBin;$env:PATH"}
+  if(Test-Path -LiteralPath '.tools/platformio'){$env:PLATFORMIO_CORE_DIR=Join-Path $taskRoot '.tools/platformio'}
+  if($Target -eq 'pipeline') {
+    & python -B tools/pipeline.py
+  } elseif($Target -eq 'firmware') {
+    & python -B tools/pipeline.py --firmware-only --incremental
+  } else {
+    & cmake --preset host
+    if($LASTEXITCODE -ne 0){throw 'Host CMake configure failed'}
+    & cmake --build --preset host
+    if($LASTEXITCODE -ne 0){throw 'Host build failed'}
+    if($Target -eq 'test'){ & ctest --preset host }
+    if($Target -eq 'demo'){ & python -B simulation/server/demo.py --sim build/host/simulation/host/locker_sim.exe }
+  }
+  if($LASTEXITCODE -ne 0){throw "$Target failed; see build/validation logs"}
+} finally {$env:PATH=$taskOldPath;$env:PLATFORMIO_CORE_DIR=$taskOldCore;Pop-Location}

@@ -1,0 +1,143 @@
+# Smart Locker â€” C11 firmware and edge device
+
+ESP32 / ESP-IDF 5.3.1 + CMake. Device logic is portable C11; the mock server and
+build tools use Python. Pickup authorization is online: the device never stores,
+generates or compares pickup codes.
+
+## Layout
+
+```text
+include/                  Public APIs: app, locker, panel, edge, protocol, ports, config
+src/app/                  Composition, online request lifecycle, durable command handling
+src/locker/               Physical compartment state machine, no credential validation
+src/panel/                English LCD content and portable keypad debounce
+src/edge/                 Telemetry and private durable outbox layout
+src/protocol/             JSON schema v4 and message DTOs
+src/platform/esp32/       GPIO/keypad/LCD, Wi-Fi/MQTT, clock, NVS, provisioning
+src/config/               Defaults and validation
+config/esp32/             Kconfig, SDK defaults, partitions, PlatformIO launcher
+simulation/host/          Actual C device executable and mock hardware ports
+simulation/hardware/      Single Wokwi diagram and launcher
+simulation/server/        SQLite authorization, MQTT receiver, PC demo and bridge
+tests/                    C unit tests, server tests, actual executable integration
+tools/                    Build, firmware staging and provisioning
+docs/                     Architecture, protocol, testing and editable flow diagram
+third_party/cjson/        cJSON source and MIT license for native builds
+build/                    All generated files (ignored)
+```
+
+The root build entries are CMakeLists.txt, CMakePresets.json and build.bat.
+Private headers stay beside sources; public headers are grouped by responsibility.
+
+## Windows quick start
+
+Open PowerShell in this directory:
+
+```powershell
+.\build.bat            # Configure/build the PC simulator
+.\build.bat test       # Build and run all eight CTest groups
+.\build.bat demo       # Build PC, run device + online server with an English LCD
+.\build.bat firmware   # ESP32 firmware and Wokwi artifacts
+.\build.bat pipeline   # Fresh host + tests + firmware + staging + hash verification
+```
+
+On this machine tools are discovered in .tools/pio-venv/Scripts. Else install a
+C11 compiler, CMake >=3.21, Ninja and Python >=3.11. For Linux use
+`sh tools/build.sh host|test|demo|firmware|pipeline`.
+
+Direct native CMake commands:
+
+```sh
+cmake --preset host
+cmake --build --preset host
+ctest --preset host
+```
+
+## Try the online flow without a broker
+
+Run `.\build.bat demo`, then enter each command separately:
+
+```text
+send
+open 1
+put 1
+close 1
+```
+
+After the device confirms the parcel is stored, the SERVER prints
+`RECIPIENT DEMO CODE: ...`. This is a simulated recipient delivery channel,
+not device telemetry. Wait until the LCD says Ready for pickup. Then enter:
+
+```text
+key <six-digit-code>#
+open 1
+take 1
+close 1
+```
+
+Use `next` to change the displayed compartment; a valid grant selects its actual
+compartment. `offline` / `online` simulate the connection. `quit` exits.
+The demo starts fresh each run; use the MQTT server for persistent SQLite state.
+The lower-level executable is build/host/simulation/host/locker_sim.exe on Windows;
+it accepts JSON actions and emits machine-readable transport and panel packets.
+
+## Wokwi with a local server
+
+1. Run a local broker, e.g. `docker compose -f simulation/server/compose.yaml up`.
+   The supplied broker binds only to 127.0.0.1:1883 for local testing.
+2. Install optional server dependencies with
+   `python -m pip install -r simulation/server/requirements.txt`.
+3. Start `python simulation/server/receiver.py --host 127.0.0.1` from the repo root.
+4. Set the simulated device MQTT URI to `mqtt://host.wokwi.internal:1883` using
+   Kconfig or UART provisioning. See config/device.wokwi.example.json.
+5. Run `.\build.bat firmware`. Open simulation/hardware as the VS Code folder,
+   then F1 -> Wokwi: Start Simulator. Keep the simulator visible.
+6. Wait for Wi-Fi/MQTT and clock synchronization. A requests a deposit from the
+   server; digits + # request pickup authorization. Codes appear in the server's
+   DEMO DELIVERY output after storage, never on the device LCD.
+
+Wokwi VS Code includes the private gateway; host.wokwi.internal addresses the host:
+[project configuration](https://docs.wokwi.com/vscode/project-config),
+[networking](https://docs.wokwi.com/guides/esp32-wifi#connecting-to-your-local-machine).
+This broker setup is local simulation. Deploy with verified TLS, device credentials
+and broker ACLs: only that device may publish its requests/events and only the
+server may publish its command/auth_response topics. No public broker is selected.
+
+A: request deposit (demo control); B: next compartment; *: clear input; #: submit;
+C/D: service open/reset (demo only). Door switches: left closed, right open.
+Parcel switches: left absent, right present. No server means no normal pickup.
+
+## ESP32 build details
+
+With an activated ESP-IDF terminal:
+
+```sh
+idf.py -B build/esp32 set-target esp32
+idf.py -B build/esp32 menuconfig
+idf.py -B build/esp32 build
+python -B tools/stage_wokwi.py --native
+```
+
+The Windows launcher uses the pinned local PlatformIO ESP-IDF toolchain when
+idf.py is absent. SDK options are under config/esp32. Runtime identity, credentials
+and demo_mode can be provisioned with tools/provision.py. Do not commit real
+credentials; config/*.local.json is ignored. build/esp32 contains the ELF, images,
+flasher_args.json and SHA256 manifest consumed by Wokwi.
+
+The local cached ESP-IDF SDK has a Git-version guard for this repository's initial
+uncommitted state; it lives only in .tools. A normal SDK installed outside the
+repository does not need that guard. No Git history is created by build tools.
+
+## Flow and validation
+
+![Online pickup](docs/diagrams/online-pickup.png)
+
+Editable sources: [Mermaid](docs/diagrams/online-pickup.mmd), [SVG](docs/diagrams/online-pickup.svg).
+See [architecture](docs/architecture.md), [schema v4](docs/mqtt-protocol.md),
+[testing](docs/testing.md) and [migration](docs/online-pickup.md).
+
+Eight CTest groups include authorization races across separate DB connections,
+retries/reboot, single-use codes, stale/unmatched grants, offline timeout,
+commit-before-actuation, full C/server workflow and keypad timing. Pipeline reports
+and logs are in build/validation. Native tests and cross-compilation do not prove
+live Wokwi networking, TLS interoperability or physical lock behavior.
