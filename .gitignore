@@ -1,0 +1,36 @@
+# Environment Variables (Bảo mật tài khoản & mật khẩu)
+.env
+.env.local
+.env.*.local
+
+# Virtual Environment
+.venv/
+venv/
+env/
+ENV/
+
+# Python Cache & Bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+
+# SQLite Database (Dữ liệu cục bộ không đẩy lên Git)
+*.db
+*.sqlite
+*.sqlite3
+smart_locker.db
+
+# Postman Local Cache
+.postman/
+
+# Logs
+*.log
+
+# IDE & OS
+.idea/
+.vscode/
+Thumbs.db
+Desktop.ini
+.DS_Store

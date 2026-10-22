@@ -1,0 +1,44 @@
+from pydantic_settings import BaseSettings, SettingsConfigDict
+from typing import Optional
+
+class Settings(BaseSettings):
+    PROJECT_NAME: str = "Smart Locker Backend"
+    VERSION: str = "1.0.0"
+    API_V1_STR: str = "/api/v1"
+    
+    # Database
+    DATABASE_URL: str = "sqlite:///./smart_locker.db"
+    
+    # JWT Authentication
+    SECRET_KEY: str = "smart_locker_secret_key_hust_iot_2026_super_secure"
+    ALGORITHM: str = "HS256"
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24  # 1 day
+    
+    # Device Configuration
+    DEFAULT_DEVICE_ID: str = "LOCKER_HN_01"
+    TOTAL_SLOTS: int = 4
+    
+    # MQTT Broker Configuration
+    MQTT_BROKER_HOST: str = "broker.emqx.io"
+    MQTT_BROKER_PORT: int = 1883
+    MQTT_USERNAME: Optional[str] = None
+    MQTT_PASSWORD: Optional[str] = None
+    MQTT_KEEPALIVE: int = 60
+    
+    # Gmail SMTP Configuration
+    SMTP_HOST: str = "smtp.gmail.com"
+    SMTP_PORT: int = 587
+    SMTP_USER: str = "your_email@gmail.com"
+    SMTP_PASSWORD: str = "your_app_password"  # Google App Password (16 ký tự)
+    ADMIN_EMAIL: str = "admin_locker@gmail.com"
+    
+    # Business Logic
+    OTP_EXPIRE_HOURS: int = 24
+    MAX_FAILED_ATTEMPTS: int = 3
+    LOCKOUT_SECONDS: int = 120
+    DEFAULT_UNLOCK_DURATION_MS: int = 3000
+    ALARM_DURATION_MS: int = 5000
+
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="allow")
+
+settings = Settings()

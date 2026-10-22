@@ -1,0 +1,217 @@
+info:
+  name: Smart Locker IoT API Collection
+  _postman_id: c1f7b8a2-8921-4d32-bf76-e82713f89012
+  description: Bộ API Collection cho Đồ án Hệ thống tủ đồ thông minh (Smart Locker)
+    - HUST
+  schema: https://schema.getpostman.com/json/collection/v2.1.0/collection.json
+variable:
+- key: base_url
+  value: http://localhost:8000/api/v1
+  type: string
+- key: admin_token
+  value: ''
+  type: string
+- key: shipper_token
+  value: ''
+  type: string
+item:
+- name: 1. Authentication
+  item:
+  - name: Login as Admin
+    event:
+    - listen: test
+      script:
+        exec:
+        - var jsonData = pm.response.json();
+        - pm.collectionVariables.set('admin_token', jsonData.access_token);
+        type: text/javascript
+    request:
+      method: POST
+      header:
+      - key: Content-Type
+        value: application/json
+      body:
+        mode: raw
+        raw: "{\n  \"username\": \"admin\",\n  \"password\": \"admin123\"\n}"
+      url:
+        raw: '{{base_url}}/auth/login'
+        host:
+        - '{{base_url}}'
+        path:
+        - auth
+        - login
+  - name: Login as Shipper
+    event:
+    - listen: test
+      script:
+        exec:
+        - var jsonData = pm.response.json();
+        - pm.collectionVariables.set('shipper_token', jsonData.access_token);
+        type: text/javascript
+    request:
+      method: POST
+      header:
+      - key: Content-Type
+        value: application/json
+      body:
+        mode: raw
+        raw: "{\n  \"username\": \"shipper\",\n  \"password\": \"shipper123\"\n}"
+      url:
+        raw: '{{base_url}}/auth/login'
+        host:
+        - '{{base_url}}'
+        path:
+        - auth
+        - login
+- name: 2. Shipper Operations
+  item:
+  - name: Deposit Package (Auto-assign Locker & Send OTP)
+    request:
+      method: POST
+      header:
+      - key: Content-Type
+        value: application/json
+      - key: Authorization
+        value: Bearer {{shipper_token}}
+      body:
+        mode: raw
+        raw: "{\n  \"receiver_phone\": \"0912345678\",\n  \"receiver_email\": \"receiver@example.com\"\
+          \n}"
+      url:
+        raw: '{{base_url}}/packages/deposit'
+        host:
+        - '{{base_url}}'
+        path:
+        - packages
+        - deposit
+  - name: Get Active Packages
+    request:
+      method: GET
+      header:
+      - key: Authorization
+        value: Bearer {{shipper_token}}
+      url:
+        raw: '{{base_url}}/packages/active'
+        host:
+        - '{{base_url}}'
+        path:
+        - packages
+        - active
+- name: 3. Customer Operations
+  item:
+  - name: Verify OTP (Collect Package via API)
+    request:
+      method: POST
+      header:
+      - key: Content-Type
+        value: application/json
+      body:
+        mode: raw
+        raw: "{\n  \"otp\": \"583921\"\n}"
+      url:
+        raw: '{{base_url}}/packages/verify-otp'
+        host:
+        - '{{base_url}}'
+        path:
+        - packages
+        - verify-otp
+- name: 4. Lockers (Digital Twin Real-Time)
+  item:
+  - name: Get All 4 Lockers State
+    request:
+      method: GET
+      url:
+        raw: '{{base_url}}/lockers'
+        host:
+        - '{{base_url}}'
+        path:
+        - lockers
+  - name: 'Get Locker #1 Details'
+    request:
+      method: GET
+      url:
+        raw: '{{base_url}}/lockers/1'
+        host:
+        - '{{base_url}}'
+        path:
+        - lockers
+        - '1'
+  - name: Force Open Locker (Admin)
+    request:
+      method: POST
+      header:
+      - key: Content-Type
+        value: application/json
+      - key: Authorization
+        value: Bearer {{admin_token}}
+      body:
+        mode: raw
+        raw: "{\n  \"reason\": \"Handling expired parcel\"\n}"
+      url:
+        raw: '{{base_url}}/lockers/1/force-open'
+        host:
+        - '{{base_url}}'
+        path:
+        - lockers
+        - '1'
+        - force-open
+- name: 5. Admin Operations & Monitoring
+  item:
+  - name: Get Device Registry Info
+    request:
+      method: GET
+      header:
+      - key: Authorization
+        value: Bearer {{admin_token}}
+      url:
+        raw: '{{base_url}}/admin/device'
+        host:
+        - '{{base_url}}'
+        path:
+        - admin
+        - device
+  - name: Get System Audit Logs
+    request:
+      method: GET
+      header:
+      - key: Authorization
+        value: Bearer {{admin_token}}
+      url:
+        raw: '{{base_url}}/admin/logs?limit=50'
+        host:
+        - '{{base_url}}'
+        path:
+        - admin
+        - logs
+        query:
+        - key: limit
+          value: '50'
+  - name: Trigger Alarm Manually
+    request:
+      method: POST
+      header:
+      - key: Authorization
+        value: Bearer {{admin_token}}
+      url:
+        raw: '{{base_url}}/admin/alarm?duration_ms=5000'
+        host:
+        - '{{base_url}}'
+        path:
+        - admin
+        - alarm
+        query:
+        - key: duration_ms
+          value: '5000'
+  - name: Reset Brute-force Lockout
+    request:
+      method: POST
+      header:
+      - key: Authorization
+        value: Bearer {{admin_token}}
+      url:
+        raw: '{{base_url}}/admin/reset-lockout'
+        host:
+        - '{{base_url}}'
+        path:
+        - admin
+        - reset-lockout

@@ -1,0 +1,518 @@
+openapi: 3.1.0
+info:
+  title: Smart Locker Backend
+  description: Backend API & IoT MQTT Server cho Hệ thống tủ đồ thông minh (Smart
+    Locker) - HUST
+  version: 1.0.0
+paths:
+  /api/v1/auth/login:
+    post:
+      tags:
+      - Authentication
+      summary: Login
+      operationId: login_api_v1_auth_login_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/auth/me:
+    get:
+      tags:
+      - Authentication
+      summary: Get Me
+      operationId: get_me_api_v1_auth_me_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+      security:
+      - HTTPBearer: []
+  /api/v1/lockers:
+    get:
+      tags:
+      - Lockers (Digital Twin)
+      summary: Get All Lockers
+      description: Lấy trạng thái thời gian thực của toàn bộ 4 ngăn tủ (Digital Twin).
+      operationId: get_all_lockers_api_v1_lockers_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/LockerSlotResponse'
+                type: array
+                title: Response Get All Lockers Api V1 Lockers Get
+  /api/v1/lockers/{slot_id}:
+    get:
+      tags:
+      - Lockers (Digital Twin)
+      summary: Get Locker By Id
+      operationId: get_locker_by_id_api_v1_lockers__slot_id__get
+      parameters:
+      - name: slot_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Slot Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LockerSlotResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/lockers/{slot_id}/force-open:
+    post:
+      tags:
+      - Lockers (Digital Twin)
+      summary: Force Open Locker
+      description: Admin mở cưỡng bức ngăn tủ bất kỳ (dành cho xử lý hàng quá hạn/bỏ
+        quên).
+      operationId: force_open_locker_api_v1_lockers__slot_id__force_open_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: slot_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Slot Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ForceOpenRequest'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/packages/deposit:
+    post:
+      tags:
+      - Packages & OTP Management
+      summary: Deposit Package
+      description: 'Shipper gửi hàng:
+
+        1. Tự động tìm ngăn tủ trống (EMPTY).
+
+        2. Gửi lệnh MQTT mở ngăn tủ để Shipper đặt hàng vào.
+
+        3. Sinh mã OTP 6 số ngẫu nhiên (hạn 24 giờ).
+
+        4. Gửi OTP qua Gmail SMTP tới người nhận.'
+      operationId: deposit_package_api_v1_packages_deposit_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DepositRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DepositResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
+  /api/v1/packages/verify-otp:
+    post:
+      tags:
+      - Packages & OTP Management
+      summary: Verify Otp Endpoint
+      description: Xác thực mã OTP thông qua HTTP API (tương đương với khách nhập
+        từ bàn phím).
+      operationId: verify_otp_endpoint_api_v1_packages_verify_otp_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerifyOtpRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/packages/active:
+    get:
+      tags:
+      - Packages & OTP Management
+      summary: Get Active Packages
+      description: Xem danh sách các bưu kiện đang chờ nhận.
+      operationId: get_active_packages_api_v1_packages_active_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+      security:
+      - HTTPBearer: []
+  /api/v1/admin/device:
+    get:
+      tags:
+      - Admin Operations
+      summary: Get Device Info
+      description: Lấy thông tin Device Registry phần cứng (IP, MAC, firmware version,
+        heartbeat).
+      operationId: get_device_info_api_v1_admin_device_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+      security:
+      - HTTPBearer: []
+  /api/v1/admin/logs:
+    get:
+      tags:
+      - Admin Operations
+      summary: Get System Logs
+      description: Xem nhật ký hệ thống (mở tủ, gửi đồ, nhập sai, brute-force).
+      operationId: get_system_logs_api_v1_admin_logs_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          default: 50
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SystemLogResponse'
+                title: Response Get System Logs Api V1 Admin Logs Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/admin/alarm:
+    post:
+      tags:
+      - Admin Operations
+      summary: Trigger Alarm Manual
+      description: Admin kích hoạt còi báo động khẩn cấp bằng tay.
+      operationId: trigger_alarm_manual_api_v1_admin_alarm_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: duration_ms
+        in: query
+        required: false
+        schema:
+          type: integer
+          default: 5000
+          title: Duration Ms
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/admin/reset-lockout:
+    post:
+      tags:
+      - Admin Operations
+      summary: Reset Lockout
+      description: Admin mở khóa cưỡng bức trạng thái Brute-force lockout.
+      operationId: reset_lockout_api_v1_admin_reset_lockout_post
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+      security:
+      - HTTPBearer: []
+  /:
+    get:
+      tags:
+      - Health Check
+      summary: Root
+      operationId: root__get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+components:
+  schemas:
+    DepositRequest:
+      properties:
+        receiver_phone:
+          type: string
+          title: Receiver Phone
+        receiver_email:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Receiver Email
+      type: object
+      required:
+      - receiver_phone
+      title: DepositRequest
+    DepositResponse:
+      properties:
+        message:
+          type: string
+          title: Message
+        slot_id:
+          type: integer
+          title: Slot Id
+        receiver_phone:
+          type: string
+          title: Receiver Phone
+        receiver_email:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Receiver Email
+        otp:
+          type: string
+          title: Otp
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        expires_at:
+          type: string
+          format: date-time
+          title: Expires At
+      type: object
+      required:
+      - message
+      - slot_id
+      - receiver_phone
+      - receiver_email
+      - otp
+      - created_at
+      - expires_at
+      title: DepositResponse
+    ForceOpenRequest:
+      properties:
+        reason:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Reason
+          default: Admin force open
+      type: object
+      title: ForceOpenRequest
+    HTTPValidationError:
+      properties:
+        detail:
+          items:
+            $ref: '#/components/schemas/ValidationError'
+          type: array
+          title: Detail
+      type: object
+      title: HTTPValidationError
+    LockerSlotResponse:
+      properties:
+        slot_id:
+          type: integer
+          title: Slot Id
+        status:
+          type: string
+          title: Status
+        door:
+          type: string
+          title: Door
+        lock:
+          type: string
+          title: Lock
+        package:
+          type: boolean
+          title: Package
+        vbat:
+          type: number
+          title: Vbat
+        rssi:
+          type: integer
+          title: Rssi
+        last_update:
+          type: integer
+          title: Last Update
+      type: object
+      required:
+      - slot_id
+      - status
+      - door
+      - lock
+      - package
+      - vbat
+      - rssi
+      - last_update
+      title: LockerSlotResponse
+    LoginRequest:
+      properties:
+        username:
+          type: string
+          title: Username
+        password:
+          type: string
+          title: Password
+      type: object
+      required:
+      - username
+      - password
+      title: LoginRequest
+    SystemLogResponse:
+      properties:
+        id:
+          type: integer
+          title: Id
+        timestamp:
+          type: string
+          format: date-time
+          title: Timestamp
+        event_type:
+          type: string
+          title: Event Type
+        slot_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Slot Id
+        details:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Details
+      type: object
+      required:
+      - id
+      - timestamp
+      - event_type
+      - slot_id
+      - details
+      title: SystemLogResponse
+    TokenResponse:
+      properties:
+        access_token:
+          type: string
+          title: Access Token
+        token_type:
+          type: string
+          title: Token Type
+          default: bearer
+        role:
+          type: string
+          title: Role
+        username:
+          type: string
+          title: Username
+      type: object
+      required:
+      - access_token
+      - role
+      - username
+      title: TokenResponse
+    ValidationError:
+      properties:
+        loc:
+          items:
+            anyOf:
+            - type: string
+            - type: integer
+          type: array
+          title: Location
+        msg:
+          type: string
+          title: Message
+        type:
+          type: string
+          title: Error Type
+        input:
+          title: Input
+        ctx:
+          type: object
+          title: Context
+      type: object
+      required:
+      - loc
+      - msg
+      - type
+      title: ValidationError
+    VerifyOtpRequest:
+      properties:
+        otp:
+          type: string
+          title: Otp
+      type: object
+      required:
+      - otp
+      title: VerifyOtpRequest
+  securitySchemes:
+    HTTPBearer:
+      type: http
+      scheme: bearer
