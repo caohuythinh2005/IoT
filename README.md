@@ -1,143 +1,76 @@
-# Smart Locker â€” C11 firmware and edge device
+# Smart Locker workspace
 
-ESP32 / ESP-IDF 5.3.1 + CMake. Device logic is portable C11; the mock server and
-build tools use Python. Pickup authorization is online: the device never stores,
-generates or compares pickup codes.
+Two independently built projects share the [schema-v4 MQTT contract](docs/mqtt-protocol.md).
 
-## Layout
+- `firmware/`: portable C11 core, ESP32 adapters, CMake, Wokwi, host simulator and firmware tests.
+- `backend/`: FastAPI, account management, transactional pickup authorization, recipient delivery and MQTT device gateway.
+- `docs/`: shared architecture, protocol and integration guide.
+- `tools/`: Windows development launcher and loopback-only MQTT broker.
+- `.tools/`: ignored local compiler/SDK cache, retained at its existing path.
 
-```text
-include/                  Public APIs: app, locker, panel, edge, protocol, ports, config
-src/app/                  Composition, online request lifecycle, durable command handling
-src/locker/               Physical compartment state machine, no credential validation
-src/panel/                English LCD content and portable keypad debounce
-src/edge/                 Telemetry and private durable outbox layout
-src/protocol/             JSON schema v4 and message DTOs
-src/platform/esp32/       GPIO/keypad/LCD, Wi-Fi/MQTT, clock, NVS, provisioning
-src/config/               Defaults and validation
-config/esp32/             Kconfig, SDK defaults, partitions, PlatformIO launcher
-simulation/host/          Actual C device executable and mock hardware ports
-simulation/hardware/      Single Wokwi diagram and launcher
-simulation/server/        SQLite authorization, MQTT receiver, PC demo and bridge
-tests/                    C unit tests, server tests, actual executable integration
-tools/                    Build, firmware staging and provisioning
-docs/                     Architecture, protocol, testing and editable flow diagram
-third_party/cjson/        cJSON source and MIT license for native builds
-build/                    All generated files (ignored)
-```
+The workspace root is the only Git repository; `backend/` and `firmware/` are
+ordinary directories tracked from this root.
 
-The root build entries are CMakeLists.txt, CMakePresets.json and build.bat.
-Private headers stay beside sources; public headers are grouped by responsibility.
+## How the system connects
 
-## Windows quick start
+The browser or Postman calls the FastAPI backend over HTTP. The backend and the
+device exchange JSON messages through an MQTT broker using the project's
+schema-v4 topic contract. `schema_version: 4` names the application payload
+format; it is not the MQTT protocol version. The PC simulator runs the same C
+device logic as the ESP32 build and connects through a Python MQTT bridge.
 
-Open PowerShell in this directory:
+The local broker listens only on `127.0.0.1:1883` and allows anonymous clients
+for development. A deployment needs broker authentication, per-device topic ACLs,
+verified TLS, private keys, and non-demo accounts and delivery settings.
+
+## Windows
+
+Open PowerShell in the workspace root:
 
 ```powershell
-.\build.bat            # Configure/build the PC simulator
-.\build.bat test       # Build and run all eight CTest groups
-.\build.bat demo       # Build PC, run device + online server with an English LCD
-.\build.bat firmware   # ESP32 firmware and Wokwi artifacts
-.\build.bat pipeline   # Fresh host + tests + firmware + staging + hash verification
+.\dev.bat setup       # Install backend and local test dependencies
+.\dev.bat host        # Build the actual C simulator
+.\dev.bat test        # Firmware tests + backend unit tests + HTTP/MQTT/C integration
+.\dev.bat firmware    # Build ESP32 and stage Wokwi images
 ```
 
-On this machine tools are discovered in .tools/pio-venv/Scripts. Else install a
-C11 compiler, CMake >=3.21, Ninja and Python >=3.11. For Linux use
-`sh tools/build.sh host|test|demo|firmware|pipeline`.
+For an interactive integrated system, first run `dev.bat setup` and `dev.bat host`.
+Then use three separate PowerShell terminals in the workspace root:
 
-Direct native CMake commands:
-
-```sh
-cmake --preset host
-cmake --build --preset host
-ctest --preset host
+```powershell
+.\dev.bat broker      # Terminal 1, localhost:1883; no Docker required
+.\dev.bat backend     # Terminal 2, http://127.0.0.1:8000/docs
+.\dev.bat sim         # Terminal 3, real C firmware over MQTT
 ```
 
-## Try the online flow without a broker
+### Send requests with Postman
 
-Run `.\build.bat demo`, then enter each command separately:
+Import `backend/postman/smart_locker_postman_collection.json`. It contains the
+local base URL, login request, bearer token variable, deposit request, and status
+requests. Run **Login (local demo shipper)** first, then **Request deposit**.
+The login test stores the returned token in the collection variable. Keep the
+broker, backend, and simulator running while sending the deposit request.
 
-```text
-send
-open 1
-put 1
-close 1
-```
+For a manual request, POST `http://127.0.0.1:8000/api/v1/auth/login` with a raw
+JSON body `{"username":"shipper","password":"shipper123"}`. Copy `access_token`
+into Postman's **Authorization > Bearer Token** for POST
+`http://127.0.0.1:8000/api/v1/packages/deposit` with a raw JSON body such as
+`{"receiver_phone":"0987654321","receiver_email":"recipient@example.com"}`.
+The deposit returns HTTP 202 and a `slot_id`; the pickup code is delivered only
+after the simulator reports a physically occupied compartment. See the
+[step-by-step walkthrough](docs/integration.md) for sensor and keypad input.
 
-After the device confirms the parcel is stored, the SERVER prints
-`RECIPIENT DEMO CODE: ...`. This is a simulated recipient delivery channel,
-not device telemetry. Wait until the LCD says Ready for pickup. Then enter:
+### Validation pipeline
 
-```text
-key <six-digit-code>#
-open 1
-take 1
-close 1
-```
+`dev.bat test` builds the host device and runs firmware and backend tests.
+`firmware/build.bat pipeline` performs a clean host configure/build/test, builds
+the ESP32 image, stages Wokwi artifacts, and verifies their paths, sizes, and
+hashes. The report and logs are under `firmware/build/validation/`. Local MQTT
+integration tests need permission to open loopback sockets.
 
-Use `next` to change the displayed compartment; a valid grant selects its actual
-compartment. `offline` / `online` simulate the connection. `quit` exits.
-The demo starts fresh each run; use the MQTT server for persistent SQLite state.
-The lower-level executable is build/host/simulation/host/locker_sim.exe on Windows;
-it accepts JSON actions and emits machine-readable transport and panel packets.
+The default identity is `smart-locker-01`. Demo recipient delivery prints to the backend terminal; real email requires explicit configuration. New test databases seed local accounts `shipper/shipper123` and `admin/admin123`; replace these and the JWT secret before deployment.
 
-## Wokwi with a local server
+See [the integration walkthrough](docs/integration.md) for deposit, keypad and sensor actions, Wokwi setup, API compatibility and migration.
 
-1. Run a local broker, e.g. `docker compose -f simulation/server/compose.yaml up`.
-   The supplied broker binds only to 127.0.0.1:1883 for local testing.
-2. Install optional server dependencies with
-   `python -m pip install -r simulation/server/requirements.txt`.
-3. Start `python simulation/server/receiver.py --host 127.0.0.1` from the repo root.
-4. Set the simulated device MQTT URI to `mqtt://host.wokwi.internal:1883` using
-   Kconfig or UART provisioning. See config/device.wokwi.example.json.
-5. Run `.\build.bat firmware`. Open simulation/hardware as the VS Code folder,
-   then F1 -> Wokwi: Start Simulator. Keep the simulator visible.
-6. Wait for Wi-Fi/MQTT and clock synchronization. A requests a deposit from the
-   server; digits + # request pickup authorization. Codes appear in the server's
-   DEMO DELIVERY output after storage, never on the device LCD.
-
-Wokwi VS Code includes the private gateway; host.wokwi.internal addresses the host:
-[project configuration](https://docs.wokwi.com/vscode/project-config),
-[networking](https://docs.wokwi.com/guides/esp32-wifi#connecting-to-your-local-machine).
-This broker setup is local simulation. Deploy with verified TLS, device credentials
-and broker ACLs: only that device may publish its requests/events and only the
-server may publish its command/auth_response topics. No public broker is selected.
-
-A: request deposit (demo control); B: next compartment; *: clear input; #: submit;
-C/D: service open/reset (demo only). Door switches: left closed, right open.
-Parcel switches: left absent, right present. No server means no normal pickup.
-
-## ESP32 build details
-
-With an activated ESP-IDF terminal:
-
-```sh
-idf.py -B build/esp32 set-target esp32
-idf.py -B build/esp32 menuconfig
-idf.py -B build/esp32 build
-python -B tools/stage_wokwi.py --native
-```
-
-The Windows launcher uses the pinned local PlatformIO ESP-IDF toolchain when
-idf.py is absent. SDK options are under config/esp32. Runtime identity, credentials
-and demo_mode can be provisioned with tools/provision.py. Do not commit real
-credentials; config/*.local.json is ignored. build/esp32 contains the ELF, images,
-flasher_args.json and SHA256 manifest consumed by Wokwi.
-
-The local cached ESP-IDF SDK has a Git-version guard for this repository's initial
-uncommitted state; it lives only in .tools. A normal SDK installed outside the
-repository does not need that guard. No Git history is created by build tools.
-
-## Flow and validation
-
-![Online pickup](docs/diagrams/online-pickup.png)
-
-Editable sources: [Mermaid](docs/diagrams/online-pickup.mmd), [SVG](docs/diagrams/online-pickup.svg).
-See [architecture](docs/architecture.md), [schema v4](docs/mqtt-protocol.md),
-[testing](docs/testing.md) and [migration](docs/online-pickup.md).
-
-Eight CTest groups include authorization races across separate DB connections,
-retries/reboot, single-use codes, stale/unmatched grants, offline timeout,
-commit-before-actuation, full C/server workflow and keypad timing. Pipeline reports
-and logs are in build/validation. Native tests and cross-compilation do not prove
-live Wokwi networking, TLS interoperability or physical lock behavior.
+Standalone firmware instructions: [firmware/README.md](firmware/README.md).
+Backend instructions: [backend/README.md](backend/README.md).

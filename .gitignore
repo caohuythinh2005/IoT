@@ -1,8 +1,37 @@
+# Build outputs and local toolchains
 build/
 .tools/
-.vscode/
+
+# Python environments, caches, and test artifacts
+.venv/
+venv/
+env/
 __pycache__/
-*.pyc
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Local data, logs, and secrets
+data/
+*.db
+*.sqlite
 *.sqlite3
+*.key
+*.log
+.env
+.env.local
+.env.*.local
 config/*.local.json
-docs/
+
+# Editor and operating-system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Generated documentation exports
+docs/*.pdf

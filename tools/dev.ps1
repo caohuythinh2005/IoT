@@ -1,0 +1,36 @@
+param([ValidateSet('setup','host','firmware','test','backend','broker','sim','demo')][string]$Target='host')
+$ErrorActionPreference='Stop'
+$taskRoot=Split-Path -Parent $PSScriptRoot
+$taskPython=Join-Path $taskRoot 'backend/.venv/Scripts/python.exe'
+Push-Location $taskRoot
+try {
+  switch($Target) {
+    'setup' {
+      $taskBootstrap=Join-Path $taskRoot '.tools/pio-venv/Scripts/python.exe'
+      if(-not (Test-Path $taskBootstrap)){$taskBootstrap='python'}
+      if(-not (Test-Path $taskPython)){
+        & $taskBootstrap -m venv --without-pip backend/.venv
+        if($LASTEXITCODE -ne 0){throw 'Virtual environment creation failed'}
+      }
+      & $taskBootstrap -m pip --python $taskPython install -r backend/requirements-dev.txt
+    }
+    'host' { & ./firmware/tools/build.ps1 host }
+    'firmware' { & ./firmware/tools/build.ps1 firmware }
+    'demo' { & ./firmware/tools/build.ps1 demo }
+    'test' {
+      & ./firmware/tools/build.ps1 test
+      if($LASTEXITCODE -ne 0){throw 'Firmware tests failed'}
+      Push-Location backend
+      try { & $taskPython -B -m unittest discover -s tests -v } finally { Pop-Location }
+    }
+    'backend' {
+      Push-Location backend
+      try { & $taskPython -m uvicorn app.main:app --host 127.0.0.1 --port 8000 } finally { Pop-Location }
+    }
+    'broker' { & $taskPython tools/local_broker.py }
+    'sim' {
+      & $taskPython firmware/simulation/server/bridge.py --sim firmware/build/host/simulation/host/locker_sim.exe
+    }
+  }
+  if($LASTEXITCODE -ne 0){throw "$Target failed"}
+} finally { Pop-Location }

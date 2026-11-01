@@ -2,20 +2,22 @@
 set -eu
 cd "$(dirname "$0")/.."
 task_root=$(pwd)
+task_cache="$task_root/.tools"
+if [ ! -d "$task_cache" ]; then task_cache="$task_root/../.tools"; fi
 case "$(uname -s)" in
-  MINGW*|MSYS*|CYGWIN*) task_bin="$task_root/.tools/pio-venv/Scripts" ;;
-  *) task_bin="$task_root/.tools/pio-venv/bin" ;;
+  MINGW*|MSYS*|CYGWIN*) task_bin="$task_cache/pio-venv/Scripts" ;;
+  *) task_bin="$task_cache/pio-venv/bin" ;;
 esac
 if [ -d "$task_bin" ]; then
   PATH="$task_bin:$PATH"
   export PATH
 fi
-if [ -d "$task_root/.tools/platformio" ]; then
+if [ -d "$task_cache/platformio" ]; then
   # Native Windows tools need a Windows path when invoked through Git Bash.
   if command -v cygpath >/dev/null 2>&1; then
-    PLATFORMIO_CORE_DIR=$(cygpath -w "$task_root/.tools/platformio")
+    PLATFORMIO_CORE_DIR=$(cygpath -w "$task_cache/platformio")
   else
-    PLATFORMIO_CORE_DIR="$task_root/.tools/platformio"
+    PLATFORMIO_CORE_DIR="$task_cache/platformio"
   fi
   export PLATFORMIO_CORE_DIR
 fi

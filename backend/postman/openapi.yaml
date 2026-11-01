@@ -1,0 +1,443 @@
+openapi: 3.1.0
+info:
+  title: Smart Locker Backend
+  description: Smart Locker API with firmware schema-v4 integration
+  version: 2.0.0
+paths:
+  /api/v1/auth/login:
+    post:
+      tags:
+      - Authentication
+      summary: Login
+      operationId: login_api_v1_auth_login_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/auth/me:
+    get:
+      tags:
+      - Authentication
+      summary: Get Me
+      operationId: get_me_api_v1_auth_me_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+      security:
+      - HTTPBearer: []
+  /api/v1/lockers:
+    get:
+      tags:
+      - Lockers (Digital Twin)
+      summary: Get All Lockers
+      operationId: get_all_lockers_api_v1_lockers_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/LockerSlotResponse'
+                type: array
+                title: Response Get All Lockers Api V1 Lockers Get
+  /api/v1/lockers/{slot_id}:
+    get:
+      tags:
+      - Lockers (Digital Twin)
+      summary: Get Locker By Id
+      operationId: get_locker_by_id_api_v1_lockers__slot_id__get
+      parameters:
+      - name: slot_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Slot Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LockerSlotResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/lockers/{slot_id}/force-open:
+    post:
+      tags:
+      - Lockers (Digital Twin)
+      summary: Force Open Locker
+      operationId: force_open_locker_api_v1_lockers__slot_id__force_open_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: slot_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Slot Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ForceOpenRequest'
+      responses:
+        '202':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/packages/deposit:
+    post:
+      tags:
+      - Packages & OTP Management
+      summary: Deposit Package
+      operationId: deposit_package_api_v1_packages_deposit_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DepositRequest'
+        required: true
+      responses:
+        '202':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
+  /api/v1/packages/verify-otp:
+    post:
+      tags:
+      - Packages & OTP Management
+      summary: Verify Otp Endpoint
+      operationId: verify_otp_endpoint_api_v1_packages_verify_otp_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerifyOtpRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      deprecated: true
+  /api/v1/packages/active:
+    get:
+      tags:
+      - Packages & OTP Management
+      summary: Get Active Packages
+      operationId: get_active_packages_api_v1_packages_active_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+      security:
+      - HTTPBearer: []
+  /api/v1/packages/commands/{command_id}:
+    get:
+      tags:
+      - Packages & OTP Management
+      summary: Get Command Result
+      operationId: get_command_result_api_v1_packages_commands__command_id__get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: command_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Command Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/admin/device:
+    get:
+      tags:
+      - Admin Operations
+      summary: Device
+      operationId: device_api_v1_admin_device_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+      security:
+      - HTTPBearer: []
+  /api/v1/admin/logs:
+    get:
+      tags:
+      - Admin Operations
+      summary: Logs
+      operationId: logs_api_v1_admin_logs_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          default: 50
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/admin/alarm:
+    post:
+      tags:
+      - Admin Operations
+      summary: Alarm
+      operationId: alarm_api_v1_admin_alarm_post
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+      deprecated: true
+      security:
+      - HTTPBearer: []
+  /api/v1/admin/reset-lockout:
+    post:
+      tags:
+      - Admin Operations
+      summary: Reset Lockout
+      operationId: reset_lockout_api_v1_admin_reset_lockout_post
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+      deprecated: true
+      security:
+      - HTTPBearer: []
+  /:
+    get:
+      summary: Root
+      operationId: root__get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+components:
+  schemas:
+    DepositRequest:
+      properties:
+        receiver_phone:
+          type: string
+          maxLength: 32
+          minLength: 1
+          title: Receiver Phone
+        receiver_email:
+          anyOf:
+          - type: string
+            maxLength: 254
+            pattern: ^[^\s@]+@[^\s@]+\.[^\s@]+$
+          - type: 'null'
+          title: Receiver Email
+      type: object
+      required:
+      - receiver_phone
+      title: DepositRequest
+    ForceOpenRequest:
+      properties:
+        reason:
+          type: string
+          maxLength: 300
+          title: Reason
+          default: Admin service opening
+      type: object
+      title: ForceOpenRequest
+    HTTPValidationError:
+      properties:
+        detail:
+          items:
+            $ref: '#/components/schemas/ValidationError'
+          type: array
+          title: Detail
+      type: object
+      title: HTTPValidationError
+    LockerSlotResponse:
+      properties:
+        slot_id:
+          type: integer
+          title: Slot Id
+        status:
+          type: string
+          title: Status
+        door:
+          type: string
+          title: Door
+        lock:
+          type: string
+          title: Lock
+        package:
+          type: boolean
+          title: Package
+        vbat:
+          type: number
+          title: Vbat
+        rssi:
+          type: integer
+          title: Rssi
+        last_update:
+          type: integer
+          title: Last Update
+      type: object
+      required:
+      - slot_id
+      - status
+      - door
+      - lock
+      - package
+      - vbat
+      - rssi
+      - last_update
+      title: LockerSlotResponse
+    LoginRequest:
+      properties:
+        username:
+          type: string
+          title: Username
+        password:
+          type: string
+          title: Password
+      type: object
+      required:
+      - username
+      - password
+      title: LoginRequest
+    TokenResponse:
+      properties:
+        access_token:
+          type: string
+          title: Access Token
+        token_type:
+          type: string
+          title: Token Type
+          default: bearer
+        role:
+          type: string
+          title: Role
+        username:
+          type: string
+          title: Username
+      type: object
+      required:
+      - access_token
+      - role
+      - username
+      title: TokenResponse
+    ValidationError:
+      properties:
+        loc:
+          items:
+            anyOf:
+            - type: string
+            - type: integer
+          type: array
+          title: Location
+        msg:
+          type: string
+          title: Message
+        type:
+          type: string
+          title: Error Type
+        input:
+          title: Input
+        ctx:
+          type: object
+          title: Context
+      type: object
+      required:
+      - loc
+      - msg
+      - type
+      title: ValidationError
+    VerifyOtpRequest:
+      properties:
+        otp:
+          type: string
+          pattern: ^[0-9]{6}$
+          title: Otp
+      type: object
+      required:
+      - otp
+      title: VerifyOtpRequest
+  securitySchemes:
+    HTTPBearer:
+      type: http
+      scheme: bearer

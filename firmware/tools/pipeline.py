@@ -13,11 +13,12 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def environment():
     env = os.environ.copy()
-    local = ROOT / ".tools/pio-venv/Scripts"
+    cache = ROOT / ".tools" if (ROOT / ".tools").is_dir() else ROOT.parent / ".tools"
+    local = cache / "pio-venv/Scripts"
     if local.is_dir():
         env["PATH"] = str(local) + os.pathsep + env.get("PATH", "")
-    if (ROOT / ".tools/platformio").is_dir():
-        env["PLATFORMIO_CORE_DIR"] = str(ROOT / ".tools/platformio")
+    if (cache / "platformio").is_dir():
+        env["PLATFORMIO_CORE_DIR"] = str(cache / "platformio")
     env["PYTHONDONTWRITEBYTECODE"] = "1"
     return env
 

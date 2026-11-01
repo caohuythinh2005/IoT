@@ -1,13 +1,15 @@
 param([ValidateSet('firmware','host','test','pipeline','demo')][string]$Target='firmware')
 $ErrorActionPreference='Stop'
 $taskRoot=Split-Path -Parent $PSScriptRoot
+$taskCache=Join-Path (Split-Path -Parent $taskRoot) '.tools'
+if(Test-Path -LiteralPath (Join-Path $taskRoot '.tools')){$taskCache=Join-Path $taskRoot '.tools'}
 $taskOldPath=$env:PATH
 $taskOldCore=$env:PLATFORMIO_CORE_DIR
 Push-Location $taskRoot
 try {
-  $taskBin=Join-Path $taskRoot '.tools/pio-venv/Scripts'
+  $taskBin=Join-Path $taskCache 'pio-venv/Scripts'
   if(Test-Path -LiteralPath $taskBin){$env:PATH="$taskBin;$env:PATH"}
-  if(Test-Path -LiteralPath '.tools/platformio'){$env:PLATFORMIO_CORE_DIR=Join-Path $taskRoot '.tools/platformio'}
+  if(Test-Path -LiteralPath (Join-Path $taskCache 'platformio')){$env:PLATFORMIO_CORE_DIR=Join-Path $taskCache 'platformio'}
   if($Target -eq 'pipeline') {
     & python -B tools/pipeline.py
   } elseif($Target -eq 'firmware') {

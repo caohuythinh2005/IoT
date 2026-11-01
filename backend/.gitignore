@@ -1,0 +1,39 @@
+# Local environment variables and credentials
+.env
+.env.local
+.env.*.local
+
+# Virtual Environment
+.venv/
+venv/
+env/
+ENV/
+
+# Python Cache & Bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+
+# Local SQLite databases and device keys
+*.db
+*.sqlite
+*.sqlite3
+*.key
+smart_locker.db
+
+# Postman Local Cache
+.postman/
+
+# Logs
+*.log
+
+# IDE & OS
+.idea/
+.vscode/
+Thumbs.db
+Desktop.ini
+.DS_Store
+data/
+build/

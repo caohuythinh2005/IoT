@@ -1,0 +1,109 @@
+"""MQTT transport for firmware schema v4. Never log credentials."""
+import asyncio
+import json
+import logging
+import secrets
+import threading
+from pathlib import Path
+import paho.mqtt.client as mqtt
+from app.core.config import settings
+from app.db.session import SessionLocal
+from app.device.authorization import Authorization, AuthConfig
+from app.device.handlers import DeviceGateway
+from app.services.email_service import send_otp_email
+
+logger = logging.getLogger(__name__)
+
+
+class MQTTManager:
+    def __init__(self):
+        self.client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id="backend-"+settings.DEFAULT_DEVICE_ID)
+        if settings.MQTT_USERNAME:
+            self.client.username_pw_set(settings.MQTT_USERNAME, settings.MQTT_PASSWORD)
+        if settings.MQTT_TLS:
+            self.client.tls_set(ca_certs=settings.MQTT_CA_FILE)
+        self.client.on_connect = self._on_connect
+        self.client.on_disconnect = self._on_disconnect
+        self.client.on_message = self._on_message
+        self.client.reconnect_delay_set(1, 30)
+        self.loop, self.gateway, self.delivery_task = None, None, None
+        self._initialize_lock = threading.Lock()
+
+    def initialize(self):
+        with self._initialize_lock:
+            if self.gateway is None:
+                path, key = Path(settings.DEVICE_DB), Path(settings.DEVICE_KEY_FILE)
+                path.parent.mkdir(parents=True, exist_ok=True)
+                key.parent.mkdir(parents=True, exist_ok=True)
+                try:
+                    with key.open("xb") as stream:
+                        stream.write(secrets.token_bytes(32))
+                except FileExistsError:
+                    pass
+                auth = Authorization(str(path), key.read_bytes(), settings.DEFAULT_DEVICE_ID,
+                    AuthConfig(code_ttl=settings.OTP_EXPIRE_HOURS*3600,
+                        max_attempts=settings.MAX_FAILED_ATTEMPTS, block_seconds=settings.LOCKOUT_SECONDS),
+                    max_age=settings.DEVICE_SNAPSHOT_MAX_AGE)
+                self.gateway = DeviceGateway(auth, SessionLocal, self.publish, settings.DEVICE_DEMO_DEPOSIT)
+        return self.gateway
+
+    def set_event_loop(self, loop):
+        self.loop = loop
+
+    def start(self):
+        self.initialize()
+        self.client.connect_async(settings.MQTT_BROKER_HOST, settings.MQTT_BROKER_PORT, settings.MQTT_KEEPALIVE)
+        self.client.loop_start()
+        self.delivery_task = asyncio.create_task(self.deliver_notifications())
+
+    def stop(self):
+        if self.delivery_task:
+            self.delivery_task.cancel()
+        self.client.disconnect()
+        self.client.loop_stop()
+
+    def _on_connect(self, client, userdata, flags, reason, properties=None):
+        if reason == 0:
+            for suffix in ("state", "events", "ack", "online", "auth_request"):
+                client.subscribe(f"locker/{settings.DEFAULT_DEVICE_ID}/{suffix}", qos=1)
+            logger.info("MQTT connected; subscribed to firmware schema v4")
+
+    def _on_disconnect(self, client, userdata, flags, reason, properties=None):
+        if self.gateway:
+            self.gateway.auth.live_at = 0
+        logger.info("MQTT disconnected")
+
+    def _on_message(self, client, userdata, message):
+        try:
+            self.initialize().receive(message.topic, message.payload, message.retain)
+        except Exception:
+            logger.error("Device message rejected or processing failed; no event ACK sent")
+
+    def publish(self, topic, payload):
+        if not self.client.is_connected():
+            raise RuntimeError("MQTT broker is unavailable")
+        result = self.client.publish(topic, json.dumps(payload, separators=(",", ":")), qos=1, retain=False)
+        if result.rc != mqtt.MQTT_ERR_SUCCESS:
+            raise RuntimeError("MQTT publish failed")
+
+    def publish_command(self, device_id, command):
+        if device_id != settings.DEFAULT_DEVICE_ID:
+            raise ValueError("Device is not configured")
+        self.publish(f"locker/{device_id}/command", command)
+
+    async def deliver_notifications(self):
+        while True:
+            try:
+                for item in self.gateway.auth.take_notifications():
+                    if not item["email"] and not settings.DEVICE_DEMO_DEPOSIT:
+                        continue
+                    await send_otp_email(item["email"] or "local-demo", item["code"], item["slot_id"], str(item["expires_at"]))
+                    self.gateway.auth.delivered(item["shipment_id"])
+            except asyncio.CancelledError:
+                raise
+            except Exception:
+                logger.error("Recipient delivery failed; will retry")
+            await asyncio.sleep(2)
+
+
+mqtt_manager = MQTTManager()

@@ -1,0 +1,28 @@
+sequenceDiagram
+    actor User as Recipient
+    participant Device as Device / Edge
+    participant NVS as Device NVS
+    participant Server as Authorization Server
+    participant DB as Server Database
+    Note over Device,Server: Deposit: server allocates a compartment; device confirms parcel stored.
+    Server->>DB: Generate code; store keyed digest and expiry
+    Server-->>User: Deliver pickup code through recipient channel
+    User->>Device: Enter six digits, then #
+    Device->>Server: auth_request (request_id, device_id, code, expires_at)
+    Note over Device: LCD: Verifying...
+    Server->>DB: Atomic lookup + rate limit + reserve code
+    alt Code accepted
+        Server-->>Device: auth_response (request_id, command_id, compartment, shipment, expiry)
+        Device->>Device: Match live request + expiry + physical state
+        Device->>NVS: Persist command result before actuation
+        Device->>Device: Pulse lock; do not repeat a duplicate command
+        Device-->>Server: command_result + durable door/sensor events
+        User->>Device: Open door, remove parcel, close door
+        Device-->>Server: state_changed to EMPTY
+        Server->>DB: Mark pickup completed
+    else Code rejected / locked
+        Server-->>Device: denied / locked + retry_after_ms
+        Device-->>User: Error or retry countdown
+    else Network unavailable / timeout
+        Device-->>User: Server unavailable; no unlock
+    end

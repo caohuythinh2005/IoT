@@ -17,6 +17,7 @@ def main():
     process = subprocess.Popen([args.sim], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                text=True, bufsize=1)
     mutex = threading.Lock()
+    last_panel = []
     prefix = f"locker/{args.device}"
 
     def inject(value):
@@ -51,9 +52,15 @@ def main():
     inject({"action": "clock", "utc": int(time.time())})
 
     def forward():
+        nonlocal last_panel
         for line in process.stdout:
             try:
                 value = json.loads(line)
+                if value["type"] == "panel":
+                    if value["rows"] != last_panel:
+                        last_panel = value["rows"]
+                        print("\n+--------------------+\n" + "\n".join("|"+row+"|" for row in last_panel) + "\n+--------------------+", flush=True)
+                    continue
                 suffix = {"telemetry": "state", "event": "events", "command_result": "ack", "access_request": "auth_request"}[value["type"]]
                 # Host simulator has its configured identity; refuse to impersonate another device.
                 if value["device_id"] != args.device:
@@ -74,14 +81,17 @@ def main():
     threading.Thread(target=clock, daemon=True).start()
     try:
         while process.poll() is None:
-            inject(json.loads(input()))
+            try:
+                inject(json.loads(input()))
+            except ValueError:
+                print('Invalid JSON. Example: {"action":"key","value":"1"}')
     except (EOFError, KeyboardInterrupt):
         pass
     finally:
-        process.terminate()
-        process.wait(timeout=5)
         client.disconnect()
         client.loop_stop()
+        process.terminate()
+        process.wait(timeout=5)
 
 
 if __name__ == "__main__":
