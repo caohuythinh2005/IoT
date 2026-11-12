@@ -1,0 +1,30 @@
+import { request } from "./client";
+import type {
+  CommandResult, DepositRequest, DepositResponse, DeviceInfo, ForceOpenResponse,
+  LockerSlot, LoginResponse, Me, Shipment, SystemLog,
+} from "./types";
+
+export const authApi = {
+  login: (username: string, password: string) =>
+    request<LoginResponse>("/auth/login", { method: "POST", auth: false, body: JSON.stringify({ username, password }) }),
+  me: () => request<Me>("/auth/me"),
+};
+
+export const lockersApi = {
+  list: () => request<LockerSlot[]>("/lockers"),
+  get: (slotId: number) => request<LockerSlot>(`/lockers/${slotId}`),
+  forceOpen: (slotId: number, reason: string) =>
+    request<ForceOpenResponse>(`/lockers/${slotId}/force-open`, { method: "POST", body: JSON.stringify({ reason }) }),
+};
+
+export const packagesApi = {
+  deposit: (body: DepositRequest) =>
+    request<DepositResponse>("/packages/deposit", { method: "POST", body: JSON.stringify(body) }),
+  active: () => request<Shipment[]>("/packages/active"),
+  commandResult: (commandId: string) => request<CommandResult>(`/packages/commands/${encodeURIComponent(commandId)}`),
+};
+
+export const adminApi = {
+  device: () => request<DeviceInfo | null>("/admin/device"),
+  logs: (limit = 100) => request<SystemLog[]>(`/admin/logs?limit=${limit}`),
+};

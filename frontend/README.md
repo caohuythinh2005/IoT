@@ -1,0 +1,70 @@
+# Smart Locker frontend
+
+Web console for the Smart Locker backend (`../backend`, FastAPI). Vite + React 18 + TypeScript,
+React Router, TanStack Query. It talks to the backend over HTTP only; it never touches the
+device, MQTT or firmware.
+
+## Run
+
+```bash
+cd frontend
+cp .env.example .env     # optional; default API is http://127.0.0.1:8000/api/v1
+npm install
+npm run dev              # http://localhost:5173
+```
+
+Open **http://localhost:5173** (not `127.0.0.1`): the backend CORS allow-list is exactly
+`http://localhost:3000` and `http://localhost:5173`. Start the backend first (see
+`../backend/README.md`). Demo accounts: `shipper/shipper123`, `admin/admin123`.
+
+## Who does what
+
+| Role | Pages |
+|---|---|
+| any signed-in user | `/` locker status |
+| shipper, admin | `/deposit`, `/shipments` |
+| admin | `/admin/device`, `/admin/logs`, force-open button on `/` |
+
+The recipient has **no web UI**: the pickup code is emailed after the device confirms the parcel
+is inside, and the recipient types it on the locker keypad (`POST /packages/verify-otp` always
+returns 409 by design).
+
+## Backend behaviours the UI is built around
+
+- **Deposit is asynchronous.** `POST /packages/deposit` returns 202 with `slot_id`, `shipment_id`,
+  `command_id` and `state: pending`. There is no OTP and no "door opened" in the response, so
+  `DepositPage` follows the shipment (`/packages/active`) and the device result
+  (`/packages/commands/{id}`) by polling.
+- **No push channel.** Lockers/shipments poll every 3 s, admin pages every 10 s (`src/hooks/queries.ts`).
+- **Command accepted ≠ physically done.** Force-open only reports that the device accepted the command;
+  the compartment state changes when telemetry arrives.
+- **Shipment states:** `pending → ready → reserved → opening → completed`, plus `cancelled` and `fault`.
+  `/packages/active` hides completed/cancelled; `fault` stays visible and needs operator reconciliation.
+- **Locker states:** `UNKNOWN` (no telemetry yet), `EMPTY`, `DEPOSITING`, `OCCUPIED`, `PICKING_UP`,
+  `EXPIRED`, `ADMIN_OPEN`, `FAULT`.
+- **Deposit errors:** 422 (email missing/invalid), 409 (no free compartment in a live snapshot),
+  503 (broker down, or delivery uncertain — do not blindly retry).
+- **Datetimes:** device fields (`last_update`, `expires_at`) are epoch seconds; admin fields
+  (`last_heartbeat`, log `timestamp`) are naive-UTC ISO strings (`lib/labels.ts` handles both).
+
+## Layout
+
+```text
+src/
+  api/          types.ts (mirrors backend schemas) · client.ts (fetch, token, ApiError, 401 hook) · endpoints.ts
+  auth/         AuthContext (login/logout/session restore) · RequireRole (route guard)
+  hooks/        queries.ts — all TanStack Query hooks and polling intervals
+  lib/          labels.ts — state → text/tone maps and date formatting (the only place UI wording for states lives)
+  components/   Layout, Badge, ErrorNote
+  pages/        Login, Lockers, Deposit, Shipments, AdminDevice, AdminLogs
+  App.tsx       routes · main.tsx providers · styles.css
+```
+
+## Known gaps (backend limits, not frontend ones)
+
+- `GET /lockers` needs no login, so locker state is readable by anyone who can reach the API.
+- `/packages/active` returns every shipper's shipments, not only the caller's.
+- No shipment history (completed/cancelled are hidden), no user management and no admin
+  endpoint to reconcile `fault` shipments. These would need backend work first.
+- The JWT lives in `localStorage` for simplicity; it lasts one day and there is no refresh endpoint.
+- One configured device (`smart-locker-01`, 4 compartments); the UI has no device selector.

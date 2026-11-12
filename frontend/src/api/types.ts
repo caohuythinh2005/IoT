@@ -1,0 +1,109 @@
+// Mirrors backend/app/schemas/schemas.py and the dicts returned by the routers.
+
+export type Role = "admin" | "shipper";
+
+export interface LoginResponse {
+  access_token: string;
+  token_type: "bearer";
+  role: Role;
+  username: string;
+}
+
+export interface Me {
+  id: number;
+  username: string;
+  role: Role;
+}
+
+/** Physical compartment state reported by the device (backend/app/device/protocol.py).
+ *  UNKNOWN is the value the backend seeds before the first telemetry arrives. */
+export type LockerStatus =
+  | "UNKNOWN"
+  | "EMPTY"
+  | "DEPOSITING"
+  | "OCCUPIED"
+  | "PICKING_UP"
+  | "EXPIRED"
+  | "ADMIN_OPEN"
+  | "FAULT";
+
+/** GET /lockers — the "digital twin": the last observed state, not a connectivity guarantee. */
+export interface LockerSlot {
+  slot_id: number;
+  status: LockerStatus;
+  door: "OPEN" | "CLOSED";
+  lock: "LOCKED" | "UNLOCKED";
+  package: boolean;
+  vbat: number;
+  rssi: number;
+  /** Device timestamp, seconds since epoch. 0 until the first telemetry. */
+  last_update: number;
+}
+
+/** Shipment lifecycle (backend/app/device/authorization.py).
+ *  /packages/active hides completed and cancelled, so those never reach the UI list. */
+export type ShipmentState =
+  | "pending" // deposit requested, waiting for the parcel to be physically placed
+  | "ready" // device confirmed OCCUPIED; pickup code delivered to the recipient
+  | "reserved" // a pickup request consumed the code
+  | "opening" // the device is pulsing the lock / door is being opened
+  | "completed"
+  | "cancelled"
+  | "fault"; // service reconciliation required
+
+export interface Shipment {
+  shipment_id: string;
+  slot_id: number;
+  state: ShipmentState;
+  /** Code expiry, seconds since epoch. null while still pending. */
+  expires_at: number | null;
+  receiver_phone: string | null;
+  receiver_email: string | null;
+}
+
+export interface DepositRequest {
+  receiver_phone: string;
+  receiver_email?: string;
+}
+
+/** POST /packages/deposit → 202. There is NO pickup code in this response. */
+export interface DepositResponse {
+  message: string;
+  slot_id: number;
+  shipment_id: string;
+  command_id: string;
+  state: "pending";
+}
+
+/** GET /packages/commands/{id}. `unknown_or_pending` means no device result yet. */
+export interface CommandResult {
+  id: string;
+  result: "accepted" | "rejected" | "stale_or_clock_unset" | "authorization_required"
+    | "device_error" | "storage_error" | "unknown_or_pending" | (string & {});
+  locker?: number;
+  replay?: boolean;
+}
+
+export interface ForceOpenResponse {
+  message: string;
+  slot_id: number;
+  command_id: string;
+}
+
+export interface DeviceInfo {
+  device_id: string;
+  fw_ver: string | null;
+  total_slots: number;
+  ip: string | null;
+  mac: string | null;
+  /** ISO datetime, may lack a timezone suffix (naive UTC from SQLite). */
+  last_heartbeat: string | null;
+}
+
+export interface SystemLog {
+  id: number;
+  timestamp: string;
+  event_type: string;
+  slot_id: number | null;
+  details: string | null;
+}
