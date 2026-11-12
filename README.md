@@ -5,7 +5,7 @@ Two independently built projects share the [schema-v4 MQTT contract](docs/mqtt-p
 - `firmware/`: portable C11 core, ESP32 adapters, CMake, Wokwi, host simulator and firmware tests.
 - `backend/`: FastAPI, account management, transactional pickup authorization, recipient delivery and MQTT device gateway.
 - `docs/`: shared architecture, protocol and integration guide.
-- `tools/`: Windows development launcher and loopback-only MQTT broker.
+- `tools/`: development launchers (`dev.ps1` for Windows, `dev.sh`/`stack.sh`/`mailpit.sh` for Linux), the loopback-only MQTT broker (`local_broker.py`) and the data reset script (`reset_data.py`). See [Linux](#linux) and [Development scripts](#development-scripts-in-tools).
 - `.tools/`: ignored local compiler/SDK cache, retained at its existing path.
 
 The workspace root is the only Git repository; `backend/` and `firmware/` are
@@ -22,6 +22,93 @@ device logic as the ESP32 build and connects through a Python MQTT bridge.
 The local broker listens only on `127.0.0.1:1883` and allows anonymous clients
 for development. A deployment needs broker authentication, per-device topic ACLs,
 verified TLS, private keys, and non-demo accounts and delivery settings.
+
+## Linux
+
+`dev.sh` is the Linux counterpart of `dev.bat`: it forwards every argument to
+`tools/dev.sh`, which has the same targets (`setup`, `host`, `firmware`, `test`,
+`backend`, `broker`, `sim`, `demo`). Each target runs in the foreground.
+
+```bash
+./dev.sh setup        # Create backend/.venv and install backend dependencies
+./dev.sh test         # Firmware tests + backend unit tests
+tools/stack.sh        # Start broker, mailpit, backend and frontend in the background
+```
+
+Run the Wokwi simulator yourself from VS Code afterwards. It reaches the broker
+through `host.wokwi.internal:1883`.
+
+## Development scripts in `tools/`
+
+| Script | Purpose |
+|---|---|
+| `tools/dev.sh` / `tools/dev.ps1` | Build, test and run one target in the foreground (see above). |
+| `tools/stack.sh` | Start, stop and inspect all background processes except Wokwi. |
+| `tools/mailpit.sh` | Run the Mailpit development mail catcher in the foreground. |
+| `tools/reset_data.py` | Delete all database data except the accounts. |
+| `tools/local_broker.py` | The loopback-only MQTT broker started by the `broker` target. |
+
+### `tools/stack.sh`: all background processes
+
+```bash
+tools/stack.sh                    # start everything (same as: start)
+tools/stack.sh status             # service, port, pid and URL of each process
+tools/stack.sh stop               # stop everything
+tools/stack.sh restart            # stop, then start
+tools/stack.sh logs [service]     # follow the logs (all of them if no service is named)
+tools/stack.sh start backend      # every command also accepts service names
+```
+
+| Service | Address |
+|---|---|
+| `broker` | `127.0.0.1:1883` |
+| `mailpit` | SMTP `127.0.0.1:1025`, inbox <http://127.0.0.1:8025> |
+| `backend` | <http://127.0.0.1:8000> |
+| `frontend` | <http://localhost:5173> |
+
+Each service starts detached and the script waits until its port listens. A
+service that is already running is not started twice. `stop` also stops copies
+started by hand, but leaves alone any process that is not from this workspace.
+It needs `backend/.venv` (`./dev.sh setup`), `frontend/node_modules`
+(`npm install` in `frontend/`) and the `mailpit` binary. Logs and pid files are in
+`.run/`, which is git-ignored.
+
+### `tools/mailpit.sh`: email without a real mail server
+
+Mailpit catches every email the backend sends and shows it in a web inbox; nothing
+leaves your machine. The backend always uses STARTTLS and logs in, so the script
+creates a self-signed certificate in `backend/data/mailpit/` and accepts any login.
+Install the `mailpit` binary from <https://github.com/axllent/mailpit/releases>
+(for example into `~/.local/bin`), then point the backend at it in `backend/.env`:
+
+```
+DEMO_EMAIL=false
+SMTP_HOST=127.0.0.1
+SMTP_PORT=1025
+SMTP_USER=locker@example.com
+SMTP_PASSWORD=mailpit
+ADMIN_EMAIL=admin@example.com
+```
+
+Restart the backend after changing `.env`. The pickup code email is sent after the
+device reports a physically occupied compartment, not when the deposit is requested.
+For real delivery, use a real provider's `SMTP_*` values instead (for Gmail, an app
+password).
+
+### `tools/reset_data.py`: reset the databases, keep the accounts
+
+```bash
+backend/.venv/bin/python tools/reset_data.py --dry-run    # only show what would be deleted
+backend/.venv/bin/python tools/reset_data.py              # asks for confirmation
+backend/.venv/bin/python tools/reset_data.py --yes        # no prompt
+backend/.venv/bin/python tools/reset_data.py --no-backup  # skip the backup
+```
+
+It empties every table except `users` in `backend/smart_locker.db`, then re-creates
+the baseline rows (locker slots, security state, device registry). It also empties
+every table in `backend/data/device.sqlite3`; the `device.key` file is untouched.
+A timestamped backup of both databases is written to `backend/data/backups/` first.
+Restart the backend afterwards for a completely clean state.
 
 ## Windows
 
