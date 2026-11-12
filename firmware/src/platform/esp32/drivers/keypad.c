@@ -32,8 +32,11 @@ static void poll(void *context) {
   panel_keypad_t keypad;
   panel_keypad_init(&keypad, CONFIG_LOCKER_KEYPAD_PRESS_MS, CONFIG_LOCKER_KEYPAD_RELEASE_MS);
   TickType_t last = xTaskGetTickCount();
+  uint16_t last_raw = 0; /* TEMP-DEBUG */
   while (true) {
-    char key = panel_keypad_sample(&keypad, scan(), (uint64_t)esp_timer_get_time() / 1000);
+    uint16_t raw = scan(); /* TEMP-DEBUG */
+    if (raw != last_raw) { ESP_LOGI("keypad", "raw=0x%04x", raw); last_raw = raw; } /* TEMP-DEBUG */
+    char key = panel_keypad_sample(&keypad, raw, (uint64_t)esp_timer_get_time() / 1000);
     if (key && xQueueSend(events, &key, 0) != pdTRUE)
       ESP_LOGW("keypad", "Input queue full; key discarded");
     vTaskDelayUntil(&last, pdMS_TO_TICKS(CONFIG_LOCKER_KEYPAD_SCAN_MS));

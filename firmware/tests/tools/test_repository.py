@@ -36,7 +36,7 @@ class RepositoryTests(unittest.TestCase):
             self.assertNotIn("internal.h", path.read_text())
 
     def test_root_allowlist(self):
-        allowed = {".clang-format", ".gitignore", "CMakeLists.txt", "CMakePresets.json", "README.md", "build.bat"}
+        allowed = {".clang-format", ".gitignore", "CMakeLists.txt", "CMakePresets.json", "README.md", "build.bat", "build.sh"}
         self.assertEqual({p.name for p in ROOT.iterdir() if p.is_file()}, allowed)
 
     def test_no_cpp_or_root_binaries(self):

@@ -35,6 +35,10 @@ class Authorization:
         self.cipher = Fernet(base64.urlsafe_b64encode(hashlib.sha256(key + b"delivery").digest()))
         self.max_age = max_age
         self.live_at = 0  # A retained snapshot after restart cannot authorize a deposit.
+        # Device wall clock minus server wall clock, measured from live telemetry. Grants and the
+        # request freshness window are expressed in the device's own clock, so a device whose clock
+        # is off (for example the Wokwi simulator when it runs slower than real time) still works.
+        self.clock_offset = 0
         self.lock = threading.Lock()
         self.db = sqlite3.connect(path, check_same_thread=False, timeout=10)
         self.db.executescript("""
@@ -70,6 +74,10 @@ class Authorization:
     def digest(self, device, shipment, code):
         return hmac.new(self.key, f"{device}:{shipment}:{code}".encode(), hashlib.sha256).hexdigest()
 
+    def device_now(self, now=None):
+        """Current time on the device's clock (server time plus the measured offset)."""
+        return (int(time.time()) if now is None else now) + self.clock_offset
+
     def _deposit(self, now, selected=0):
         if not self.live_at or not 0 <= now-self.live_at <= self.max_age:
             return None
@@ -92,7 +100,7 @@ class Authorization:
             self.db.execute("INSERT INTO shipments VALUES(?,?,?,?,?,?,?)",
                             (shipment, self.device, number, "pending", None, 0, command_id))
             return {"id": command_id, "op": "deposit", "locker": number,
-                    "shipment_id": shipment, "expires_at": now + self.config.grant_seconds}
+                    "shipment_id": shipment, "expires_at": self.device_now(now) + self.config.grant_seconds}
         return None
 
     def issue_deposit(self, selected=0, now=None, phone="", email=None):
@@ -121,12 +129,13 @@ class Authorization:
         fingerprint = hmac.new(self.key, json.dumps(request, sort_keys=True).encode(), hashlib.sha256).hexdigest()
         with self.transaction():
             cached = self.db.execute("SELECT fingerprint,response FROM access_cache WHERE device=? AND request=?", (self.device, identifier)).fetchone()
+            dnow = self.device_now(now)  # `expires` comes from the device, so compare in its clock
             if cached:
                 if not hmac.compare_digest(cached[0], fingerprint):
                     return base
                 response = json.loads(cached[1])
-                return response if now < expires and now < response.get("expires_at", expires) else base
-            if not now < expires <= now + 30:
+                return response if dnow < expires and dnow < response.get("expires_at", expires) else base
+            if not dnow < expires <= dnow + 30:
                 return base
             response = dict(base)
             limit = self.db.execute("SELECT failures,blocked_until FROM access_limits WHERE device=?", (self.device,)).fetchone()
@@ -151,7 +160,7 @@ class Authorization:
                     self.db.execute("UPDATE shipments SET state='reserved' WHERE shipment=? AND state='ready'", (shipment,))
                     self.db.execute("INSERT OR REPLACE INTO access_limits VALUES(?,?,?)", (self.device, 0, 0))
                     response.update(decision="granted", id=uuid.uuid4().hex, op="pickup", locker=slot,
-                                    shipment_id=shipment, expires_at=min(expires, now+self.config.grant_seconds))
+                                    shipment_id=shipment, expires_at=min(expires, dnow+self.config.grant_seconds))
                 else:
                     failures += 1
                     blocked = now+self.config.block_seconds if failures >= self.config.max_attempts else 0
@@ -175,6 +184,10 @@ class Authorization:
             if message.get("type") == "telemetry":
                 if not retained:
                     self.live_at = now
+                    stamp = message.get("timestamp")
+                    # Only trust a plausible, live device timestamp (null/0 means "clock unset").
+                    if type(stamp) is int and stamp >= 1700000000 and abs(stamp - now) <= 3600:
+                        self.clock_offset = stamp - now
                 self.db.execute("INSERT OR REPLACE INTO auth_snapshots VALUES(?,?)", (self.device, json.dumps(message)))
                 observations = [(slot.get("shipment_id"), slot.get("state")) for slot in message.get("lockers", [])]
             elif message.get("type") == "event" and message.get("event") == "state_changed":

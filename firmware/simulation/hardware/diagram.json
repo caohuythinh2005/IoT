@@ -23,7 +23,7 @@
       "type": "wokwi-membrane-keypad",
       "id": "keypad",
       "top": 200,
-      "left": 450,
+      "left": 620,
       "attrs": {}
     },
     {
@@ -814,7 +814,7 @@
     ],
     [
       "keypad:C1",
-      "esp:D16",
+      "esp:RX2",
       "magenta",
       [
         "v143",
@@ -825,7 +825,7 @@
     ],
     [
       "keypad:C2",
-      "esp:D17",
+      "esp:TX2",
       "magenta",
       [
         "v155",

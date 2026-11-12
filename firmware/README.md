@@ -88,9 +88,12 @@ it accepts JSON actions and emits machine-readable transport and panel packets.
    the host simulator and Wokwi must not share the same device identity.
 2. Run `.\build.bat firmware` from this directory.
 3. Open `simulation/hardware` as the VS Code folder and start Wokwi.
-4. Provision the simulated device through its serial console using the JSON in
-   [the integration guide](../docs/integration.md#wokwi). The MQTT URI is
-   `mqtt://host.wokwi.internal:1883` for the Wokwi private gateway.
+4. The image already defaults to `Wokwi-GUEST` and
+   `mqtt://host.wokwi.internal:1883` (the Wokwi private gateway), so it connects
+   to the local broker on every start. Wokwi rebuilds flash from the staged
+   images each time the simulation starts, so anything provisioned through the
+   serial console ([JSON](../docs/integration.md#wokwi)) lasts only until the
+   simulation is stopped; provision again only to override the defaults.
 5. Create a deposit through the authenticated backend API. After the physical
    deposit is observed, the backend prints the demo recipient code; enter its
    six digits and `#` on the device keypad. The LCD never displays the code.

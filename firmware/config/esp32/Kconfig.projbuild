@@ -9,8 +9,8 @@ config LOCKER_WIFI_PASSWORD
     string "WIFI_PASSWORD"
     default ""
 config LOCKER_MQTT_URI
-    string "MQTT_URI"
-    default ""
+    string "MQTT_URI (default reaches the host broker through the Wokwi private gateway)"
+    default "mqtt://host.wokwi.internal:1883"
 config LOCKER_MQTT_USER
     string "MQTT_USER"
     default ""
