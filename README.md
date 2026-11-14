@@ -5,7 +5,7 @@ Two independently built projects share the [schema-v4 MQTT contract](docs/mqtt-p
 - `firmware/`: portable C11 core, ESP32 adapters, CMake, Wokwi, host simulator and firmware tests.
 - `backend/`: FastAPI, account management, transactional pickup authorization, recipient delivery and MQTT device gateway.
 - `docs/`: shared architecture, protocol and integration guide.
-- `tools/`: development launchers (`dev.ps1` for Windows, `dev.sh`/`stack.sh`/`mailpit.sh` for Linux), the loopback-only MQTT broker (`local_broker.py`) and the data reset script (`reset_data.py`). See [Linux](#linux) and [Development scripts](#development-scripts-in-tools).
+- `tools/`: development launchers (`dev.bat`/`stack.bat` wrapping `tools/dev.ps1` and `tools/stack.ps1` for Windows; `dev.sh`/`tools/stack.sh`/`tools/mailpit.sh` for Linux), the loopback-only MQTT broker (`local_broker.py`) and the data reset script (`reset_data.py`). See [Windows](#windows), [Linux](#linux) and [Development scripts](#development-scripts-in-tools).
 - `.tools/`: ignored local compiler/SDK cache, retained at its existing path.
 
 The workspace root is the only Git repository; `backend/` and `firmware/` are
@@ -42,14 +42,26 @@ through `host.wokwi.internal:1883`.
 
 | Script | Purpose |
 |---|---|
-| `tools/dev.sh` / `tools/dev.ps1` | Build, test and run one target in the foreground (see above). |
-| `tools/stack.sh` | Start, stop and inspect all background processes except Wokwi. |
-| `tools/mailpit.sh` | Run the Mailpit development mail catcher in the foreground. |
+| `dev.bat` / `dev.sh` (`tools/dev.ps1` / `tools/dev.sh`) | Build, test and run one target in the foreground (see above). |
+| `stack.bat` / `tools/stack.sh` (`tools/stack.ps1`) | Start, stop and inspect all background processes except Wokwi. |
+| `tools/mailpit.ps1` / `tools/mailpit.sh` | Run the Mailpit development mail catcher in the foreground. |
 | `tools/reset_data.py` | Delete all database data except the accounts. |
 | `tools/local_broker.py` | The loopback-only MQTT broker started by the `broker` target. |
 
-### `tools/stack.sh`: all background processes
+### Background stack (`stack.bat` / `tools/stack.sh`)
 
+Windows (Command Prompt / PowerShell):
+```powershell
+.\stack.bat                       # start everything (broker, mailpit, backend, frontend)
+.\stack.bat status                # service, port, pid and URL of each process
+.\stack.bat stop                  # stop everything
+.\stack.bat restart               # stop, then start
+.\stack.bat logs [service]        # follow the logs (all of them if no service is named)
+.\stack.bat reset                 # reset database baseline (keeps user accounts)
+.\stack.bat start backend         # every command also accepts service names
+```
+
+Linux:
 ```bash
 tools/stack.sh                    # start everything (same as: start)
 tools/stack.sh status             # service, port, pid and URL of each process
@@ -66,12 +78,13 @@ tools/stack.sh start backend      # every command also accepts service names
 | `backend` | <http://127.0.0.1:8000> |
 | `frontend` | <http://localhost:5173> |
 
-Each service starts detached and the script waits until its port listens. A
+Each service starts detached in the background and the script waits until its port listens. A
 service that is already running is not started twice. `stop` also stops copies
 started by hand, but leaves alone any process that is not from this workspace.
-It needs `backend/.venv` (`./dev.sh setup`), `frontend/node_modules`
-(`npm install` in `frontend/`) and the `mailpit` binary. Logs and pid files are in
-`.run/`, which is git-ignored.
+On Windows, `stack.bat` automatically verifies preconditions (runs `tools\dev.ps1 setup`
+if `backend/.venv` is missing, and runs `npm install` if `frontend/node_modules` is missing)
+and applies a baseline database reset by default (pass `--no-reset` to retain existing data).
+Logs and pid files are stored in `.run/`, which is git-ignored.
 
 ### `tools/mailpit.sh`: email without a real mail server
 
@@ -112,7 +125,29 @@ Restart the backend afterwards for a completely clean state.
 
 ## Windows
 
-Open PowerShell in the workspace root:
+Open PowerShell or Command Prompt in the workspace root.
+
+### Fast start with `stack.bat` (recommended)
+
+Start all background services (MQTT broker, Mailpit, FastAPI backend, Vite frontend) with a single command:
+
+```powershell
+.\stack.bat           # Auto-checks setup, resets test DB baseline, and starts all services in background
+.\stack.bat status    # Check running services, ports, PIDs and URLs
+.\stack.bat logs      # Stream logs (or specify service: .\stack.bat logs backend)
+.\stack.bat stop      # Stop all background services
+```
+
+Once the stack is running, build and connect the simulator or run Wokwi from VS Code:
+
+```powershell
+.\dev.bat host        # Build host C simulation (first time or after C changes)
+.\dev.bat sim         # Connect real C firmware simulator over MQTT
+```
+
+### Foreground / individual targets
+
+To run builds, tests, or services individually:
 
 ```powershell
 .\dev.bat setup       # Install backend and local test dependencies
@@ -121,8 +156,7 @@ Open PowerShell in the workspace root:
 .\dev.bat firmware    # Build ESP32 and stage Wokwi images
 ```
 
-For an interactive integrated system, first run `dev.bat setup` and `dev.bat host`.
-Then use three separate PowerShell terminals in the workspace root:
+For manual interactive debugging in separate PowerShell terminals:
 
 ```powershell
 .\dev.bat broker      # Terminal 1, localhost:1883; no Docker required

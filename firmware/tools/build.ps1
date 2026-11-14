@@ -10,6 +10,9 @@ try {
   $taskBin=Join-Path $taskCache 'pio-venv/Scripts'
   if(Test-Path -LiteralPath $taskBin){$env:PATH="$taskBin;$env:PATH"}
   if(Test-Path -LiteralPath (Join-Path $taskCache 'platformio')){$env:PLATFORMIO_CORE_DIR=Join-Path $taskCache 'platformio'}
+  $pyScripts = (python -c "import sysconfig; print(sysconfig.get_path('scripts'))" 2>$null)
+  if($pyScripts -and (Test-Path -LiteralPath $pyScripts)){$env:PATH="$pyScripts;$env:PATH"}
+  if(Test-Path "C:\msys64\ucrt64\bin"){$env:PATH="$env:PATH;C:\msys64\ucrt64\bin"}
   if($Target -eq 'pipeline') {
     & python -B tools/pipeline.py
   } elseif($Target -eq 'firmware') {
