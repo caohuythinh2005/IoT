@@ -1,6 +1,6 @@
 # Kịch bản thuyết trình – Hệ thống tủ đồ thông minh (Nhóm T3M)
 
-Tài liệu đi kèm `main.pdf` (16 slide). Mỗi slide gồm: **mục tiêu**, **lời nói gợi ý** (nói tự nhiên, không đọc nguyên văn slide), **điểm cần nhấn** và **giải thích thuật ngữ** nếu bị hỏi. Cuối tài liệu có phần **câu hỏi dễ gặp và cách trả lời**.
+Tài liệu đi kèm `main.pdf` (17 slide). Mỗi slide gồm: **mục tiêu**, **lời nói gợi ý** (nói tự nhiên, không đọc nguyên văn slide), **điểm cần nhấn** và **giải thích thuật ngữ** nếu bị hỏi. Cuối tài liệu có phần **câu hỏi dễ gặp và cách trả lời**.
 
 **Tổng thời gian gợi ý:** 12–15 phút (trung bình 45–60 giây/slide).
 
@@ -108,25 +108,40 @@ Tài liệu đi kèm `main.pdf` (16 slide). Mỗi slide gồm: **mục tiêu**, 
 
 ## Slide 7 – Ý 4: Kiến trúc 4 lớp (≈ 75 giây)
 
-**Mục tiêu:** đi qua sơ đồ từ trên xuống dưới và nói rõ giao thức ở từng chặng.
+**Mục tiêu:** đi qua sơ đồ từ trái sang phải (thiết bị → gateway → server → ứng dụng) và nói rõ giao thức ở từng chặng. Nhãn giao thức đã ghi ngay trên từng mũi tên.
 
 **Lời nói (chỉ vào sơ đồ):**
-> - **Lớp 1 – Thiết bị:** bên trái là cảm biến và nhập liệu (công tắc từ cửa, công tắc phát hiện hàng, bàn phím, mạch chia áp đo điện áp ắc quy). Ở giữa là ESP32 chạy firmware với máy trạng thái. Bên phải là phần chấp hành: MOSFET đóng ngắt khóa 12 V, màn hình LCD, còi và LED. Trong lớp này dùng GPIO, ADC và I²C.
-> - **Lớp 2 – Gateway:** ESP32 kết nối Wi-Fi 2,4 GHz tới router. Router chuyển gói tin TCP/IP tới máy chủ. Lớp này còn thể hiện đường cấp nguồn: adapter 12 V qua module UPS có ắc quy, hạ áp xuống 5 V cho ESP32 và LCD, còn khóa dùng trực tiếp 12 V.
-> - **Lớp 3 – Server:** gồm broker MQTT Mosquitto, backend FastAPI, cơ sở dữ liệu SQLite và dịch vụ gửi email.
-> - **Lớp 4 – Ứng dụng:** Web cho shipper, trang quản trị cho admin, ứng dụng Android, và email tới người nhận.
+> - **Lớp 1 – Thiết bị (khung xanh dương):** phía trên là đầu vào: 4 cảm biến từ cửa và 4 cảm biến hồng ngoại phát hiện hàng, đọc qua IC dịch bit 74HC165 nên chỉ tốn vài chân GPIO; bàn phím 4×4 được quét trực tiếp bằng GPIO. Ở giữa là ESP32 chạy firmware máy trạng thái. Phía dưới là đầu ra: MOSFET đóng ngắt 4 khóa 12 V, màn hình LCD qua I²C, còi và LED WS2812.
+> - **Lớp 2 – Gateway (khung xanh ngọc):** ESP32 kết nối Wi-Fi 2,4 GHz tới router, router chuyển gói TCP/IP tới máy chủ. Bên dưới là đường cấp nguồn: adapter 12 V qua UPS có ắc quy, hạ áp LM2596 xuống 5 V cho ESP32 và LCD, khóa dùng trực tiếp 12 V.
+> - **Lớp 3 – Server (khung xanh lá):** broker MQTT Mosquitto, backend FastAPI nói chuyện với broker bằng paho-mqtt, 2 file SQLite qua SQLAlchemy, và gửi email qua SMTP.
+> - **Lớp 4 – Ứng dụng (khung tím):** Web Shipper, trang Admin và app Android (dự kiến) gọi backend bằng HTTPS REST kèm JWT; người nhận nhận OTP qua email.
 
-**Điểm nhấn (khung bên phải):**
-> Nhóm muốn làm rõ một điểm: **MQTT không phải giao thức của riêng chặng thiết bị – router**. Wi-Fi là kết nối vật lý tới router, router chỉ chuyển tiếp gói IP. MQTT chạy **đầu – cuối giữa ESP32 và broker** trên nền TCP/IP. Từ server tới ứng dụng dùng HTTPS REST có xác thực bằng JWT, còn mã OTP gửi qua SMTP.
+**Điểm nhấn (mũi tên đứt nét màu đỏ):**
+> Nhóm muốn làm rõ một điểm: **MQTT không phải giao thức của riêng chặng thiết bị – router**. Wi-Fi là kết nối vật lý tới router, router chỉ chuyển tiếp gói IP. MQTT chạy **đầu – cuối giữa ESP32 và broker** trên nền TCP/IP, vì vậy mũi tên đỏ đi thẳng từ ESP32 tới broker.
 
 **Thuật ngữ:**
-- *GPIO*: chân vào/ra số. *ADC*: đọc điện áp tương tự. *I²C*: bus 2 dây, ở đây dùng cho LCD qua module PCF8574.
+- *GPIO*: chân vào/ra số. *I²C*: bus 2 dây, ở đây dùng cho LCD qua module PCF8574. *RMT*: bộ phát xung của ESP32, dùng để gửi dữ liệu cho LED WS2812.
+- *74HC165*: IC dịch bit vào song song – ra nối tiếp, gom 8 tín hiệu cảm biến về 3 chân của ESP32.
 - *Broker*: "bưu điện" trung gian của MQTT, nhận tin từ bên gửi rồi chuyển cho các bên đã đăng ký nhận.
 - *JWT*: chuỗi token ký số, cấp sau khi đăng nhập, gửi kèm mỗi yêu cầu API để server biết ai đang gọi và có quyền gì.
 
 ---
 
-## Slide 8 – Ý 5: Danh sách linh kiện (≈ 60 giây)
+## Slide 8 – Ý 4: Quy trình gửi hàng và lấy hàng (≈ 75 giây)
+
+**Mục tiêu:** kể lại một vòng đời đơn hàng theo 12 bước đánh số; màu mũi tên cho biết kênh truyền (chú thích ở cuối slide).
+
+**Lời nói (đi theo số thứ tự):**
+> - **Gửi hàng (bước 1–6):** shipper đăng nhập Web, nhập SĐT/email người nhận (HTTPS). Server tự chọn ngăn trống và gửi lệnh mở qua MQTT. Tủ mở khóa ngăn đó, shipper đặt hàng và đóng cửa. Khi **cảm biến từ báo cửa đóng và cảm biến hồng ngoại báo có hàng**, tủ báo OCCUPIED lên server. Lúc này server mới sinh OTP 6 số, chỉ lưu dạng băm HMAC, rồi gửi email cho người nhận.
+> - **Lấy hàng (bước 7–12):** người nhận nhập OTP và phím # tại tủ. Tủ **không tự so mã** mà gửi auth_request lên server. Server kiểm tra mã và trả về auth_response cho phép mở. Tủ mở khóa, người nhận lấy hàng, đóng cửa. Tủ báo ngăn trống (EMPTY), server đánh dấu đơn hoàn tất.
+
+**Điểm nhấn (2 ô ghi chú đỏ):**
+> - Mã OTP chỉ được tạo **sau khi tủ xác nhận có hàng thật**, nên không có mã nào trỏ tới một ngăn rỗng.
+> - Nhập sai: tủ báo lỗi và không mở; sai 3 lần thì bàn phím bị khóa 120 giây để chống dò mã.
+
+---
+
+## Slide 9 – Ý 5: Danh sách linh kiện (≈ 60 giây)
 
 **Mục tiêu:** cho thấy nhóm biết mỗi linh kiện dùng để làm gì và tổng chi phí.
 
@@ -149,7 +164,7 @@ Tài liệu đi kèm `main.pdf` (16 slide). Mỗi slide gồm: **mục tiêu**, 
 
 ---
 
-## Slide 9 – Ý 5: Lợi ích dự kiến (≈ 45 giây)
+## Slide 10 – Ý 5: Lợi ích dự kiến (≈ 45 giây)
 
 **Lời nói:**
 > Về lợi ích, có bốn con số chính: nhận hàng 24/7; mã dùng một lần, hết hạn sau 24 giờ; không cần người trực; chi phí linh kiện khoảng 2,26 triệu cho tủ 4 ngăn.
@@ -163,7 +178,7 @@ Tài liệu đi kèm `main.pdf` (16 slide). Mỗi slide gồm: **mục tiêu**, 
 
 ---
 
-## Slide 10 – Ý 6: Vì sao chọn Wi-Fi + MQTT (≈ 75 giây)
+## Slide 11 – Ý 6: Vì sao chọn Wi-Fi + MQTT (≈ 75 giây)
 
 **Mục tiêu:** trả lời hai câu riêng: vì sao **Wi-Fi** (kết nối mạng) và vì sao **MQTT** (giao thức truyền tin).
 
@@ -184,7 +199,7 @@ Tài liệu đi kèm `main.pdf` (16 slide). Mỗi slide gồm: **mục tiêu**, 
 
 ---
 
-## Slide 11 – Ý 6: CSDL, Backend, Web (≈ 60 giây)
+## Slide 12 – Ý 6: CSDL, Backend, Web (≈ 60 giây)
 
 **Lời nói:**
 > - **Cơ sở dữ liệu:** nhóm dùng SQLite vì gọn nhẹ, không cần cài máy chủ CSDL riêng, đủ cho quy mô bài tập lớn. Dữ liệu tách làm hai file SQLite: CSDL ứng dụng lưu tài khoản, bản sao trạng thái 4 ngăn và nhật ký; CSDL thiết bị lưu đơn hàng, mã đã băm, bộ đếm nhập sai và sự kiện. Cả hai đều là SQLite, chỉ khác cách truy cập: CSDL ứng dụng đi qua SQLAlchemy – một thư viện ORM của Python, cho phép thao tác bảng như đối tượng Python; CSDL thiết bị dùng câu lệnh SQL trực tiếp qua module `sqlite3`.
@@ -200,7 +215,7 @@ Tài liệu đi kèm `main.pdf` (16 slide). Mỗi slide gồm: **mục tiêu**, 
 
 ---
 
-## Slide 12 – Ý 7: Luồng dữ liệu đầu – cuối (≈ 75 giây)
+## Slide 13 – Ý 7: Luồng dữ liệu đầu – cuối (≈ 75 giây)
 
 **Mục tiêu:** chứng minh hệ thống đã chạy thông từ cảm biến tới giao diện, dù đang trên mô phỏng.
 
@@ -221,7 +236,7 @@ Tài liệu đi kèm `main.pdf` (16 slide). Mỗi slide gồm: **mục tiêu**, 
 
 ---
 
-## Slide 13 – Ý 7: Khó khăn và việc dang dở (≈ 60 giây)
+## Slide 14 – Ý 7: Khó khăn và việc dang dở (≈ 60 giây)
 
 **Mục tiêu:** nói thẳng khó khăn. Thầy cô đánh giá cao việc nhóm hiểu rõ lỗi của mình.
 
@@ -238,7 +253,7 @@ Tài liệu đi kèm `main.pdf` (16 slide). Mỗi slide gồm: **mục tiêu**, 
 
 ---
 
-## Slide 14 – Ý 8: Phân công công việc (≈ 45 giây)
+## Slide 15 – Ý 8: Phân công công việc (≈ 45 giây)
 
 **Lời nói:**
 > Nhóm chia việc theo 4 lớp của hệ thống:
@@ -255,7 +270,7 @@ Tài liệu đi kèm `main.pdf` (16 slide). Mỗi slide gồm: **mục tiêu**, 
 
 ---
 
-## Slide 15 – Kế hoạch sắp tới (≈ 60 giây)
+## Slide 16 – Kế hoạch sắp tới (≈ 60 giây)
 
 **Mục tiêu:** cho thấy nhóm biết hệ thống còn thiếu gì so với tủ thực tế và có lộ trình rõ ràng.
 
@@ -270,7 +285,7 @@ Tài liệu đi kèm `main.pdf` (16 slide). Mỗi slide gồm: **mục tiêu**, 
 
 ---
 
-## Slide 16 – Cảm ơn (≈ 10 giây)
+## Slide 17 – Cảm ơn (≈ 10 giây)
 
 > Phần trình bày của nhóm T3M đến đây là hết. Cảm ơn thầy/cô và các bạn đã lắng nghe. Nhóm rất mong nhận được câu hỏi và góp ý.
 
@@ -285,7 +300,7 @@ Hiện tại là **không**, vì tủ hỏi server mỗi lần mở để đảm
 Với cấu hình phát triển hiện tại thì có thể, vì broker chưa bật xác thực. Nhóm đã đưa vào kế hoạch: mỗi thiết bị có tài khoản riêng, giới hạn quyền theo topic, mã hóa TLS, và lệnh mở kèm mã dùng một lần có thời hạn để không phát lại được.
 
 **3. Vì sao không dùng HTTP cho đơn giản?**
-Vì tủ cần nhận lệnh ngay. Với HTTP, tủ phải hỏi server liên tục; với MQTT, server đẩy lệnh xuống qua kết nối luôn mở (xem slide 10).
+Vì tủ cần nhận lệnh ngay. Với HTTP, tủ phải hỏi server liên tục; với MQTT, server đẩy lệnh xuống qua kết nối luôn mở (xem slide 11).
 
 **4. Mã 6 số có bị dò ra không?**
 Mỗi 120 giây chỉ thử được 3 mã; thử hết 1 triệu mã mất khoảng 1,27 năm, trong khi mã chỉ có hiệu lực 24 giờ.
@@ -321,5 +336,5 @@ Backend dựa vào dấu thời gian để biết thiết bị còn hoạt độ
 - **Không đọc nguyên văn slide.** Slide là gợi ý, người nói diễn giải bằng lời của mình.
 - **Nói số cụ thể:** 7 FR / 5 NFR, 1,5 giây, 3 lần sai – 120 giây, 2,26 triệu, 2 đơn hoàn tất.
 - **Chuyển người nói gọn gàng:** người trước giới thiệu người sau ("Tiếp theo, bạn Thịnh sẽ trình bày phần yêu cầu hệ thống").
-- **Chủ động nói hạn chế** ở slide 13 và 15 trước khi bị hỏi.
+- **Chủ động nói hạn chế** ở slide 14 và 16 trước khi bị hỏi.
 - **Tập trước có bấm giờ** để cả bài nằm trong 12–15 phút.
