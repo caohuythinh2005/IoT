@@ -10,6 +10,8 @@
 #include <string.h>
 static bool enabled;
 static char previous[4][21];
+static char volume_row[21];
+static uint64_t volume_until;
 static bool nibble(uint8_t value, bool data) {
   uint8_t b = (value & 0xf0) | 8 | (data ? 1 : 0);
   uint8_t bytes[] = {b | 4, b};
@@ -60,6 +62,17 @@ static void line(unsigned row, const char *value) {
   for (unsigned i = 0; i < 20; i++)
     byte((uint8_t)text[i], true);
 }
+void esp_display_volume(unsigned percent) {
+  if (percent > 100)
+    percent = 100;
+  char bar[11];
+  for (unsigned i = 0; i < 10; i++)
+    bar[i] = i < percent / 10 ? '#' : '-';
+  bar[10] = 0;
+  snprintf(volume_row, sizeof(volume_row), "Vol[%s]%3u%% ", bar, percent);
+  volume_until = (uint64_t)esp_timer_get_time() / 1000 + 3000;
+  previous[3][0] = 0; /* force a redraw on the next update */
+}
 void esp_display_update(const locker_app_t *app) {
   static uint64_t last = 0;
   uint64_t now = (uint64_t)esp_timer_get_time() / 1000;
@@ -68,6 +81,8 @@ void esp_display_update(const locker_app_t *app) {
   last = now;
   char lines[PANEL_ROWS][PANEL_COLUMNS + 1];
   panel_render(app, lines);
+  if (now < volume_until)
+    memcpy(lines[3], volume_row, sizeof(volume_row));
   for (unsigned row = 0; row < PANEL_ROWS; row++)
     line(row, lines[row]);
 }
