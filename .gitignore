@@ -39,3 +39,4 @@ docs/how-it-works*
 
 # Background-process logs and pid files (tools/stack.sh)
 .run/
+frontend/.npm-cache/

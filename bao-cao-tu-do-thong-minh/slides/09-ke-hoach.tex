@@ -1,0 +1,56 @@
+% =========================================================
+% Kế hoạch sắp tới (bổ sung các điểm còn thiếu so với tủ thực tế)
+% =========================================================
+\section{Kế hoạch sắp tới}
+
+\begin{frame}[t]{Kế hoạch sắp tới và hướng phát triển}
+    \vspace{-2pt}
+    \scriptsize
+    \begin{columns}[T]
+        \begin{column}{0.24\textwidth}
+            \keybox{myBlue}{\textbf{\footnotesize Phần cứng}\\[2pt]
+                \textbullet~Lắp tủ thật, chạy thử 7 ngày (NFR5).\\
+                \textbullet~Bỏ breadboard: mạch hàn + terminal vít.\\
+                \textbullet~Đo dòng thực tế, kiểm chứng ắc quy $\ge$ 3\,h.\\
+                \textbullet~Diode chống xung ngược trên cuộn khóa.\\
+                \textbullet~\textbf{Chìa khóa cơ} cho bảo trì.\\
+                \textbullet~Cảm biến hàng chắc hơn (đặt lại IR, thêm loadcell).}
+        \end{column}
+        \begin{column}{0.24\textwidth}
+            \keybox{accGreen}{\textbf{\footnotesize Firmware \& bảo mật}\\[2pt]
+                \textbullet~MQTT: tài khoản riêng từng thiết bị, ACL theo topic, \textbf{TLS 8883}.\\
+                \textbullet~Lệnh mở có nonce + thời hạn (chống phát lại).\\
+                \textbullet~\textbf{Last Will} báo online/offline thay so dấu thời gian.\\
+                \textbullet~Sửa đồng bộ NTP, watchdog, tự kết nối lại, \textbf{OTA}.\\
+                \textbullet~\textbf{Chế độ offline}: lưu băm OTP tại tủ.\\
+                \textbullet~\textbf{Cảnh báo phá tủ}: cửa mở khi không có lệnh.}
+        \end{column}
+        \begin{column}{0.24\textwidth}
+            \keybox{accOrange}{\textbf{\footnotesize Backend \& nghiệp vụ}\\[2pt]
+                \textbullet~Gửi OTP thật: Gmail API, \textbf{Telegram bot}; xa hơn SMS / Zalo ZNS.\\
+                \textbullet~Ngăn theo cỡ S/M/L; OTP không trùng trên cùng tủ.\\
+                \textbullet~Hàng quá hạn: nhắc trước hạn, gia hạn, trả về shipper.\\
+                \textbullet~Đẩy dữ liệu tức thời (WebSocket/SSE) thay polling 3\,s.\\
+                \textbullet~Gộp CSDL, chuyển \textbf{PostgreSQL}; triển khai \textbf{Docker} lên cloud.}
+        \end{column}
+        \begin{column}{0.24\textwidth}
+            \keybox{accPurple}{\textbf{\footnotesize Ứng dụng Android}\\[2pt]
+                \textbullet~\textbf{Kotlin + Jetpack Compose} (Android Studio).\\
+                \textbullet~Retrofit/OkHttp gọi REST + JWT dùng chung backend.\\
+                \textbullet~\textbf{Firebase Cloud Messaging}: đẩy OTP, cảnh báo.\\
+                \textbullet~Shipper: gửi hàng, \textbf{quét QR} mã đơn (CameraX + ML Kit).\\
+                \textbullet~Người nhận: xem OTP, trạng thái đơn.\\
+                \textbullet~Admin: giám sát, mở khẩn cấp.}
+        \end{column}
+    \end{columns}
+
+    \vspace{6pt}
+    \centering
+    \begin{tikzpicture}
+        \node[ph=accRed]    (p1) at (0,0)    {\textbf{Giai đoạn 1 -- trước buổi demo}\\Phần cứng thật, sửa lỗi tồn đọng, bảo mật MQTT, gửi OTP thật.};
+        \node[ph=accOrange] (p2) at (4.75,0) {\textbf{Giai đoạn 2 -- hoàn thiện BTL}\\App Android, thông báo đẩy, Last Will, xử lý hàng quá hạn.};
+        \node[ph=accGray]   (p3) at (9.5,0)  {\textbf{Giai đoạn 3 -- hướng phát triển}\\Chế độ offline, OTA, cloud + PostgreSQL, camera đối chứng.};
+        \draw[arr] (p1) -- (p2);
+        \draw[arr] (p2) -- (p3);
+    \end{tikzpicture}
+\end{frame}

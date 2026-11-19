@@ -1,0 +1,60 @@
+\documentclass[9pt, aspectratio=169]{beamer}
+
+% Cấu hình dùng chung (theo template gốc)
+\input{config/preamble}
+\input{config/frame-settings}
+\input{config/commands}
+
+% Trang tiêu đề
+\input{slides/titlepage}
+
+% Thông tin trình bày (dùng cho trang tiêu đề và chân trang)
+\newcommand{\paperTitle}{Hệ thống tủ đồ thông minh (Smart Locker)}
+\newcommand{\paperAuthors}{Nhóm T3M --- Báo cáo tiến độ bài tập lớn}
+\newcommand{\paperAuthorsAffiliation}{}
+\newcommand{\paperPublishedYear}{2026.1}
+\newcommand{\paperConference}{Học phần IoT}
+\newcommand{\paperConferenceAbbreviation}{IoT}
+
+\newcommand{\presentor}{Nhóm T3M}
+\newcommand{\presentationDate}{Tháng 11/2026}
+
+\title[Báo cáo BTL IoT]{\paperTitle}
+\author{\presentor}
+\institute{}
+\date[\presentationDate]{\paperConference, \paperPublishedYear}
+
+\begin{document}
+
+% 1. Trang tiêu đề
+\begin{frame}[plain]
+    \titlepage
+\end{frame}
+
+% 2. Mục lục
+\begin{frame}[t]{Nội dung}
+    \setbeamertemplate{section in toc}[sections numbered]
+    \vspace{10pt}
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \tableofcontents[sections={1-5}, hideallsubsections]
+        \end{column}
+        \begin{column}{0.48\textwidth}
+            \tableofcontents[sections={6-9}, hideallsubsections]
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% Nội dung: mỗi file ứng với một ý trong checklist
+\input{slides/01-gioi-thieu}       % Ý 1  (1 slide)
+\input{slides/02-van-de}           % Ý 2  (1 slide)
+\input{slides/03-yeu-cau}          % Ý 3  (2 slide)
+\input{slides/04-kien-truc}        % Ý 4  (1 slide)
+\input{slides/05-thiet-bi-chi-phi} % Ý 5  (2 slide)
+\input{slides/06-cong-nghe}        % Ý 6  (2 slide)
+\input{slides/07-tien-do}          % Ý 7  (2 slide)
+\input{slides/08-phan-cong}        % Ý 8  (1 slide)
+\input{slides/09-ke-hoach}         % Kế hoạch sắp tới (1 slide)
+\input{slides/10-cam-on}           % Cảm ơn / Hỏi đáp
+
+\end{document}

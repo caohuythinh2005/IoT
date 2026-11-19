@@ -1,0 +1,91 @@
+% =========================================================
+% Ý 6 -- Lựa chọn công nghệ
+% =========================================================
+\section{Lựa chọn công nghệ}
+
+\begin{frame}[t]{\y{6} Giao thức truyền thông: vì sao chọn Wi-Fi + MQTT?}
+    \vspace{-2pt}
+    \scriptsize
+    \setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.3}
+    \begin{columns}[T]
+        \begin{column}{0.49\textwidth}
+            \textbf{\footnotesize Kết nối mạng (tầng vật lý/liên kết)}\\[2pt]
+            \begin{tabularx}{\linewidth}{>{\bfseries}p{0.15\linewidth} >{\columncolor{accGreen!10}\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X}
+                \toprule
+                Tiêu chí & \textbf{Wi-Fi \ok} & \textbf{BLE} & \textbf{LoRaWAN} \\
+                \midrule
+                Phạm vi    & Trong tòa nhà (AP cách 5--30\,m) & Ngắn, cục bộ & Xa, cỡ km \\
+                Điện năng  & Khá cao, nhưng tủ có điện lưới & Thấp & Thấp \\
+                Tốc độ     & Cao, dư cho JSON 100--300\,B & Đủ bản tin nhỏ & Thấp \\
+                Downlink   & Kết nối duy trì, nhận lệnh ngay & Cần điện thoại/gateway & Class A chờ cửa sổ nhận \\
+                Hạ tầng    & AP + Internet có sẵn & Gateway BLE--Internet & Gateway + Network Server \\
+                Phần cứng  & \textbf{ESP32 tích hợp sẵn} & ESP32 có sẵn & Thêm module LoRa \\
+                \bottomrule
+            \end{tabularx}
+        \end{column}
+        \begin{column}{0.49\textwidth}
+            \textbf{\footnotesize Giao thức truyền tin (tầng ứng dụng)}\\[2pt]
+            \begin{tabularx}{\linewidth}{>{\bfseries}p{0.15\linewidth} >{\columncolor{accGreen!10}\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X}
+                \toprule
+                Tiêu chí & \textbf{MQTT \ok} & \textbf{HTTP} & \textbf{CoAP} \\
+                \midrule
+                Mô hình    & Publish/subscribe qua broker & Request/response & Request/response (UDP) \\
+                Lệnh xuống tủ & \textbf{Đẩy ngay} qua kết nối TCP duy trì & Tủ phải hỏi vòng (polling) & Tủ làm server, khó qua NAT \\
+                Header     & Nhỏ (từ 2\,byte) & Hàng trăm byte & 4\,byte \\
+                Tin cậy    & QoS 0/1/2, retained, \textbf{Last Will} & Tự xây & Bản tin confirmable \\
+                Bảo mật    & TLS 8883, user/pass, ACL & HTTPS & DTLS \\
+                Thư viện   & Mosquitto, ESP-MQTT, paho-mqtt & Rất phổ biến & Ít công cụ hơn \\
+                \bottomrule
+            \end{tabularx}
+        \end{column}
+    \end{columns}
+
+    \vspace{5pt}
+    \keybox{accGreen}{\footnotesize\textbf{Kết luận:} tủ \textbf{cố định, có điện lưới, gần Wi-Fi} $\Rightarrow$ \textbf{Wi-Fi} (ESP32 có sẵn, không tốn module).
+        Tủ cần \textbf{nhận lệnh tức thì} (mở ngăn cho shipper, mở khẩn cấp) và gửi nhiều loại bản tin nhỏ
+        $\Rightarrow$ \textbf{MQTT}: các topic trạng thái, sự kiện, xác nhận, trực tuyến, yêu cầu/phản hồi xác thực, lệnh;
+        JSON schema v4; broker Mosquitto; hướng tới \textbf{MQTT trên TLS}.}
+\end{frame}
+
+\begin{frame}[t]{\y{6} Cơ sở dữ liệu, Backend, Web/Mobile}
+    \vspace{2pt}
+    \footnotesize
+    \begin{columns}[T]
+        \begin{column}{0.32\textwidth}
+            \keybox{myBlue}{\textbf{Cơ sở dữ liệu: SQLite}\\[2pt]
+                \emph{Lý do:} gọn nhẹ, không cần server riêng, đủ cho quy mô BTL.\\[3pt]
+                \textbf{2 file SQLite tách biệt:}
+                \begin{itemize}\setlength{\itemsep}{0pt}
+                    \item \textbf{Ứng dụng}: tài khoản, bản sao 4 ngăn, nhật ký. Truy cập qua ORM \textbf{SQLAlchemy}.
+                    \item \textbf{Thiết bị}: đơn hàng, mã đã băm, bộ đếm sai, sự kiện. Truy cập bằng SQL trực tiếp.
+                \end{itemize}}
+        \end{column}
+        \begin{column}{0.32\textwidth}
+            \keybox{accGreen}{\textbf{Backend: Python FastAPI}\\[2pt]
+                \emph{Lý do:} nhanh, tài liệu API tự động, hệ sinh thái MQTT/crypto sẵn có.\\[3pt]
+                \begin{itemize}\setlength{\itemsep}{0pt}
+                    \item uvicorn, Pydantic, paho-mqtt.
+                    \item JWT HS256 (hạn 1 ngày), vai trò Admin/Shipper.
+                    \item REST 4 nhóm: đăng nhập, ngăn tủ, gửi hàng, thiết bị \& nhật ký.
+                    \item MQTT JSON \textbf{schema v4}.
+                \end{itemize}}
+        \end{column}
+        \begin{column}{0.32\textwidth}
+            \keybox{accPurple}{\textbf{Web: React 18 + TypeScript}\\[2pt]
+                \emph{Lý do:} phổ biến, Vite build nhanh, React Query tự làm mới dữ liệu.\\[3pt]
+                \begin{itemize}\setlength{\itemsep}{0pt}
+                    \item Trang: đăng nhập, tủ khóa, gửi hàng, đơn đang xử lý; Admin: thiết bị, nhật ký.
+                    \item Giao diện tiếng Việt, theo vai trò.
+                    \item \textbf{Mobile:} chưa có (Android dự kiến).
+                \end{itemize}}
+        \end{column}
+    \end{columns}
+
+    \vspace{6pt}
+    \keybox{accRed}{\footnotesize\textbf{Bảo mật dữ liệu \& gửi mã}
+        \begin{itemize}\setlength{\itemsep}{1pt}
+            \item \textbf{Mật khẩu tài khoản:} băm bằng PBKDF2-HMAC-SHA256 (100.000 vòng, salt ngẫu nhiên).
+            \item \textbf{Mã lấy hàng:} chỉ lưu dạng băm HMAC-SHA256, không lưu mã gốc.
+            \item \textbf{Gửi OTP qua email:} Mailpit (môi trường thử nghiệm) $\to$ Gmail SMTP (chạy thật).
+        \end{itemize}}
+\end{frame}

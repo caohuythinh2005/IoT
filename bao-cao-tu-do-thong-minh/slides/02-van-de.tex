@@ -1,0 +1,49 @@
+% =========================================================
+% Ý 2 -- Vấn đề và đối tượng người dùng
+% =========================================================
+\section{Vấn đề \& người dùng}
+
+\begin{frame}[t]{\y{2} Vấn đề thực tế và đối tượng người dùng}
+    \vspace{0pt}
+    \begin{columns}[T, onlytextwidth]
+        \begin{column}{0.56\textwidth}
+            \footnotesize
+            \keybox{accRed}{\textbf{Vấn đề:} người nhận vắng mặt $\Rightarrow$ shipper phải chờ, giao lại
+                hoặc gửi bảo vệ $\Rightarrow$ \textbf{tốn thời gian, dễ thất lạc hàng}.}
+
+            \vspace{6pt}
+            \textbf{\small Ai sử dụng hệ thống?}
+            \begin{itemize}
+                \setlength{\itemsep}{2pt}
+                \item \textbf{Shipper:} gửi hàng vào tủ qua Web.
+                \item \textbf{Người nhận} (cư dân, sinh viên, nhân viên):
+                      nhận hàng bằng OTP tại bàn phím của tủ.
+                \item \textbf{Quản trị viên:} giám sát tủ, mở khẩn cấp,
+                      xử lý hàng quá hạn.
+            \end{itemize}
+
+            \vspace{4pt}
+            \textbf{\small Hệ thống đáp ứng nhu cầu gì?}
+            \begin{itemize}
+                \setlength{\itemsep}{2pt}
+                \item Nhận hàng \textbf{24/7}, không cần người trông coi.
+                \item Mỗi kiện hàng có \textbf{OTP dùng một lần} $\Rightarrow$ an toàn.
+                \item Admin biết \textbf{trạng thái từng ngăn theo thời gian thực}.
+                \item Hàng bỏ quên / quá hạn được \textbf{cảnh báo}.
+            \end{itemize}
+
+            \vspace{4pt}
+            {\scriptsize\color{accGray}Bối cảnh: sảnh chung cư, trường học, tòa nhà văn phòng có sẵn Wi-Fi và điện lưới.}
+        \end{column}
+        \begin{column}{0.41\textwidth}
+            \centering
+            \vspace{-4pt}
+            \includegraphics[height=0.33\textheight]{assets/tu-mo-phong.png}\\[0pt]
+            {\scriptsize\color{accGray}Mô hình tủ 4 ngăn (mô phỏng)}
+
+            \vspace{4pt}
+            \includegraphics[width=0.95\linewidth]{assets/tu-kich-thuoc.png}\\[0pt]
+            {\scriptsize\color{accGray}Rộng 600 -- sâu 400 -- cao 800\,mm}
+        \end{column}
+    \end{columns}
+\end{frame}

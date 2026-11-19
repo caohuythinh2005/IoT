@@ -1,0 +1,40 @@
+% =========================================================
+% Ý 4 -- Sơ đồ kiến trúc 4 lớp + giao thức từng chặng
+% (checklist: "ảnh xong nói qua" -> 1 slide: ảnh + tóm tắt giao thức)
+% =========================================================
+\section{Kiến trúc 4 lớp}
+
+\begin{frame}[t]{\y{4} Sơ đồ kiến trúc 4 lớp và giao thức từng chặng}
+    \vspace{-6pt}
+    \begin{columns}[T]
+        \begin{column}{0.62\textwidth}
+            \centering
+            \includegraphics[height=0.82\textheight]{assets/kien-truc-4-lop.png}
+        \end{column}
+        \begin{column}{0.35\textwidth}
+            \scriptsize
+            \vspace{4pt}
+            \keybox{myBlue}{\textbf{Thiết bị $\leftrightarrow$ Gateway}\\
+                Wi-Fi 2,4\,GHz (IEEE 802.11 b/g/n)}
+
+            \vspace{2pt}
+            \keybox{accOrange}{\textbf{Gateway $\leftrightarrow$ Server}\\
+                TCP/IP qua router / AP (LAN, Internet)}
+
+            \vspace{2pt}
+            \keybox{accGreen}{\textbf{ESP32 $\leftrightarrow$ Broker (đầu--cuối)}\\
+                MQTT pub/sub chạy trên TCP/IP; router chỉ chuyển tiếp gói tin.
+                Backend nối broker bằng paho-mqtt.}
+
+            \vspace{2pt}
+            \keybox{accPurple}{\textbf{Server $\leftrightarrow$ Ứng dụng}\\
+                HTTPS REST + JWT (Web Shipper, Admin, Android);
+                SMTP (Gmail) gửi OTP \& cảnh báo.}
+
+            \vspace{2pt}
+            \keybox{accGray}{\textbf{Bên trong từng lớp}\\
+                Lớp 1: GPIO (pull-up), ADC, I$^2$C.\\
+                Lớp 3: SQLAlchemy ORM $\to$ SQLite.}
+        \end{column}
+    \end{columns}
+\end{frame}

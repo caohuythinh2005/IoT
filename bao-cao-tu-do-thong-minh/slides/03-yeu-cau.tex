@@ -1,0 +1,47 @@
+% =========================================================
+% Ý 3 -- Yêu cầu hệ thống (7 FR, 5 NFR)
+% =========================================================
+\section{Yêu cầu hệ thống}
+
+\begin{frame}[t]{\y{3} Yêu cầu chức năng (7 FR)}
+    \vspace{2pt}
+    \small\renewcommand{\arraystretch}{1.45}
+    \begin{tabularx}{\textwidth}{>{\bfseries\color{myBlue}}l >{\bfseries\raggedright\arraybackslash}p{0.30\textwidth} >{\raggedright\arraybackslash}X}
+        \toprule
+        \textbf{Mã} & \textbf{Chức năng} & \textbf{Mô tả ngắn} \\
+        \midrule
+        FR1 & Quản lý trạng thái ngăn tủ   & Nhận biết \& hiển thị trực quan: Trống / Có hàng / Quá hạn / Lỗi. \\
+        FR2 & Shipper gửi hàng tự động     & Nhập SĐT người nhận trên Web $\to$ hệ thống chọn ngăn trống $\to$ tự mở cửa ngăn. \\
+        FR3 & Phát hiện bưu kiện bằng cảm biến kép & Công tắc từ: cửa đóng/mở; cảm biến hồng ngoại: có/không có hàng. \\
+        FR4 & Tự sinh \& gửi OTP           & Sinh OTP ngẫu nhiên 6 chữ số, gửi tới người nhận (Email/Telegram/SMS). \\
+        FR5 & Nhận đồ bằng bàn phím        & Nhập OTP trên keypad 4$\times$4 $\to$ kiểm tra hợp lệ $\to$ mở đúng ngăn. \\
+        FR6 & Tự hủy mã sau khi lấy đồ     & Phát hiện hàng đã lấy, cửa đã đóng $\to$ vô hiệu OTP, ngăn về \emph{Trống}. \\
+        FR7 & Mở khẩn cấp cho Admin        & Admin đăng nhập, mở cưỡng bức bất kỳ ngăn nào (hàng bỏ quên/quá hạn). \\
+        \bottomrule
+    \end{tabularx}
+\end{frame}
+
+\begin{frame}[t]{\y{3} Yêu cầu phi chức năng (5 NFR)}
+    \vspace{2pt}
+    \footnotesize\renewcommand{\arraystretch}{1.4}
+    \setlength{\tabcolsep}{4pt}
+    \begin{tabularx}{\textwidth}{>{\bfseries\color{myBlue}}l >{\bfseries\raggedright\arraybackslash}p{0.15\textwidth} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{0.34\textwidth}}
+        \toprule
+        \textbf{Mã} & \textbf{Tiêu chí} & \textbf{Chỉ số đo được} & \textbf{Cách kiểm chứng} \\
+        \midrule
+        NFR1 & Thời gian mở khóa      & Chốt mở trong $<1{,}5$\,s sau khi nhập đúng OTP; giữ mở 3\,s rồi tự khóa lại.
+             & Log \texttt{millis()} trên ESP32: từ phím cuối đến lúc bật chân khóa; đo 20 lần, lấy max. \\
+        NFR2 & Chống dò mã (brute-force) & Sai 3 lần liên tiếp $\to$ khóa bàn phím 120\,s, còi 5\,s;
+                                         cảnh báo Admin qua Telegram bot hoặc email (1 trong 2) gửi đi trong $\le 5$\,s.
+             & Cố ý nhập sai 3 lần; so dấu thời gian sự kiện ở backend với thời điểm gửi tin Telegram/email; bấm thử trong 120\,s. \\
+        NFR3 & Nguồn dự phòng         & Mất điện lưới: ắc quy tự cấp nguồn, \textbf{ESP32 không reset}; duy trì $\ge 3$\,giờ
+                                         (router/server cũng cần nguồn dự phòng).
+             & Rút adapter khi đang chạy; đọc \texttt{esp\_reset\_reason()} và bộ đếm uptime; để chạy bằng ắc quy, ghi thời gian. \\
+        NFR4 & Bảo mật OTP            & Đúng 6 chữ số ngẫu nhiên, không trùng đơn đang chờ cùng tủ; dùng 1 lần; hết hạn sau 24\,giờ.
+             & Dùng lại mã đã lấy hàng $\to$ bị từ chối; đặt hạn ngắn để thử mã hết hạn; xem CSDL chỉ lưu HMAC. \\
+        NFR5 & Độ tin cậy vận hành    & Chạy liên tục 7 ngày đêm; mở thành công $\ge 90\%$ trên $\ge 50$ lần nhập OTP đúng;
+                                         không treo (có watchdog, tự kết nối lại).
+             & Log mỗi lần mở (thành công/thất bại) ở backend; uptime và số lần reset của ESP32; bảng tổng hợp sau 7 ngày. \\
+        \bottomrule
+    \end{tabularx}
+\end{frame}

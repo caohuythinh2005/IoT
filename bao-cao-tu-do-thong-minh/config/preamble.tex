@@ -1,0 +1,117 @@
+% -------------------------------
+% Preamble (dựa trên template gốc, chỉnh cho tiếng Việt, biên dịch bằng pdflatex)
+% -------------------------------
+\useoutertheme{infolines}
+
+\usepackage[T5]{fontenc}           % Bảng mã tiếng Việt
+\usepackage[utf8]{inputenc}
+\usepackage[vietnamese]{babel}
+\usepackage{amsmath, amssymb}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{colortbl}
+\usepackage{tabularx}
+\usepackage{makecell}
+\usepackage{caption}
+\usepackage{bookmark}
+\usepackage{hyperref}
+
+\usetikzlibrary{arrows.meta, positioning, calc, shapes.geometric}
+
+% -------------------------------
+% Màu & theme
+% -------------------------------
+\definecolor{myBlue}{RGB}{0,33,71}
+\usecolortheme[named=myBlue]{structure}
+\setbeamertemplate{navigation symbols}{}
+
+\definecolor{accOrange}{RGB}{214,110,20}
+\definecolor{accGreen}{RGB}{30,130,76}
+\definecolor{accRed}{RGB}{190,40,40}
+\definecolor{accPurple}{RGB}{110,60,160}
+\definecolor{accGray}{RGB}{120,120,120}
+\definecolor{lightBlue}{RGB}{225,233,245}
+
+% -------------------------------
+% Kích thước
+% -------------------------------
+\newlength{\textmargin}
+\setlength{\textmargin}{10mm}
+\setbeamersize{text margin left=\textmargin, text margin right=\textmargin}
+\newlength{\titlehmargin}
+\setlength{\titlehmargin}{5mm}
+\newlength{\titlevmargin}
+\setlength{\titlevmargin}{1mm}
+\newlength{\fullpagewidth}
+\setlength{\fullpagewidth}{\dimexpr\textwidth + 2\textmargin\relax}
+
+\hypersetup{
+    bookmarks=true, colorlinks=true,
+    linkcolor=myBlue, citecolor=myBlue, filecolor=myBlue, urlcolor=myBlue,
+    pdfborder={0 0 0}
+}
+
+\captionsetup{labelformat=empty, font={footnotesize}, skip=4pt}
+
+% -------------------------------
+% Macro tiện ích
+% -------------------------------
+% \keybox{màu}{nội dung}: hộp nhấn mạnh bo góc, rộng bằng dòng
+\newlength{\keyboxwd}
+\newcommand{\keybox}[2]{%
+    \setlength{\keyboxwd}{\linewidth}%
+    \addtolength{\keyboxwd}{-12pt}%
+    \begin{tikzpicture}
+        \node[draw=#1!70!black, fill=#1!12, rounded corners=3pt, inner sep=5pt,
+              text width=\keyboxwd, align=left] {#2};
+    \end{tikzpicture}%
+}
+% \tag{màu}{chữ}: nhãn nhỏ
+\newcommand{\pill}[2]{\tikz[baseline=(t.base)]\node[fill=#1, text=white, rounded corners=2pt,
+    inner sep=2pt, font=\scriptsize\bfseries] (t) {#2};}
+% Đánh dấu ý checklist ở tiêu đề
+\newcommand{\y}[1]{\textcolor{accOrange}{#1 ·}}
+\newcommand{\ok}{\textcolor{accGreen}{\boldmath$\checkmark$}}
+\newcommand{\no}{\textcolor{accRed}{\boldmath$\times$}}
+
+\renewcommand{\arraystretch}{1.15}
+
+% Kiểu TikZ dùng chung (đặt ở preamble vì "#1" không dùng trực tiếp được trong frame)
+\tikzset{
+    lay/.style={draw=#1!70!black, fill=#1!12, rounded corners=3pt, text width=2.1cm,
+                minimum height=1.1cm, align=center, font=\footnotesize},
+    st/.style={draw=#1!70!black, fill=#1!12, rounded corners=3pt, text width=2.35cm,
+               minimum height=2.55cm, align=left, font=\scriptsize, inner sep=3pt, anchor=north},
+    hd/.style={font=\footnotesize\bfseries, text=#1!70!black, anchor=south},
+    arr/.style={-{Stealth[length=5pt]}, line width=1pt, myBlue},
+    biarr/.style={{Stealth[length=5pt]}-{Stealth[length=5pt]}, line width=0.9pt, myBlue},
+    lab/.style={font=\scriptsize\bfseries, align=center, text=accOrange},
+    ph/.style={draw=#1!70!black, fill=#1!12, rounded corners=3pt, text width=4.05cm,
+               minimum height=0.95cm, align=left, font=\scriptsize, inner sep=3pt},
+    tile/.style={fill=#1, text=white, rounded corners=5pt, text width=2.9cm,
+                 minimum height=1.55cm, align=center, inner sep=4pt},
+}
+
+% Biểu tượng (Font Awesome 5)
+\usepackage{fontawesome5}
+
+% \benefitcard{màu}{biểu tượng}{tiêu đề}{nội dung}: thẻ có dải tiêu đề màu
+\newlength{\cardwd}
+\newcommand{\benefitcard}[4]{%
+    \setlength{\cardwd}{\linewidth}%
+    \addtolength{\cardwd}{-10pt}%
+    \begin{tikzpicture}
+        \node[fill=#1, text=white, rounded corners=4pt, text width=\cardwd, inner sep=5pt,
+              font=\small\bfseries] (h) at (0,0) {#2\hspace{5pt}#3};
+        \node[draw=#1, fill=#1!7, rounded corners=4pt, inner sep=5pt,
+              anchor=north, font=\footnotesize]
+              at ([yshift=4pt]h.south)
+              {\begin{minipage}[t][2.25cm][t]{\cardwd}\raggedright\vspace{4pt}#4\end{minipage}};
+        \node[fill=#1, text=white, rounded corners=4pt, text width=\cardwd, inner sep=5pt,
+              font=\small\bfseries] at (0,0) {#2\hspace{5pt}#3};
+    \end{tikzpicture}%
+}
+\newcommand{\bitem}[1]{\textcolor{accGreen}{\faCheck}\hspace{3pt}#1\par\vspace{3pt}}

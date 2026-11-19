@@ -1,0 +1,93 @@
+% =========================================================
+% Ý 5 -- Danh sách thiết bị, chi phí, lợi ích (2 slide)
+% =========================================================
+\section{Thiết bị \& chi phí}
+
+\begin{frame}[t]{\y{5} Danh sách linh kiện -- phương án tủ 4 ngăn}
+    \vspace{-2pt}
+    \scriptsize
+    \setlength{\tabcolsep}{4pt}
+    \renewcommand{\arraystretch}{1.0}
+    \begin{columns}[T]
+        \begin{column}{0.68\textwidth}
+            \begin{tabularx}{\linewidth}{r >{\raggedright\arraybackslash}X c r r}
+                \toprule
+                \textbf{\#} & \textbf{Linh kiện} & \textbf{SL} & \textbf{Đơn giá} & \textbf{Thành tiền} \\
+                \midrule
+                1  & ESP32 DevKit V1 WROOM-32, 30 chân, 4\,MB         & 1 & 155.000 & 155.000 \\
+                2  & LCD ký tự 20$\times$4 (hoặc 16$\times$2)          & 1 & 110.000 & 110.000 \\
+                3  & Module I$^2$C PCF8574 cho LCD                     & 1 & 20.000  & 20.000 \\
+                4  & Bàn phím ma trận mềm 4$\times$4                   & 1 & 18.000  & 18.000 \\
+                5  & IC 74HC165 DIP-16                                 & 1 & 3.000   & 3.000 \\
+                6  & Cảm biến từ cửa                                   & 4 & 12.000  & 48.000 \\
+                7  & Công tắc hành trình phát hiện hàng (hồng ngoại E18-D80NK) & 4 & 18.000 & 72.000 \\
+                8  & Khóa chốt điện 12\,V LY-03                        & 4 & 129.600 & 518.400 \\
+                9  & Module MOSFET điều khiển khóa, hỗ trợ 3,3\,V      & 4 & 30.000  & 120.000 \\
+                10 & LED WS2812 2$\times$2 (4 LED)                     & 1 & 8.000   & 8.000 \\
+                11 & Buzzer thụ động 3,3--5\,V (hoặc buzzer active)    & 1 & 8.500   & 8.500 \\
+                12 & Adapter nguồn 12\,V--5\,A                         & 1 & 82.000  & 82.000 \\
+                13 & Module hạ áp LM2596 12\,V$\to$5\,V                & 1 & 20.000  & 20.000 \\
+                14 & Breadboard 830 lỗ + dây jumper 40 sợi             & 1 bộ & 65.000 & 65.000 \\
+                15 & Module chuyển mức logic 3,3\,V$\leftrightarrow$5\,V & 1 & 10.000 & 10.000 \\
+                16 & Khung tủ (formex, bản lề, keo, vít)               & 1 bộ & 1.000.000 & 1.000.000 \\
+                \midrule
+                \multicolumn{4}{r}{\textbf{Tổng cộng}} & \textbf{2.257.900\,đ} \\
+                \bottomrule
+            \end{tabularx}
+        \end{column}
+        \begin{column}{0.29\textwidth}
+            \footnotesize
+            \keybox{accOrange}{\textbf{Nhận xét}\\[2pt]
+                Khung tủ (1\,triệu, $\approx 44\%$) và 4 khóa chốt (518.400\,đ, $\approx 23\%$)
+                chiếm $\approx 2/3$ tổng chi phí.\\[3pt]
+                Nguồn mua: Hshop, Tâm Công Nghệ, DKE, Thế Giới IC, Điện Tử Bách Việt, \dots}
+
+            \vspace{6pt}
+            \keybox{myBlue}{\textbf{Vai trò nhóm linh kiện}\\[2pt]
+                \textbf{Điều khiển:} ESP32\\
+                \textbf{Nhập liệu/hiển thị:} keypad, LCD, LED, buzzer\\
+                \textbf{Cảm biến kép:} từ + hồng ngoại\\
+                \textbf{Chấp hành:} MOSFET + khóa 12\,V\\
+                \textbf{Nguồn:} adapter, LM2596\\
+                \textbf{Cơ khí:} khung tủ formex}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\begin{frame}[t]{\y{5} Lợi ích dự kiến của hệ thống}
+    \vspace{2pt}
+    \centering
+    \begin{tikzpicture}
+        \node[tile=myBlue]    at (0,0)    {{\Large\faClock}\\[2pt]{\Large\bfseries 24/7}\\{\scriptsize nhận hàng mọi lúc}};
+        \node[tile=accGreen]  at (3.6,0)  {{\Large\faKey}\\[2pt]{\Large\bfseries OTP 1 lần}\\{\scriptsize 6 số, hết hạn sau 24\,h}};
+        \node[tile=accOrange] at (7.2,0)  {{\Large\faUserSlash}\\[2pt]{\Large\bfseries 0 người trực}\\{\scriptsize không cần bảo vệ trông}};
+        \node[tile=accPurple] at (10.8,0) {{\Large\faCoins}\\[2pt]{\Large\bfseries $\approx$ 2,26 tr}\\{\scriptsize chi phí linh kiện tủ 4 ngăn}};
+    \end{tikzpicture}
+
+    \vspace{8pt}
+    \raggedright
+    \begin{columns}[T, onlytextwidth]
+        \begin{column}{0.32\textwidth}
+            \benefitcard{accOrange}{\faTruck}{Shipper}{%
+                \bitem{Giao một lần, không phải chờ người nhận.}
+                \bitem{Không giao lại, không gửi nhờ bảo vệ.}
+                \bitem{Hệ thống tự chọn ngăn trống và mở cửa.}}
+        \end{column}
+        \begin{column}{0.32\textwidth}
+            \benefitcard{myBlue}{\faUser}{Người nhận}{%
+                \bitem{Lấy hàng 24/7, chủ động thời gian.}
+                \bitem{Chỉ cần nhập OTP 6 số tại tủ.}
+                \bitem{Hàng an toàn, giảm thất lạc; chống dò mã.}}
+        \end{column}
+        \begin{column}{0.32\textwidth}
+            \benefitcard{accPurple}{\faUserShield}{Quản trị viên}{%
+                \bitem{Giám sát từng ngăn theo thời gian thực.}
+                \bitem{Cảnh báo hàng quá hạn, nhập sai mã.}
+                \bitem{Mở khẩn cấp từ xa, có nhật ký đầy đủ.}}
+        \end{column}
+    \end{columns}
+
+    \vspace{6pt}
+    \keybox{accGray}{\footnotesize\textcolor{myBlue}{\faWifi}\hspace{4pt}Tận dụng Wi-Fi sẵn có, không cần mua thêm module truyền thông
+        \hfill\textcolor{myBlue}{\faLayerGroup}\hspace{4pt}Dễ mở rộng: thêm ngăn, thêm tủ\hspace{6pt}}
+\end{frame}

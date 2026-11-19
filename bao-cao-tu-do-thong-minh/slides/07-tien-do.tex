@@ -1,0 +1,78 @@
+% =========================================================
+% Ý 7 -- Tiến độ hiện tại: luồng dữ liệu end-to-end + khó khăn
+% =========================================================
+\section{Tiến độ hiện tại}
+
+\begin{frame}[t]{\y{7} Tiến độ: luồng dữ liệu đầu--cuối đã chạy (trên mô phỏng Wokwi)}
+    \vspace{14pt}
+    \centering
+    \begin{tikzpicture}[st/.append style={text width=2.2cm}]
+        \node[st=myBlue] (n0) at (0,0)
+            {ESP32 (Wokwi), 4 ngăn: công tắc cửa + công tắc hàng.\\Keypad 4$\times$4, LCD.\\Máy trạng thái C; khóa xung 3\,s.};
+        \node[hd=myBlue] at (n0.north) {1. Cảm biến};
+        \node[st=accOrange] (n1) at (2.85,0)
+            {JSON schema v4 mỗi $\sim$5\,s: ngăn, cửa, hàng, khóa, mã đơn, sức khỏe.\\Sự kiện, yêu cầu xác thực gửi riêng.\\Broker cục bộ :1883.};
+        \node[hd=accOrange] at (n1.north) {2. MQTT};
+        \node[st=accGreen] (n2) at (5.7,0)
+            {FastAPI cập nhật bản sao số của tủ.\\Đối chiếu mã $\to$ cấp/từ chối mở khóa.\\Sinh OTP 6 số, gửi email (Mailpit).};
+        \node[hd=accGreen] at (n2.north) {3. Backend};
+        \node[st=accRed] (n3) at (8.55,0)
+            {SQLite ứng dụng: tài khoản, 4 ngăn, nhật ký.\\SQLite thiết bị: đơn hàng, mã đã băm, bộ đếm sai, sự kiện.};
+        \node[hd=accRed] at (n3.north) {4. CSDL};
+        \node[st=accPurple] (n4) at (11.4,0)
+            {React gọi REST, tự làm mới $\sim$3\,s.\\Shipper: xem tủ, gửi hàng, theo dõi đơn.\\Admin: thiết bị, nhật ký, mở cưỡng bức.};
+        \node[hd=accPurple] at (n4.north) {5. Giao diện};
+        \foreach \a/\b in {n0/n1, n1/n2, n2/n3, n3/n4}
+            \draw[arr] ([yshift=-1.27cm]\a.north east) -- ([yshift=-1.27cm]\b.north west);
+    \end{tikzpicture}
+
+    \vspace{8pt}
+    \raggedright
+    \keybox{accGreen}{\scriptsize\textbf{Vòng gửi--lấy hàng hoàn chỉnh:}
+        Shipper chọn gửi $\to$ backend chọn ngăn trống, gửi lệnh MQTT $\to$ khóa mở $\to$ bỏ hàng, đóng cửa
+        $\to$ thiết bị báo lên $\to$ backend sinh mã, email người nhận $\to$ người nhận nhập mã $\to$ thiết bị hỏi
+        backend $\to$ mở khóa $\to$ lấy hàng, đóng cửa $\to$ ngăn về \emph{Trống}, đơn \emph{Hoàn tất}.\\[2pt]
+        \textbf{Kết quả:} chu trình đầy đủ đã chạy thành công $\ge 10$ lần; CSDL ghi nhận 10 đơn hoàn tất.
+        \textcolor{accRed}{Chưa chạy trên phần cứng thật.}}
+\end{frame}
+
+\begin{frame}[t]{\y{7} Khó khăn và việc còn dang dở}
+    \vspace{2pt}
+    \footnotesize
+    \begin{columns}[T]
+        \begin{column}{0.53\textwidth}
+            \textbf{Lỗi đang gặp}
+            \begin{enumerate}
+                \setlength{\itemsep}{3pt}
+                \item \textbf{Lệch đồng hồ mô phỏng:} Wokwi chạy chậm $\approx 0{,}66\times$, dừng khi ẩn cửa sổ;
+                      lệch tới $\sim$6 phút. Mất trạng thái $>60$\,s $\Rightarrow$ backend báo lỗi 409
+                      ``không có ngăn trống''. Tạm bù độ lệch ở backend, \emph{chưa sửa gốc} (đồng bộ NTP chưa ăn).
+                \item \textbf{Ngăn ``mở bởi quản trị'' bị kẹt:} không mở--đóng cửa thì sau 5 phút chuyển sang \emph{Lỗi},
+                      không tự phục hồi.
+                \item \textbf{Bàn phím mô phỏng:} 2 cột trái từng không bấm được (nối nhầm chân);
+                      đã sửa.
+                \item \textbf{Broker cục bộ} thỉnh thoảng báo lỗi chờ xác nhận gói tin, chưa rõ nguyên nhân.
+            \end{enumerate}
+        \end{column}
+        \begin{column}{0.43\textwidth}
+            \textbf{Chưa hoàn thiện}\\[3pt]
+            \begin{tabular}{@{}l l@{}}
+                \no & Chưa thử trên phần cứng thật \\
+                \no & Chưa có ứng dụng di động \\
+                \no & Email mới qua Mailpit, chưa gửi thật \\
+                \no & API danh sách tủ chưa yêu cầu đăng nhập \\
+                \no & Tài khoản mặc định, khóa bí mật,\\
+                    & broker không xác thực (chỉ cho dev) \\
+            \end{tabular}
+
+            \vspace{8pt}
+            \textbf{Đã đạt}\\[3pt]
+            \begin{tabular}{@{}l l@{}}
+                \ok & Firmware máy trạng thái 7 trạng thái \\
+                \ok & MQTT schema v4 hai chiều \\
+                \ok & Backend + 2 CSDL + JWT \\
+                \ok & Web Shipper / Admin \\
+            \end{tabular}
+        \end{column}
+    \end{columns}
+\end{frame}

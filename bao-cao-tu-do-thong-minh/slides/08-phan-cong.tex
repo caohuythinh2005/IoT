@@ -1,0 +1,37 @@
+% =========================================================
+% Ý 8 -- Phân công công việc, repository, vấn đề lớn nhất
+% =========================================================
+\section{Phân công công việc}
+
+\begin{frame}[t]{\y{8} Phân công, kho mã nguồn và vấn đề lớn nhất}
+    \vspace{2pt}
+    \footnotesize
+    \begin{tabularx}{\textwidth}{c >{\bfseries}l l X l}
+        \toprule
+        \textbf{STT} & \textbf{Thành viên} & \textbf{Phụ trách chính} & \textbf{Đầu ra} & \textbf{Mảng} \\
+        \midrule
+        1 & Nguyễn Đình Tuấn Minh & Khung, mạch \& tủ vật lý & Tủ 4 ngăn hoạt động về điện & Phần cứng \\
+        2 & Cao Huy Thịnh         & Embedded / Firmware ESP32 & Firmware hoàn chỉnh & Thiết bị \\
+        3 & Nguyễn Hà Anh Tuấn    & Backend + IoT (Server)   & Backend + CSDL + Gmail & Server \\
+        4 & Vũ Đức Tâm            & Frontend (Web + Android Studio) & Web hoàn chỉnh + test/demo & Ứng dụng \\
+        \bottomrule
+    \end{tabularx}
+
+    \vspace{6pt}
+    \keybox{accGreen}{\textbf{Phối hợp chung:} ngoài mảng phụ trách chính, tất cả thành viên cùng tham gia
+        \textbf{rà soát mã nguồn chéo} (code review), chỉnh sửa và gỡ lỗi, \textbf{kiểm thử tích hợp}
+        đầu--cuối, và thống nhất \textbf{đặc tả giao tiếp} giữa các thành phần (MQTT schema v4, REST API).}
+
+    \vspace{3pt}
+    \keybox{myBlue}{\textbf{Kho mã nguồn dùng chung:}
+        \href{https://github.com/caohuythinh2005/IoT}{\texttt{github.com/caohuythinh2005/IoT}}}
+
+    \vspace{3pt}
+    \keybox{accRed}{\textbf{Vấn đề lớn nhất của nhóm}
+        \begin{enumerate}\setlength{\itemsep}{1pt}
+            \item \textbf{Chưa có phần cứng thật:} mới chạy trên Wokwi; chi phí 4 ngăn cao
+                  ($\approx$2,26 triệu) $\Rightarrow$ chuyển sang demo 1 ngăn.
+            \item \textbf{Đồng bộ thời gian thiết bị--server:} lệch đồng hồ làm backend từ chối gửi hàng (409).
+            \item \textbf{Ổn định \& bảo mật:} broker chưa xác thực/TLS, lỗi chờ ACK, trạng thái kẹt khi mở cưỡng bức.
+        \end{enumerate}}
+\end{frame}
