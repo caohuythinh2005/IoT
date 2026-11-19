@@ -287,7 +287,7 @@ Tài liệu đi kèm `main.pdf` (17 slide). Mỗi slide gồm: **mục tiêu**, 
 
 ## Slide 17 – Cảm ơn (≈ 10 giây)
 
-> Phần trình bày của nhóm T3M đến đây là hết. Cảm ơn thầy/cô và các bạn đã lắng nghe. Nhóm rất mong nhận được câu hỏi và góp ý.
+> Phần trình bày của nhóm T3M đến đây là hết. Cảm ơn thầy và các bạn đã lắng nghe. Nhóm rất mong nhận được câu hỏi và góp ý.
 
 ---
 
