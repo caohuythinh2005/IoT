@@ -32,7 +32,7 @@ verified TLS, private keys, and non-demo accounts and delivery settings.
 ```bash
 ./dev.sh setup        # Create backend/.venv and install backend dependencies
 ./dev.sh test         # Firmware tests + backend unit tests
-tools/stack.sh        # Start broker, mailpit, backend and frontend in the background
+./stack.sh            # Build firmware, then start broker, mailpit, backend and frontend in the background
 ```
 
 Run the Wokwi simulator yourself from VS Code afterwards. It reaches the broker
@@ -43,7 +43,7 @@ through `host.wokwi.internal:1883`.
 | Script | Purpose |
 |---|---|
 | `tools/dev.sh` / `tools/dev.ps1` | Build, test and run one target in the foreground (see above). |
-| `tools/stack.sh` | Start, stop and inspect all background processes except Wokwi. |
+| `stack.sh` / `tools/stack.sh` | Build firmware, start, stop and inspect all background processes except Wokwi. |
 | `tools/mailpit.sh` | Run the Mailpit development mail catcher in the foreground. |
 | `tools/reset_data.py` | Delete all database data except the accounts. |
 | `tools/local_broker.py` | The loopback-only MQTT broker started by the `broker` target. |
