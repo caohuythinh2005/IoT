@@ -57,7 +57,7 @@
                 \textbf{2 file SQLite tách biệt:}
                 \begin{itemize}\setlength{\itemsep}{0pt}
                     \item \textbf{Ứng dụng}: tài khoản, bản sao 4 ngăn, nhật ký. Truy cập qua ORM \textbf{SQLAlchemy}.
-                    \item \textbf{Thiết bị}: đơn hàng, mã đã băm, bộ đếm sai, sự kiện. Truy cập bằng SQL trực tiếp.
+                    \item \textbf{Thiết bị}: đơn hàng, mã đã băm, bộ đếm sai, sự kiện. Truy cập bằng SQL.
                 \end{itemize}}
         \end{column}
         \begin{column}{0.32\textwidth}
@@ -88,4 +88,52 @@
             \item \textbf{Mã lấy hàng:} chỉ lưu dạng băm HMAC-SHA256, không lưu mã gốc.
             \item \textbf{Gửi OTP qua email:} Mailpit (môi trường thử nghiệm) $\to$ Gmail SMTP (chạy thật).
         \end{itemize}}
+\end{frame}
+
+\begin{frame}[t]{\y{6} Chi tiết các bảng trong cơ sở dữ liệu}
+    \vspace{2pt}
+    \scriptsize
+    \setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.25}
+    \begin{columns}[T]
+        \begin{column}{0.485\textwidth}
+            \keybox{myBlue}{\footnotesize\textbf{\texttt{smart\_locker.db}} -- CSDL ứng dụng (SQLAlchemy ORM)}\\[3pt]
+            \begin{tabularx}{\linewidth}{>{\ttfamily\bfseries}l >{\raggedright\arraybackslash}X}
+                \toprule
+                \normalfont\bfseries Bảng & \textbf{Lưu gì} \textcolor{accGray}{(cột chính)} \\
+                \midrule
+                \textcolor{myBlue}{users}            & Tài khoản đăng nhập \textcolor{accGray}{(username, mật khẩu đã băm, vai trò admin/shipper)} \\
+                \textcolor{myBlue}{locker\_slots}    & Bản sao trạng thái 4 ngăn \textcolor{accGray}{(trạng thái ngăn, cửa, khóa, có hàng)} \\
+                \textcolor{myBlue}{device\_registry} & Thông tin tủ \textcolor{accGray}{(mã thiết bị, phiên bản firmware, IP, lần cuối online)} \\
+                \textcolor{myBlue}{system\_logs}     & Nhật ký hệ thống \textcolor{accGray}{(thời gian, loại sự kiện, ngăn, chi tiết)} \\
+                \bottomrule
+            \end{tabularx}
+        \end{column}
+        \begin{column}{0.485\textwidth}
+            \keybox{accGreen}{\footnotesize\textbf{\texttt{device.sqlite3}} -- CSDL thiết bị}\\[3pt]
+            \begin{tabularx}{\linewidth}{>{\ttfamily\bfseries}l >{\raggedright\arraybackslash}X}
+                \toprule
+                \normalfont\bfseries Bảng & \textbf{Lưu gì} \textcolor{accGray}{(cột chính)} \\
+                \midrule
+                \textcolor{accGreen!70!black}{shipments}      & Đơn hàng \textcolor{accGray}{(mã đơn, ngăn, trạng thái, mã OTP đã băm HMAC, hạn dùng)} \\
+                \textcolor{accGreen!70!black}{recipients}     & Người nhận của đơn \textcolor{accGray}{(số điện thoại, email)} \\
+                \textcolor{accGreen!70!black}{deliveries}     & Email OTP chờ gửi \textcolor{accGray}{(nội dung, đã gửi chưa)} \\
+                \textcolor{accGreen!70!black}{access\_limits} & Chống dò mã \textcolor{accGray}{(số lần sai, khóa đến lúc nào)} \\
+                \textcolor{accGreen!70!black}{device\_events} & Sự kiện tủ gửi lên \textcolor{accGray}{(mỗi sự kiện chỉ xử lý 1 lần)} \\
+                \bottomrule
+            \end{tabularx}
+        \end{column}
+    \end{columns}
+
+    \vspace{8pt}
+    \keybox{accOrange}{\footnotesize\textbf{Vòng đời một đơn hàng} (cột \texttt{state} của bảng \texttt{shipments}):\\[4pt]
+        \centering
+        \pill{accGray}{pending} {\scriptsize chờ bỏ hàng} $\rightarrow$
+        \pill{accOrange}{ready} {\scriptsize đã gửi OTP} $\rightarrow$
+        \pill{myBlue}{reserved} {\scriptsize OTP đúng} $\rightarrow$
+        \pill{accPurple}{opening} {\scriptsize đang lấy} $\rightarrow$
+        \pill{accGreen}{completed} {\scriptsize đã lấy xong}}
+
+    \vspace{2pt}
+    {\tiny\textcolor{accGray}{Ngoài ra còn vài bảng phụ: \texttt{package\_records}, \texttt{security\_state} (bảng cũ, giữ để tương thích dữ liệu);
+        \texttt{access\_cache}, \texttt{auth\_snapshots}, \texttt{device\_results} (bộ nhớ đệm chống xử lý trùng).}}
 \end{frame}

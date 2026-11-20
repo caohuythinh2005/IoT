@@ -1,6 +1,6 @@
 # Kịch bản thuyết trình – Hệ thống tủ đồ thông minh (Nhóm T3M)
 
-Tài liệu đi kèm `main.pdf` (17 slide). Mỗi slide gồm: **mục tiêu**, **lời nói gợi ý** (nói tự nhiên, không đọc nguyên văn slide), **điểm cần nhấn** và **giải thích thuật ngữ** nếu bị hỏi. Cuối tài liệu có phần **câu hỏi dễ gặp và cách trả lời**.
+Tài liệu đi kèm `main.pdf` (18 slide). Mỗi slide gồm: **mục tiêu**, **lời nói gợi ý** (nói tự nhiên, không đọc nguyên văn slide), **điểm cần nhấn** và **giải thích thuật ngữ** nếu bị hỏi. Cuối tài liệu có phần **câu hỏi dễ gặp và cách trả lời**.
 
 **Tổng thời gian gợi ý:** 12–15 phút (trung bình 45–60 giây/slide).
 
@@ -202,7 +202,7 @@ Tài liệu đi kèm `main.pdf` (17 slide). Mỗi slide gồm: **mục tiêu**, 
 ## Slide 12 – Ý 6: CSDL, Backend, Web (≈ 60 giây)
 
 **Lời nói:**
-> - **Cơ sở dữ liệu:** nhóm dùng SQLite vì gọn nhẹ, không cần cài máy chủ CSDL riêng, đủ cho quy mô bài tập lớn. Dữ liệu tách làm hai file SQLite: CSDL ứng dụng lưu tài khoản, bản sao trạng thái 4 ngăn và nhật ký; CSDL thiết bị lưu đơn hàng, mã đã băm, bộ đếm nhập sai và sự kiện. Cả hai đều là SQLite, chỉ khác cách truy cập: CSDL ứng dụng đi qua SQLAlchemy – một thư viện ORM của Python, cho phép thao tác bảng như đối tượng Python; CSDL thiết bị dùng câu lệnh SQL trực tiếp qua module `sqlite3`.
+> - **Cơ sở dữ liệu:** nhóm dùng SQLite vì gọn nhẹ, không cần cài máy chủ CSDL riêng, đủ cho quy mô bài tập lớn. Dữ liệu tách làm hai file SQLite: CSDL ứng dụng lưu tài khoản, bản sao trạng thái 4 ngăn và nhật ký; CSDL thiết bị lưu đơn hàng, mã đã băm, bộ đếm nhập sai và sự kiện. Cả hai đều là SQLite, chỉ khác cách truy cập: CSDL ứng dụng đi qua SQLAlchemy – một thư viện ORM của Python, cho phép thao tác bảng như đối tượng Python; CSDL thiết bị dùng câu lệnh SQL qua module `sqlite3`.
 > - **Backend:** viết bằng Python FastAPI. Đăng nhập cấp token JWT hạn 1 ngày, phân quyền admin và shipper. API chia 4 nhóm: đăng nhập, ngăn tủ, gửi hàng, thiết bị và nhật ký. Backend nói chuyện với tủ qua MQTT bằng thư viện paho-mqtt.
 > - **Web:** React 18 với TypeScript. Thư viện React Query tự làm mới dữ liệu định kỳ. Giao diện tiếng Việt, hiển thị theo vai trò. Ứng dụng di động chưa có, đang trong kế hoạch.
 >
@@ -215,7 +215,21 @@ Tài liệu đi kèm `main.pdf` (17 slide). Mỗi slide gồm: **mục tiêu**, 
 
 ---
 
-## Slide 13 – Ý 7: Luồng dữ liệu đầu – cuối (≈ 75 giây)
+## Slide 13 – Ý 6: Chi tiết các bảng trong CSDL (≈ 60 giây)
+
+**Mục tiêu:** cho thấy dữ liệu được chia vào 2 file SQLite thế nào, mỗi bảng lưu gì; không đi vào từng cột.
+
+**Lời nói:**
+> - **CSDL ứng dụng (`smart_locker.db`, dùng SQLAlchemy):** phục vụ giao diện Web. Bảng `users` lưu tài khoản và vai trò admin/shipper, mật khẩu chỉ lưu dạng băm. `locker_slots` là bản sao trạng thái 4 ngăn để Web hiển thị. `device_registry` lưu thông tin tủ, `system_logs` là nhật ký thao tác.
+> - **CSDL thiết bị (`device.sqlite3`, dùng SQL):** phục vụ phần nghiệp vụ gửi – lấy hàng. Bảng chính là `shipments`, mỗi dòng là một đơn hàng gắn với một ngăn, lưu mã OTP **dạng băm HMAC** chứ không lưu mã gốc. `recipients` lưu SĐT/email người nhận, `deliveries` là hàng đợi email OTP, `access_limits` đếm số lần nhập sai để khóa tạm, `device_events` ghi sự kiện tủ gửi lên để không xử lý trùng.
+> - **Vòng đời đơn hàng:** pending (chờ shipper bỏ hàng) → ready (đã có hàng, đã gửi OTP) → reserved (người nhận nhập đúng OTP) → opening (đang lấy hàng) → completed (ngăn trống, xong).
+
+**Nếu bị hỏi "sao tách 2 file?":**
+> Phần ứng dụng cần ORM cho tiện truy vấn từ API; phần cấp mã và mở khóa cần giao dịch nguyên tử (`BEGIN IMMEDIATE`) và kiểm soát chặt từng câu SQL, nên tách riêng để dễ kiểm soát và sao lưu cùng file khóa bí mật.
+
+---
+
+## Slide 14 – Ý 7: Luồng dữ liệu đầu – cuối (≈ 75 giây)
 
 **Mục tiêu:** chứng minh hệ thống đã chạy thông từ cảm biến tới giao diện, dù đang trên mô phỏng.
 
@@ -236,7 +250,7 @@ Tài liệu đi kèm `main.pdf` (17 slide). Mỗi slide gồm: **mục tiêu**, 
 
 ---
 
-## Slide 14 – Ý 7: Khó khăn và việc dang dở (≈ 60 giây)
+## Slide 15 – Ý 7: Khó khăn và việc dang dở (≈ 60 giây)
 
 **Mục tiêu:** nói thẳng khó khăn. Thầy cô đánh giá cao việc nhóm hiểu rõ lỗi của mình.
 
@@ -253,7 +267,7 @@ Tài liệu đi kèm `main.pdf` (17 slide). Mỗi slide gồm: **mục tiêu**, 
 
 ---
 
-## Slide 15 – Ý 8: Phân công công việc (≈ 45 giây)
+## Slide 16 – Ý 8: Phân công công việc (≈ 45 giây)
 
 **Lời nói:**
 > Nhóm chia việc theo 4 lớp của hệ thống:
@@ -270,7 +284,7 @@ Tài liệu đi kèm `main.pdf` (17 slide). Mỗi slide gồm: **mục tiêu**, 
 
 ---
 
-## Slide 16 – Kế hoạch sắp tới (≈ 60 giây)
+## Slide 17 – Kế hoạch sắp tới (≈ 60 giây)
 
 **Mục tiêu:** cho thấy nhóm biết hệ thống còn thiếu gì so với tủ thực tế và có lộ trình rõ ràng.
 
@@ -285,7 +299,7 @@ Tài liệu đi kèm `main.pdf` (17 slide). Mỗi slide gồm: **mục tiêu**, 
 
 ---
 
-## Slide 17 – Cảm ơn (≈ 10 giây)
+## Slide 18 – Cảm ơn (≈ 10 giây)
 
 > Phần trình bày của nhóm T3M đến đây là hết. Cảm ơn thầy và các bạn đã lắng nghe. Nhóm rất mong nhận được câu hỏi và góp ý.
 
@@ -336,5 +350,5 @@ Backend dựa vào dấu thời gian để biết thiết bị còn hoạt độ
 - **Không đọc nguyên văn slide.** Slide là gợi ý, người nói diễn giải bằng lời của mình.
 - **Nói số cụ thể:** 7 FR / 5 NFR, 1,5 giây, 3 lần sai – 120 giây, 2,26 triệu, 2 đơn hoàn tất.
 - **Chuyển người nói gọn gàng:** người trước giới thiệu người sau ("Tiếp theo, bạn Thịnh sẽ trình bày phần yêu cầu hệ thống").
-- **Chủ động nói hạn chế** ở slide 14 và 16 trước khi bị hỏi.
+- **Chủ động nói hạn chế** ở slide 15 và 17 trước khi bị hỏi.
 - **Tập trước có bấm giờ** để cả bài nằm trong 12–15 phút.
