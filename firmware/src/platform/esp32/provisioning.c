@@ -7,6 +7,9 @@
 #include "cJSON.h"
 #include "driver/uart.h"
 #include "esp_system.h"
+#include "platform/esp32/board.h"
+#include "platform/esp32/drivers/lcd.h"
+#include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
 static bool string_field(cJSON *r, const char *name, char *out, size_t size) {
@@ -80,6 +83,43 @@ bool esp_config_load(esp_device_config_t *c) {
   cJSON_Delete(r);
   return ok;
 }
+/* Console volume control: "volume", "volume 60", "volume +", "volume -". */
+static bool volume_command(char *line) {
+  if (strncmp(line, "volume", 6) || (line[6] && line[6] != ' ' && line[6] != '\r'))
+    return false;
+  char *arg = line + 6;
+  while (*arg == ' ')
+    arg++;
+  char *end = arg + strlen(arg);
+  while (end > arg && (end[-1] == '\r' || end[-1] == ' '))
+    *--end = 0;
+  long level = (long)esp_board_volume();
+  if (!strcmp(arg, "+"))
+    level += 10;
+  else if (!strcmp(arg, "-"))
+    level -= 10;
+  else if (*arg) {
+    char *tail;
+    level = strtol(arg, &tail, 10);
+    if (*tail || level < 0 || level > 100) {
+      puts("VOLUME ERROR: use volume, volume 0-100, volume + or volume -");
+      return true;
+    }
+  }
+  if (level < 0)
+    level = 0;
+  if (level > 100)
+    level = 100;
+  if (*arg)
+    esp_board_set_volume((unsigned)level);
+  char bar[21];
+  for (unsigned i = 0; i < 20; i++)
+    bar[i] = (long)i < level / 5 ? '#' : '-';
+  bar[20] = 0;
+  printf("VOLUME [%s] %ld%%\n", bar, level);
+  esp_display_volume((unsigned)level);
+  return true;
+}
 void esp_provision_poll(const esp_device_config_t *current, const locker_app_t *app) {
   static char line[1100];
   static size_t used = 0;
@@ -101,6 +141,8 @@ void esp_provision_poll(const esp_device_config_t *current, const locker_app_t *
       puts("PROVISION ERROR: too large");
       continue;
     }
+    if (volume_command(line))
+      continue;
     cJSON *root = cJSON_Parse(line);
     const char *type = cJSON_GetStringValue(cJSON_GetObjectItemCaseSensitive(root, "type"));
     cJSON *cfg = cJSON_GetObjectItemCaseSensitive(root, "config");

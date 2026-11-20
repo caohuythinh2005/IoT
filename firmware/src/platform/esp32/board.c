@@ -19,6 +19,8 @@ static struct {
   uint64_t at;
 } filters[8];
 static locker_state_t status_cache[LOCKER_COUNT];
+static unsigned volume_percent = 100;
+#define BUZZER_MAX_DUTY 128 /* 50% of 8 bits: a square wave is loudest here */
 static void cutoff(void *ctx) {
   unsigned i = (unsigned)(uintptr_t)ctx;
   gpio_set_level(locks[i], 0);
@@ -120,10 +122,16 @@ static void set_status(void *ctx, unsigned i, locker_state_t state) {
 }
 static void alarm_on(void *ctx, uint32_t duration) {
   (void)ctx;
-  ledc_set_duty(LEDC_LOW_SPEED_MODE, LEDC_CHANNEL_0, 128);
+  ledc_set_duty(LEDC_LOW_SPEED_MODE, LEDC_CHANNEL_0, volume_percent * BUZZER_MAX_DUTY / 100);
   ledc_update_duty(LEDC_LOW_SPEED_MODE, LEDC_CHANNEL_0);
   esp_timer_stop(alarm_timer);
   esp_timer_start_once(alarm_timer, (uint64_t)duration * 1000);
+}
+unsigned esp_board_volume(void) { return volume_percent; }
+void esp_board_set_volume(unsigned percent) {
+  volume_percent = percent > 100 ? 100 : percent;
+  if (alarm_timer && volume_percent)
+    alarm_on(NULL, 150); /* short confirmation beep at the new level */
 }
 static void off(void *ctx) {
   (void)ctx;
