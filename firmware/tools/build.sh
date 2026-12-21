@@ -12,6 +12,18 @@ if [ -d "$task_bin" ]; then
   PATH="$task_bin:$PATH"
   export PATH
 fi
+if ! command -v platformio >/dev/null 2>&1 && ! command -v pio >/dev/null 2>&1; then
+  echo "Setting up PlatformIO in $task_cache/pio-venv..."
+  mkdir -p "$task_cache"
+  if command -v uv >/dev/null 2>&1; then
+    uv venv "$task_cache/pio-venv"
+    uv pip install --python "$task_cache/pio-venv/bin/python" platformio
+  elif command -v python3 >/dev/null 2>&1; then
+    python3 -m venv "$task_cache/pio-venv"
+    "$task_cache/pio-venv/bin/pip" install platformio
+  fi
+  [ -d "$task_bin" ] && PATH="$task_bin:$PATH" && export PATH
+fi
 if [ -d "$task_cache/platformio" ]; then
   # Native Windows tools need a Windows path when invoked through Git Bash.
   if command -v cygpath >/dev/null 2>&1; then

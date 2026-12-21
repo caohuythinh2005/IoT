@@ -11,7 +11,8 @@ set -euo pipefail
 
 root="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
 bin="$(command -v mailpit || true)"
-[ -n "$bin" ] || bin="$HOME/.local/bin/mailpit"
+[ -n "$bin" ] || [ -x "$root/.tools/bin/mailpit" ] && bin="$root/.tools/bin/mailpit"
+[ -n "$bin" ] && [ -x "$bin" ] || bin="$HOME/.local/bin/mailpit"
 [ -x "$bin" ] || { echo "mailpit not found. Install it from https://github.com/axllent/mailpit/releases" >&2; exit 1; }
 
 dir="$root/backend/data/mailpit"

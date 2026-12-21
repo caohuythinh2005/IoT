@@ -6,12 +6,18 @@
 #   backend   FastAPI + MQTT gateway      http://127.0.0.1:8000
 #   frontend  Vite dev server             http://localhost:5173
 #
-# Usage: tools/stack.sh [start|stop|restart|status|logs] [service ...]      (default: start)
-#   start   [service ...]   launch the services (all of them by default), wait until each listens
-#   stop    [service ...]   stop them (also stops copies of ours started some other way)
-#   restart [service ...]   stop, then start
-#   status                  show what is running
-#   logs    [service]       follow a service's log (all of them if none is given)
+# Usage: tools/stack.sh [start|stop|restart|clean-db|status|logs|firmware] [service ...]      (default: start)
+#   start     [service ...]   stop, clean old databases, build firmware and launch services
+#   stop      [service ...]   stop them (also stops copies of ours started some other way)
+#   restart   [service ...]   stop, clean old databases, build firmware, then start
+#   clean-db                  wipe backend SQLite databases (smart_locker.db, device.sqlite3)
+#   firmware                  build the ESP32 image and stage Wokwi files
+#   status                    show what is running
+#   logs      [service]       follow a service's log (all of them if none is given)
+#
+# Options:
+#   --keep-db                 do not wipe databases on start or restart
+#   --skip-firmware           skip building firmware
 #
 # Logs and pid files live in .run/ (git-ignored). Start Wokwi yourself from VS Code afterwards.
 set -uo pipefail
@@ -21,18 +27,54 @@ run="$root/.run"
 ALL=(broker mailpit backend frontend)
 
 port()    { case "$1" in broker) echo 1883;; mailpit) echo 1025;; backend) echo 8000;; frontend) echo 5173;; esac; }
-url()     { case "$1" in broker) echo "mqtt://127.0.0.1:1883";; mailpit) echo "http://127.0.0.1:8025";;
+url()     { case "$1" in broker) echo "http://127.0.0.1:1883";; mailpit) echo "http://127.0.0.1:8025";;
                          backend) echo "http://127.0.0.1:8000";; frontend) echo "http://localhost:5173";; esac; }
-listener() { ss -ltnpH "sport = :$(port "$1")" 2>/dev/null | grep -o 'pid=[0-9]*' | head -1 | cut -d= -f2; }
+listener() {
+  local p
+  p="$(ss -ltnpH "sport = :$(port "$1")" 2>/dev/null | grep -o 'pid=[0-9]*' | head -1 | cut -d= -f2)"
+  if [ -z "$p" ]; then
+    case "$1" in
+      mailpit) p="$(pgrep -x mailpit 2>/dev/null | head -1 || true)" ;;
+    esac
+  fi
+  echo "$p"
+}
 listening() { ss -ltnH "sport = :$(port "$1")" 2>/dev/null | grep -q .; }
-is_ours() { [ -r "/proc/$1/cmdline" ] && tr '\0' ' ' < "/proc/$1/cmdline" | grep -qF "$root"; }
+is_ours() {
+  [ -n "$1" ] || return 1
+  [ -r "/proc/$1/cmdline" ] && tr '\0' ' ' < "/proc/$1/cmdline" | grep -qF "$root"
+}
+
+build_firmware() {
+  echo "Building firmware:"
+  if [ -x "$root/tools/dev.sh" ]; then
+    "$root/tools/dev.sh" firmware || return 1
+  elif [ -x "$root/firmware/tools/build.sh" ]; then
+    sh "$root/firmware/tools/build.sh" firmware || return 1
+  else
+    echo "  firmware: build script not found" >&2
+    return 1
+  fi
+}
 
 check() {
   case "$1" in
-    broker|backend) [ -x "$root/backend/.venv/bin/python" ] || { echo "backend/.venv missing: run tools/dev.sh setup" >&2; return 1; } ;;
-    mailpit)  command -v mailpit >/dev/null || [ -x "$HOME/.local/bin/mailpit" ] \
-                || { echo "mailpit not installed (see tools/mailpit.sh)" >&2; return 1; } ;;
-    frontend) [ -d "$root/frontend/node_modules" ] || { echo "frontend/node_modules missing: run 'npm install' in frontend/" >&2; return 1; } ;;
+    broker|backend)
+      if [ ! -x "$root/backend/.venv/bin/python" ]; then
+        echo "backend/.venv missing: running tools/dev.sh setup..."
+        "$root/tools/dev.sh" setup || return 1
+      fi
+      ;;
+    mailpit)
+      command -v mailpit >/dev/null || [ -x "$root/.tools/bin/mailpit" ] || [ -x "$HOME/.local/bin/mailpit" ] \
+        || { echo "mailpit not installed (see tools/mailpit.sh)" >&2; return 1; }
+      ;;
+    frontend)
+      if [ ! -d "$root/frontend/node_modules" ]; then
+        echo "frontend/node_modules missing: running 'npm install' in frontend/..."
+        (cd "$root/frontend" && npm install) || return 1
+      fi
+      ;;
   esac
 }
 
@@ -47,12 +89,22 @@ launch() {  # run in its own session (own process group) so it survives this she
 }
 
 start_one() {
-  local s="$1" i
-  if listening "$s"; then echo "  $s: already running on port $(port "$s") (pid $(listener "$s"))"; return 0; fi
+  local s="$1" i pid
+  if listening "$s"; then
+    pid="$(listener "$s")"
+    [ -n "$pid" ] && pid=" (pid $pid)"
+    echo "  $s: already running  $(url "$s")$pid"
+    return 0
+  fi
   check "$s" || return 1
   launch "$s"
   for i in $(seq 1 60); do
-    listening "$s" && { echo "  $s: started  $(url "$s")  (pid $(listener "$s"))"; return 0; }
+    if listening "$s"; then
+      pid="$(listener "$s")"
+      [ -n "$pid" ] && pid=" (pid $pid)"
+      echo "  $s: started  $(url "$s")$pid"
+      return 0
+    fi
     sleep 0.5
   done
   echo "  $s: did NOT start within 30 s; last log lines:" >&2
@@ -72,42 +124,167 @@ stop_one() {
   fi
   pid="$(listener "$s")"   # something of ours started by hand, or left over, still holds the port
   if [ -n "$pid" ]; then
-    if is_ours "$pid"; then kill -TERM "$pid" 2>/dev/null && found=1
-    else echo "  $s: port $(port "$s") is used by pid $pid, which is not ours; leaving it alone" >&2; return 1; fi
+    if is_ours "$pid"; then
+      kill -TERM "$pid" 2>/dev/null && found=1
+    else
+      echo "  $s: port $(port "$s") is used by external process (pid $pid); leaving it alone"
+      return 0
+    fi
+  elif listening "$s"; then
+    echo "  $s: port $(port "$s") is used by external process; leaving it alone"
+    return 0
   fi
-  for i in $(seq 1 20); do listening "$s" || break; sleep 0.25; done
-  if listening "$s"; then echo "  $s: still listening after SIGTERM" >&2; return 1; fi
-  [ "$found" = 1 ] && echo "  $s: stopped" || echo "  $s: was not running"
+  if [ "$found" = 1 ]; then
+    for i in $(seq 1 20); do listening "$s" || break; sleep 0.25; done
+    if listening "$s"; then echo "  $s: still listening after SIGTERM" >&2; return 1; fi
+    echo "  $s: stopped"
+  else
+    echo "  $s: was not running"
+  fi
+}
+
+clean_database() {
+  echo "Cleaning old databases:"
+  local backend_dir="$root/backend"
+  local files=(
+    "$backend_dir/smart_locker.db"
+    "$backend_dir/smart_locker.db-wal"
+    "$backend_dir/smart_locker.db-shm"
+    "$backend_dir/smart_locker.db-journal"
+    "$backend_dir/data/device.sqlite3"
+    "$backend_dir/data/device.sqlite3-wal"
+    "$backend_dir/data/device.sqlite3-shm"
+    "$backend_dir/data/device.sqlite3-journal"
+  )
+  if [ -f "$backend_dir/.env" ]; then
+    local env_db env_dev
+    env_db="$(sed -n 's/^DATABASE_URL=sqlite:\/\/\///p' "$backend_dir/.env" | tr -d '\r"' || true)"
+    if [ -n "$env_db" ]; then
+      case "$env_db" in
+        /*) files+=("$env_db" "$env_db-wal" "$env_db-shm" "$env_db-journal") ;;
+        *)  files+=("$backend_dir/$env_db" "$backend_dir/$env_db-wal" "$backend_dir/$env_db-shm" "$backend_dir/$env_db-journal") ;;
+      esac
+    fi
+    env_dev="$(sed -n 's/^DEVICE_DB=//p' "$backend_dir/.env" | tr -d '\r"' || true)"
+    if [ -n "$env_dev" ]; then
+      case "$env_dev" in
+        /*) files+=("$env_dev" "$env_dev-wal" "$env_dev-shm" "$env_dev-journal") ;;
+        *)  files+=("$backend_dir/$env_dev" "$backend_dir/$env_dev-wal" "$backend_dir/$env_dev-shm" "$backend_dir/$env_dev-journal") ;;
+      esac
+    fi
+  fi
+
+  local count=0
+  for f in "${files[@]}"; do
+    if [ -e "$f" ]; then
+      rm -f "$f"
+      echo "  Removed: $(basename "$f")"
+      count=$((count + 1))
+    fi
+  done
+  if [ $count -eq 0 ]; then
+    echo "  No old database files found (already clean)."
+  fi
 }
 
 status() {
   local s pid
   printf '%-9s %-6s %-8s %s\n' SERVICE PORT PID URL
   for s in "${ALL[@]}"; do
-    if listening "$s"; then pid="$(listener "$s")"; printf '%-9s %-6s %-8s %s\n' "$s" "$(port "$s")" "$pid" "$(url "$s")"
-    else printf '%-9s %-6s %-8s %s\n' "$s" "$(port "$s")" "-" "(stopped)"; fi
+    if listening "$s"; then
+      pid="$(listener "$s")"
+      [ -n "$pid" ] || pid="ext"
+      printf '%-9s %-6s %-8s %s\n' "$s" "$(port "$s")" "$pid" "$(url "$s")"
+    else
+      printf '%-9s %-6s %-8s %s\n' "$s" "$(port "$s")" "-" "(stopped)"
+    fi
   done
 }
 
-cmd="${1:-start}"; [ $# -gt 0 ] && shift
-services=("$@"); [ ${#services[@]} -eq 0 ] && services=("${ALL[@]}")
+cmd=""
+build_fw=0
+skip_fw=0
+clean_db=1
+raw_services=()
+
+for arg in "$@"; do
+  case "$arg" in
+    --skip-firmware|--no-firmware)
+      skip_fw=1
+      ;;
+    --keep-db|--no-clean|--no-clean-db)
+      clean_db=0
+      ;;
+    --clean-db|--reset-db)
+      clean_db=1
+      ;;
+    start|stop|restart|status|logs|clean-db|reset-db|-h|--help|help)
+      if [ -z "$cmd" ]; then
+        cmd="$arg"
+      else
+        raw_services+=("$arg")
+      fi
+      ;;
+    firmware)
+      if [ -z "$cmd" ]; then
+        cmd="firmware"
+      else
+        build_fw=1
+      fi
+      ;;
+    *)
+      raw_services+=("$arg")
+      ;;
+  esac
+done
+
+[ -z "$cmd" ] && cmd="start"
+
+if [ "$cmd" = "firmware" ]; then
+  mkdir -p "$run"
+  build_firmware
+  exit $?
+fi
+
+if [ "$cmd" = "clean-db" ] || [ "$cmd" = "reset-db" ]; then
+  echo "Stopping backend if running:"
+  stop_one backend || true
+  clean_database
+  exit 0
+fi
+
+if [ ${#raw_services[@]} -eq 0 ]; then
+  services=("${ALL[@]}")
+  [ "$skip_fw" = 0 ] && build_fw=1
+else
+  services=("${raw_services[@]}")
+fi
+
 for s in "${services[@]}"; do
-  case " ${ALL[*]} " in *" $s "*) ;; *) echo "Unknown service '$s' (choose from: ${ALL[*]})" >&2; exit 2 ;; esac
+  case " ${ALL[*]} " in *" $s "*) ;; *) echo "Unknown service '$s' (choose from: ${ALL[*]} firmware)" >&2; exit 2 ;; esac
 done
 mkdir -p "$run"
 
 rc=0
 case "$cmd" in
-  start)   echo "Starting:"; for s in "${services[@]}"; do start_one "$s" || rc=1; done
+  start|restart)
+           echo "Stopping:"; for s in "${services[@]}"; do stop_one "$s" || true; done
+           if [ "$clean_db" = 1 ]; then
+             case " ${services[*]} " in
+               *" backend "*) clean_database ;;
+             esac
+           fi
+           if [ "$build_fw" = 1 ]; then
+             build_firmware || rc=1
+           fi
+           echo "Starting:"; for s in "${services[@]}"; do start_one "$s" || rc=1; done
            [ $rc = 0 ] && echo "Logs: $run/*.log   (tools/stack.sh logs)   Start Wokwi from VS Code now." ;;
   stop)    echo "Stopping:"; for s in "${services[@]}"; do stop_one "$s" || rc=1; done ;;
-  restart) echo "Stopping:"; for s in "${services[@]}"; do stop_one "$s" || rc=1; done
-           echo "Starting:"; for s in "${services[@]}"; do start_one "$s" || rc=1; done ;;
   status)  status ;;
   logs)    files=(); for s in "${services[@]}"; do [ -f "$run/$s.log" ] && files+=("$run/$s.log"); done
            [ ${#files[@]} -gt 0 ] || { echo "No logs yet in $run" >&2; exit 1; }
            exec tail -n 30 -F "${files[@]}" ;;
-  -h|--help|help) sed -n '2,16p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' ;;
-  *)       echo "Usage: tools/stack.sh [start|stop|restart|status|logs] [service ...]" >&2; exit 2 ;;
+  -h|--help|help) sed -n '2,20p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' ;;
+  *)       echo "Usage: tools/stack.sh [start|stop|restart|clean-db|status|logs|firmware] [service ...]" >&2; exit 2 ;;
 esac
 exit $rc

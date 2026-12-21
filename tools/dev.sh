@@ -23,7 +23,18 @@ usage() { echo "Usage: tools/dev.sh [setup|host|firmware|test|backend|broker|sim
 case "$target" in
   setup)
     bootstrap="$root/.tools/pio-venv/bin/python"
-    [ -x "$bootstrap" ] || bootstrap=python3
+    if [ ! -x "$bootstrap" ]; then
+      echo "Setting up PlatformIO in .tools/pio-venv..."
+      mkdir -p "$root/.tools"
+      if command -v uv >/dev/null 2>&1; then
+        uv venv "$root/.tools/pio-venv"
+        uv pip install --python "$root/.tools/pio-venv/bin/python" platformio
+      else
+        python3 -m venv "$root/.tools/pio-venv"
+        "$root/.tools/pio-venv/bin/pip" install platformio
+      fi
+      bootstrap="$root/.tools/pio-venv/bin/python"
+    fi
     if [ ! -x "$python" ]; then
       "$bootstrap" -m venv --without-pip backend/.venv \
         || { echo "Virtual environment creation failed (Debian/Ubuntu: sudo apt install python3-venv)" >&2; exit 1; }
