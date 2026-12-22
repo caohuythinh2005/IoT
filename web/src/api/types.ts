@@ -64,6 +64,8 @@ export interface Shipment {
 export interface DepositRequest {
   receiver_phone: string;
   receiver_email?: string;
+  /** Compartment to use; omitted = the backend picks the first free configured one. */
+  slot_id?: number;
 }
 
 /** POST /packages/deposit → 202. There is NO pickup code in this response. */
@@ -106,4 +108,45 @@ export interface SystemLog {
   event_type: string;
   slot_id: number | null;
   details: string | null;
+}
+
+/** GET/PUT /cabinet (backend/app/services/cabinet.py). Sizes are inner dimensions in mm. */
+export interface Compartment {
+  slot_id: number;
+  row: number;
+  col: number;
+  row_span: number;
+  col_span: number;
+  width_mm: number;
+  height_mm: number;
+  depth_mm: number;
+}
+
+export type ControlColumn = "left" | "right" | "none";
+
+export interface CabinetLayout {
+  name: string;
+  variant: string;
+  rows: number;
+  columns: number;
+  control_column: ControlColumn;
+  compartments: Compartment[];
+}
+
+export interface Cabinet extends CabinetLayout {
+  updated_at: string | null;
+  updated_by: string | null;
+}
+
+/** GET /admin/connection */
+export interface ConnectionStatus {
+  broker_host: string;
+  broker_port: number;
+  broker_tls: boolean;
+  mqtt_connected: boolean;
+  device_id: string;
+  schema_version: number;
+  last_heartbeat: string | null;
+  heartbeat_age_s: number | null;
+  device_online: boolean;
 }

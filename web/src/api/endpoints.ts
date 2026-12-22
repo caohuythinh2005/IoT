@@ -1,7 +1,7 @@
 import { request } from "./client";
 import type {
-  CommandResult, DepositRequest, DepositResponse, DeviceInfo, ForceOpenResponse,
-  LockerSlot, LoginResponse, Me, Shipment, SystemLog,
+  Cabinet, CabinetLayout, CommandResult, ConnectionStatus, DepositRequest, DepositResponse,
+  DeviceInfo, ForceOpenResponse, LockerSlot, LoginResponse, Me, Shipment, SystemLog,
 } from "./types";
 
 export const authApi = {
@@ -24,7 +24,13 @@ export const packagesApi = {
   commandResult: (commandId: string) => request<CommandResult>(`/packages/commands/${encodeURIComponent(commandId)}`),
 };
 
+export const cabinetApi = {
+  get: () => request<Cabinet>("/cabinet"),
+  save: (layout: CabinetLayout) => request<Cabinet>("/cabinet", { method: "PUT", body: JSON.stringify(layout) }),
+};
+
 export const adminApi = {
   device: () => request<DeviceInfo | null>("/admin/device"),
+  connection: () => request<ConnectionStatus>("/admin/connection"),
   logs: (limit = 100) => request<SystemLog[]>(`/admin/logs?limit=${limit}`),
 };

@@ -1,3 +1,5 @@
+import { translate } from "../i18n";
+
 const BASE_URL: string =
   (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? "http://127.0.0.1:8000/api/v1";
 
@@ -49,7 +51,7 @@ export async function request<T>(path: string, init: RequestInit & { auth?: bool
   try {
     res = await fetch(`${BASE_URL}${path}`, { ...rest, headers: finalHeaders });
   } catch {
-    throw new ApiError(0, "Không kết nối được tới backend");
+    throw new ApiError(0, translate("errors.network"));
   }
 
   if (!res.ok) {
@@ -57,7 +59,7 @@ export async function request<T>(path: string, init: RequestInit & { auth?: bool
     try { detail = (await res.json()).detail; } catch { /* non-JSON error body */ }
     // Login failures are 401 too, but they are not an expired session.
     if (res.status === 401 && auth) onUnauthorized();
-    throw new ApiError(res.status, messageFromDetail(detail, `Lỗi ${res.status}`), detail);
+    throw new ApiError(res.status, messageFromDetail(detail, translate("errors.http", { status: res.status })), detail);
   }
   return (await res.json()) as T;
 }

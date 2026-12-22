@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { App } from "./App";
 import { AuthProvider } from "./auth/AuthContext";
 import { ApiError } from "./api/client";
+import { I18nProvider, initI18n } from "./i18n";
 import "./styles.css";
 
 const queryClient = new QueryClient({
@@ -17,8 +18,10 @@ const queryClient = new QueryClient({
   },
 });
 
-ReactDOM.createRoot(document.getElementById("root")!).render(
+// Load the saved language file first, so the first paint is already in that language.
+void initI18n().then(() => ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
+    <I18nProvider>
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
         <AuthProvider>
@@ -26,5 +29,6 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
         </AuthProvider>
       </BrowserRouter>
     </QueryClientProvider>
+    </I18nProvider>
   </React.StrictMode>,
-);
+));

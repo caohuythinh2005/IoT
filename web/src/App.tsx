@@ -1,11 +1,12 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import { RequireRole } from "./auth/RequireRole";
-import { Layout } from "./components/Layout";
-import { AdminDevicePage } from "./pages/AdminDevicePage";
+import { AppShell } from "./components/AppShell";
 import { AdminLogsPage } from "./pages/AdminLogsPage";
+import { CabinetSetupPage } from "./pages/CabinetSetupPage";
+import { ConnectionPage } from "./pages/ConnectionPage";
 import { DepositPage } from "./pages/DepositPage";
-import { LockersPage } from "./pages/LockersPage";
 import { LoginPage } from "./pages/LoginPage";
+import { OverviewPage } from "./pages/OverviewPage";
 import { ShipmentsPage } from "./pages/ShipmentsPage";
 
 export function App() {
@@ -15,8 +16,8 @@ export function App() {
 
       {/* Any signed-in user */}
       <Route element={<RequireRole />}>
-        <Route element={<Layout />}>
-          <Route index element={<LockersPage />} />
+        <Route element={<AppShell />}>
+          <Route index element={<OverviewPage />} />
 
           {/* Shipper or admin (the backend rejects other roles with 403) */}
           <Route element={<RequireRole roles={["shipper", "admin"]} />}>
@@ -25,7 +26,9 @@ export function App() {
           </Route>
 
           <Route element={<RequireRole roles={["admin"]} />}>
-            <Route path="admin/device" element={<AdminDevicePage />} />
+            <Route path="admin/cabinet" element={<CabinetSetupPage />} />
+            <Route path="admin/connection" element={<ConnectionPage />} />
+            <Route path="admin/device" element={<Navigate to="/admin/connection" replace />} />
             <Route path="admin/logs" element={<AdminLogsPage />} />
           </Route>
         </Route>

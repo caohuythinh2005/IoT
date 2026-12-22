@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { adminApi, lockersApi, packagesApi } from "../api/endpoints";
-import type { DepositRequest } from "../api/types";
+import { adminApi, cabinetApi, lockersApi, packagesApi } from "../api/endpoints";
+import type { CabinetLayout, DepositRequest } from "../api/types";
 
 /** Telemetry and shipment state change by themselves (device → MQTT → backend),
  *  and the backend has no push channel, so the UI polls. */
@@ -11,7 +11,9 @@ export const keys = {
   shipments: ["shipments", "active"] as const,
   command: (id: string) => ["command", id] as const,
   device: ["admin", "device"] as const,
+  connection: ["admin", "connection"] as const,
   logs: ["admin", "logs"] as const,
+  cabinet: ["cabinet"] as const,
 };
 
 export const useLockers = () =>
@@ -31,6 +33,24 @@ export const useCommandResult = (commandId: string | undefined) =>
 
 export const useDevice = () =>
   useQuery({ queryKey: keys.device, queryFn: adminApi.device, refetchInterval: 10_000 });
+
+export const useConnection = (enabled = true) =>
+  useQuery({ queryKey: keys.connection, queryFn: adminApi.connection, refetchInterval: 5_000, enabled });
+
+/** The layout changes only when an admin saves it. */
+export const useCabinet = () =>
+  useQuery({ queryKey: keys.cabinet, queryFn: cabinetApi.get, staleTime: 60_000 });
+
+export function useSaveCabinet() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (layout: CabinetLayout) => cabinetApi.save(layout),
+    onSuccess: (saved) => {
+      qc.setQueryData(keys.cabinet, saved);
+      void qc.invalidateQueries({ queryKey: keys.logs });
+    },
+  });
+}
 
 export const useLogs = (limit: number) =>
   useQuery({ queryKey: [...keys.logs, limit], queryFn: () => adminApi.logs(limit), refetchInterval: 10_000 });

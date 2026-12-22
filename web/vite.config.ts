@@ -7,4 +7,6 @@ import react from "@vitejs/plugin-react";
 export default defineConfig({
   plugins: [react()],
   server: { host: "localhost", port: 5173, strictPort: true },
+  // TensorFlow.js (~730 kB) is a lazy chunk loaded only when item recognition is used.
+  build: { chunkSizeWarningLimit: 800 },
 });

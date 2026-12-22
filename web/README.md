@@ -11,7 +11,13 @@ cd web
 cp .env.example .env     # optional; default API is http://127.0.0.1:8000/api/v1
 npm install
 npm run dev              # http://localhost:5173
+npm run i18n:check       # every language file has the same keys (also run by build/typecheck)
 ```
+
+## Languages
+
+All UI text is in `src/i18n/locales/<code>.json` with semantic keys (`nav.shipments`). Add a language by
+copying `vi.json`, translating the values and registering it in `src/i18n/languages.json`.
 
 Open **http://localhost:5173** (not `127.0.0.1`): the backend CORS allow-list is exactly
 `http://localhost:3000` and `http://localhost:5173`. Start the backend first (see
@@ -21,9 +27,12 @@ Open **http://localhost:5173** (not `127.0.0.1`): the backend CORS allow-list is
 
 | Role | Pages |
 |---|---|
-| any signed-in user | `/` locker status |
-| shipper, admin | `/deposit`, `/shipments` |
-| admin | `/admin/device`, `/admin/logs`, force-open button on `/` |
+| any signed-in user | `/` overview, cabinet drawing in the sidebar |
+| shipper, admin | `/deposit` (item recognition and compartment suggestion), `/shipments` |
+| admin | `/admin/cabinet` (layout), `/admin/connection` (status and USB provisioning), `/admin/logs`, force-open in the sidebar |
+
+Design details (cabinet drawing, recognition, compartment choice, provisioning, languages):
+[`docs/architecture/web.md`](../docs/architecture/web.md).
 
 The recipient has **no web UI**: the pickup code is emailed after the device confirms the parcel
 is inside, and the recipient types it on the locker keypad (`POST /packages/verify-otp` always
@@ -42,7 +51,7 @@ returns 409 by design).
   `/packages/active` hides completed/cancelled; `fault` stays visible and needs operator reconciliation.
 - **Locker states:** `UNKNOWN` (no telemetry yet), `EMPTY`, `DEPOSITING`, `OCCUPIED`, `PICKING_UP`,
   `EXPIRED`, `ADMIN_OPEN`, `FAULT`.
-- **Deposit errors:** 422 (email missing/invalid), 409 (no free compartment in a live snapshot),
+- **Deposit errors:** 422 (email missing/invalid, unknown `slot_id`), 409 (compartment not free in a live snapshot),
   503 (broker down, or delivery uncertain — do not blindly retry).
 - **Datetimes:** device fields (`last_update`, `expires_at`) are epoch seconds; admin fields
   (`last_heartbeat`, log `timestamp`) are naive-UTC ISO strings (`lib/labels.ts` handles both).
@@ -54,9 +63,11 @@ src/
   api/          types.ts (mirrors backend schemas) · client.ts (fetch, token, ApiError, 401 hook) · endpoints.ts
   auth/         AuthContext (login/logout/session restore) · RequireRole (route guard)
   hooks/        queries.ts — all TanStack Query hooks and polling intervals
-  lib/          labels.ts — state → text/tone maps and date formatting (the only place UI wording for states lives)
-  components/   Layout, Badge, ErrorNote
-  pages/        Login, Lockers, Deposit, Shipments, AdminDevice, AdminLogs
+  i18n/         languages.json · locales/<code>.json (every UI string) · core.ts · I18nProvider
+  lib/          cabinet.ts · items.ts · vision.ts · serial.ts · labels.ts (state tones, dates)
+  components/   AppShell, CabinetView, CabinetContext, SlotDetail, PageHeader, Icon, Badge, ErrorNote
+  features/     ItemRecognizer
+  pages/        Login, Overview, Deposit, Shipments, CabinetSetup, Connection, AdminLogs
   App.tsx       routes · main.tsx providers · styles.css
 ```
 
@@ -67,4 +78,6 @@ src/
 - No shipment history (completed/cancelled are hidden), no user management and no admin
   endpoint to reconcile `fault` shipments. These would need backend work first.
 - The JWT lives in `localStorage` for simplicity; it lasts one day and there is no refresh endpoint.
-- One configured device (`smart-locker-01`, 4 compartments); the UI has no device selector.
+- One configured device (`smart-locker-01`, at most 4 compartments); the UI has no device selector.
+- Item sizes from a photo are typical values for the recognised class, not measurements.
+- Recognition downloads the COCO-SSD weights from Google's model storage the first time (needs internet).

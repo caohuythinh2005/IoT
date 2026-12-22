@@ -1,24 +1,28 @@
 import { useState } from "react";
 import { ErrorNote } from "../components/ErrorNote";
+import { PageHeader } from "../components/PageHeader";
 import { useLogs } from "../hooks/queries";
+import { useT } from "../i18n";
 import { formatUtcIso } from "../lib/labels";
 
 export function AdminLogsPage() {
+  const t = useT();
   const [limit, setLimit] = useState(50);
   const { data, error, isLoading } = useLogs(limit);
   return (
     <>
-      <h1>Nhật ký thao tác</h1>
-      <label className="inline">Số dòng
-        <select value={limit} onChange={(e) => setLimit(Number(e.target.value))}>
-          {[50, 100, 200, 500].map((n) => <option key={n}>{n}</option>)}
-        </select>
-      </label>
-      {isLoading && <p className="muted">Đang tải…</p>}
+      <PageHeader title={t("logs.title")} subtitle={t("logs.subtitle")}
+        actions={<label className="inline">{t("logs.rows")}
+          <select value={limit} onChange={(e) => setLimit(Number(e.target.value))}>
+            {[50, 100, 200, 500].map((n) => <option key={n}>{n}</option>)}
+          </select>
+        </label>} />
       <ErrorNote error={error} />
+      <section className="card">
+      {isLoading && <p className="empty">{t("common.loading")}</p>}
       {data && (
-        <table>
-          <thead><tr><th>#</th><th>Thời gian</th><th>Sự kiện</th><th>Ngăn</th><th>Chi tiết</th></tr></thead>
+        <table className="table">
+          <thead><tr><th>#</th><th>{t("logs.time")}</th><th>{t("logs.event")}</th><th>{t("logs.slot")}</th><th>{t("logs.details")}</th></tr></thead>
           <tbody>
             {data.map((l) => (
               <tr key={l.id}>
@@ -29,6 +33,7 @@ export function AdminLogsPage() {
           </tbody>
         </table>
       )}
+      </section>
     </>
   );
 }
