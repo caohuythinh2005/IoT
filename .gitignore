@@ -39,4 +39,21 @@ docs/how-it-works*
 
 # Background-process logs and pid files (tools/stack.sh)
 .run/
-frontend/.npm-cache/
+web/.npm-cache/
+# LaTeX build outputs
+docs/report/*.aux
+docs/report/*.log
+docs/report/*.nav
+docs/report/*.out
+docs/report/*.snm
+docs/report/*.toc
+docs/report/*.synctex.gz
+
+# Android
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/.idea/
+*.keystore
+*.jks

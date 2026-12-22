@@ -1,0 +1,10 @@
+code,part,length_mm,width_mm,thickness_mm,qty,notes
+A,Side panel,400,395,5,2,"Both sides, full body height"
+B,Top,395,390,5,1,Between the two sides
+C,Bottom,395,390,5,1,Between the two sides
+D,Main vertical divider,390,390,5,1,Separates the control column; set back 5 mm as a door stop
+E,Electrical bay shelf,390,190,5,1,Set back 5 mm as a door stop
+F,Control panel,236,186,5,1,"Fixed; cut LCD, LED and keypad cable openings to the real parts"
+G,Electrical bay door,186,141,5,1,Has its own lock
+H,Compartment door,386,191,5,1,2 mm gap per edge
+I,Back panel,400,400,5,1,"Covers the back, screwed into the rear edges"

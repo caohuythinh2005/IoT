@@ -141,7 +141,7 @@ repository does not need that guard. No Git history is created by build tools.
 ![Online pickup](../docs/diagrams/online-pickup.png)
 
 Editable sources: [Mermaid](../docs/diagrams/online-pickup.mmd), [SVG](../docs/diagrams/online-pickup.svg).
-See [architecture](../docs/architecture.md), [schema v4](../docs/mqtt-protocol.md),
+See [architecture](../docs/architecture.md), [schema v4](../connectivity/contracts/mqtt-protocol.md),
 [testing](../docs/testing.md) and [migration](../docs/online-pickup.md).
 
 Eight CTest groups include authorization races across separate DB connections,

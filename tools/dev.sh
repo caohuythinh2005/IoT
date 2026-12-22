@@ -54,7 +54,7 @@ case "$target" in
     exec "$python" -m uvicorn app.main:app --host 127.0.0.1 --port 8000
     ;;
   broker)
-    exec "$python" tools/local_broker.py
+    exec "$python" connectivity/broker/local_broker.py
     ;;
   sim)
     exec "$python" firmware/simulation/server/bridge.py --sim firmware/build/host/simulation/host/locker_sim

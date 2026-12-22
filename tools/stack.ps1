@@ -5,7 +5,7 @@
   broker    local MQTT broker           127.0.0.1:1883
   mailpit   development mail catcher    127.0.0.1:1025 (SMTP), http://127.0.0.1:8025 (inbox)
   backend   FastAPI + MQTT gateway      http://127.0.0.1:8000
-  frontend  Vite dev server             http://localhost:5173
+  web       Vite dev server             http://localhost:5173
 
   Usage:
     tools/stack.ps1 [start|stop|restart|status|logs|reset] [service ...]   (default: start)
@@ -23,14 +23,14 @@ param(
 $ErrorActionPreference = "Continue"
 $taskRoot = Split-Path -Parent $PSScriptRoot
 $run = Join-Path $taskRoot ".run"
-$ALL = @("broker", "mailpit", "backend", "frontend")
+$ALL = @("broker", "mailpit", "backend", "web")
 
 function Get-ServicePort([string]$name) {
   switch ($name) {
     "broker"   { return 1883 }
     "mailpit"  { return 1025 }
     "backend"  { return 8000 }
-    "frontend" { return 5173 }
+    "web" { return 5173 }
     default    { return 0 }
   }
 }
@@ -40,7 +40,7 @@ function Get-ServiceUrl([string]$name) {
     "broker"   { return "mqtt://127.0.0.1:1883" }
     "mailpit"  { return "http://127.0.0.1:8025" }
     "backend"  { return "http://127.0.0.1:8000" }
-    "frontend" { return "http://localhost:5173" }
+    "web" { return "http://localhost:5173" }
     default    { return "" }
   }
 }
@@ -102,7 +102,7 @@ function Test-CheckPreconditions([string]$name, [bool]$isExplicit) {
         foreach ($c in $cands) { if (Test-Path $c) { $found = $true; break } }
         if (-not $found) {
           if ($isExplicit) {
-            Write-Host "  mailpit: mailpit.exe not installed (optional, see tools/mailpit.ps1)" -ForegroundColor Yellow
+            Write-Host "  mailpit: mailpit.exe not installed (optional, see connectivity/mail/mailpit.ps1)" -ForegroundColor Yellow
             return $false
           } else {
             Write-Host "  mailpit: skipped (optional; mailpit.exe not installed)" -ForegroundColor DarkGray
@@ -111,18 +111,18 @@ function Test-CheckPreconditions([string]$name, [bool]$isExplicit) {
         }
       }
     }
-    "frontend" {
-      $nm = Join-Path $taskRoot "frontend/node_modules"
+    "web" {
+      $nm = Join-Path $taskRoot "web/node_modules"
       if (-not (Test-Path $nm)) {
-        Write-Host "  frontend: node_modules missing! Running 'npm install'..." -ForegroundColor Cyan
-        Push-Location (Join-Path $taskRoot "frontend")
+        Write-Host "  web: node_modules missing! Running 'npm install'..." -ForegroundColor Cyan
+        Push-Location (Join-Path $taskRoot "web")
         try {
           cmd.exe /c "npm.cmd install < nul"
         } finally {
           Pop-Location
         }
         if (-not (Test-Path $nm)) {
-          Write-Host "  frontend: npm install failed; run 'npm install' in frontend/" -ForegroundColor Red
+          Write-Host "  web: npm install failed; run 'npm install' in web/" -ForegroundColor Red
           return $false
         }
       }
@@ -141,13 +141,13 @@ function Start-ServiceProcess([string]$name) {
       $cmd = "powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$taskRoot\tools\dev.ps1`" broker > `"$logFile`" 2>&1"
     }
     "mailpit" {
-      $cmd = "powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$taskRoot\tools\mailpit.ps1`" > `"$logFile`" 2>&1"
+      $cmd = "powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$taskRoot\connectivity\mail\mailpit.ps1`" > `"$logFile`" 2>&1"
     }
     "backend" {
       $cmd = "powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$taskRoot\tools\dev.ps1`" backend > `"$logFile`" 2>&1"
     }
-    "frontend" {
-      $cmd = "cd /d `"$taskRoot\frontend`" && npm.cmd run dev < nul > `"$logFile`" 2>&1"
+    "web" {
+      $cmd = "cd /d `"$taskRoot\web`" && npm.cmd run dev < nul > `"$logFile`" 2>&1"
     }
   }
 

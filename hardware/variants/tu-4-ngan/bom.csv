@@ -1,0 +1,19 @@
+no,component,qty,unit_price_vnd,total_vnd,notes
+1,ESP32 DevKit V1 WROOM-32 30-pin 4 MB,1,155000,155000,
+2,20x4 character LCD,1,110000,110000,
+3,PCF8574 I2C module for LCD,1,20000,20000,
+4,4x4 membrane keypad,1,18000,18000,
+5,74HC165 DIP-16,1,3000,3000,
+6,Magnetic door sensor,4,12000,48000,
+7,E18-D80NK infrared sensor,4,18000,72000,
+8,LY-03 12 V solenoid lock,4,129600,518400,
+9,MOSFET lock driver module (3.3 V logic),4,30000,120000,
+10,WS2812 LED 2x2 (4 LEDs),1,8000,8000,
+11,Passive buzzer 3.3-5 V,1,8500,8500,
+12,12 V 5 A power adapter,1,82000,82000,
+13,LM2596 12 V to 5 V buck module,1,20000,20000,
+14,830-hole breadboard + 40 jumper wires,1,65000,65000,
+15,3.3 V / 5 V logic level shifter,1,10000,10000,
+16,Formex cabinet frame (hinges glue screws),1,1000000,1000000,
+17,12 V UPS module,1,,,"No price yet; needed for NFR3, missing from the slide BOM"
+18,12 V 2.6 Ah battery (~134x67x64 mm),1,,,"No price yet; needed for NFR3, missing from the slide BOM"

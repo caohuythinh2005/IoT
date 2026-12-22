@@ -27,7 +27,7 @@ try {
       Push-Location backend
       try { & $taskPython -m uvicorn app.main:app --host 127.0.0.1 --port 8000 } finally { Pop-Location }
     }
-    'broker' { & $taskPython tools/local_broker.py }
+    'broker' { & $taskPython connectivity/broker/local_broker.py }
     'sim' {
       & $taskPython firmware/simulation/server/bridge.py --sim firmware/build/host/simulation/host/locker_sim.exe
     }

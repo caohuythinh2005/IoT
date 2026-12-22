@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Local development mail catcher for the backend (never sends real mail).
 #
-#   tools/mailpit.sh        SMTP on 127.0.0.1:1025, web inbox on http://127.0.0.1:8025
+#   connectivity/mail/mailpit.sh        SMTP on 127.0.0.1:1025, web inbox on http://127.0.0.1:8025
 #
 # The backend always does STARTTLS + login, so Mailpit is started with a self-signed certificate
 # (created once in backend/data/mailpit/, which is git-ignored) and accepts any login.
@@ -9,7 +9,7 @@
 #   DEMO_EMAIL=false  SMTP_HOST=127.0.0.1  SMTP_PORT=1025  SMTP_USER=locker@example.com  SMTP_PASSWORD=mailpit
 set -euo pipefail
 
-root="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
+root="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../.." && pwd)"
 bin="$(command -v mailpit || true)"
 [ -n "$bin" ] || [ -x "$root/.tools/bin/mailpit" ] && bin="$root/.tools/bin/mailpit"
 [ -n "$bin" ] && [ -x "$bin" ] || bin="$HOME/.local/bin/mailpit"

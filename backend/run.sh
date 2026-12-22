@@ -66,7 +66,7 @@ run_api() {
 case "${1:-run}" in
   setup)  setup ;;
   run)    run_api ;;
-  broker) ensure_env; exec "$PY" ../tools/local_broker.py ;;
+  broker) ensure_env; exec "$PY" ../connectivity/broker/local_broker.py ;;
   test)   ensure_env; exec "$PY" -B -m unittest discover -s tests -v ;;
   sim)
     ensure_env

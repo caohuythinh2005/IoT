@@ -1,13 +1,13 @@
 # Local development mail catcher for the backend on Windows (never sends real mail).
 #
-#   tools/mailpit.ps1        SMTP on 127.0.0.1:1025, web inbox on http://127.0.0.1:8025
+#   connectivity/mail/mailpit.ps1        SMTP on 127.0.0.1:1025, web inbox on http://127.0.0.1:8025
 #
 # The backend always does STARTTLS + login, so Mailpit is started with a self-signed certificate
 # (created once in backend/data/mailpit/, which is git-ignored) and accepts any login.
 # Point the backend at it in backend/.env:
 #   DEMO_EMAIL=false  SMTP_HOST=127.0.0.1  SMTP_PORT=1025  SMTP_USER=locker@example.com  SMTP_PASSWORD=mailpit
 $ErrorActionPreference = 'Stop'
-$taskRoot = Split-Path -Parent $PSScriptRoot
+$taskRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 
 $bin = (Get-Command mailpit.exe -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source -First 1)
 if (-not $bin) {

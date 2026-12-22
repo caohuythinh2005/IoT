@@ -1,4 +1,4 @@
-# Smart Locker frontend
+# Smart Locker web
 
 Web console for the Smart Locker backend (`../backend`, FastAPI). Vite + React 18 + TypeScript,
 React Router, TanStack Query. It talks to the backend over HTTP only; it never touches the
@@ -7,7 +7,7 @@ device, MQTT or firmware.
 ## Run
 
 ```bash
-cd frontend
+cd web
 cp .env.example .env     # optional; default API is http://127.0.0.1:8000/api/v1
 npm install
 npm run dev              # http://localhost:5173

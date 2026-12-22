@@ -38,5 +38,5 @@ before creating integrated shipments; do not copy plaintext legacy codes into
 the new ledger.
 
 See the [integration guide](integration.md) for the complete PC and Wokwi flows,
-and the [MQTT contract](mqtt-protocol.md) for device messages. Flow sources:
+and the [MQTT contract](../connectivity/contracts/mqtt-protocol.md) for device messages. Flow sources:
 [SVG](diagrams/online-pickup.svg) and [Mermaid](diagrams/online-pickup.mmd).
