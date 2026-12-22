@@ -1,52 +1,47 @@
-# Testing and simulation
+# Test suites
 
-From the workspace root run `dev.bat test` for firmware and backend integration
-tests. From `firmware/`, run build.bat test for native tests, or build.bat pipeline
-for a fresh complete host/test/firmware/staging/hash pipeline. Reports/logs:
-firmware/build/validation. CMake
-requires Python >=3.11 and runs all tests; there are no silently skipped groups.
+`./dev.sh test` runs all automated tests: firmware, simulation, then backend. Everything runs on the PC;
+no broker, Docker, hardware or Wokwi is needed, and no real email is sent.
 
-Eight CTest groups:
+## Firmware — `firmware/build.sh test`
 
-1. locker_unit: physical workflow, shipment binding, durable replay across reboot,
-   commit-before-actuation failure and bounded outbox.
-2. protocol_unit: malformed JSON, direct pickup bypass, wrong request, orphan/late
-   and stale grants, wrong shipment, local lockout and corrupt storage.
-3. presentation_unit: English online LCD, masking, server waiting, physical pickup
-   steps, offline/timeout/clock failures and device error.
-4. keypad_unit: short clicks, repeated digits, holds, bounce, matrix ambiguity and
-   all 16 mappings using the actual portable filter.
-5. locker_integration: starts the actual compiled C executable, forwards requests
-   into actual Python Authorization, delivers replies/events, tests deposit/code
-   delivery/pickup/replay/completion/single use, including a different selected view.
-6. server_receiver: SQLite event commit, dedup/re-ACK and topic/device/schema checks.
-7. repository_tools: nine cases for root layout, module boundaries, source syntax,
-   Wokwi IDs and artifact offset/size/hash/path validation.
-8. server_authorization: code reservation/retry, restart, concurrent authorization
-   across separate DB connections, rate limit, expiry/device mismatch and stale
-   OCCUPIED observations. Codes are not persisted in plaintext.
+CTest groups on the portable core with in-memory ports (`firmware/tests/`):
 
-## Interactive PC demo
+| Test | Covers |
+|---|---|
+| `locker_unit` | Physical workflow, shipment binding, durable replay across reboot, commit-before-actuation failure, bounded outbox |
+| `protocol_unit` | Malformed JSON, direct pickup bypass, wrong request, orphan/late/stale grants, wrong shipment, local lockout, corrupt storage |
+| `presentation_unit` | LCD content, masking, waiting for the server, pickup steps, offline/timeout/clock failures, device error |
+| `keypad_unit` | Short clicks, repeated digits, holds, bounce, matrix ambiguity, all 16 keys through the portable filter |
+| `repository_tools` | Module boundaries (no platform headers in the core), allowed files, no C++ or binaries, Python syntax |
 
-build.bat demo builds and runs the same C device with the same server, without
-requiring MQTT, Docker, real electronics or Wokwi. It shows actual panel_render
-output. Server recipient-delivery output is distinct from the device LCD.
-Enter send, open 1, put 1, close 1; then key CODE#, open 1, take 1, close 1.
-Wait for Ready for pickup before entering a code. offline/online change the link.
+## Simulation — `simulation/build.sh test`
 
-## Wokwi
+CTest groups in `simulation/tests/`:
 
-Build firmware, run a broker and the backend, provision the MQTT endpoint, open
-firmware/simulation/hardware in VS Code and start Wokwi. Normal pickup requires the server;
-LCD no longer shows Demo code. The simulation has no moving door: use DOOR and
-PARCEL switches. See [integration](integration.md) for networking and provisioning.
-The standalone receiver.py is only for independent firmware tests; never run it
-alongside the integrated backend for the same device.
+| Test | Covers |
+|---|---|
+| `simulator_integration` | The compiled PC simulator against the standalone authorization server: deposit, delivery, pickup, replay, completion, single use |
+| `bridge_receiver` | Standalone receiver: event commit, deduplication and re-ACK, topic/device/schema checks |
+| `bridge_authorization` | Standalone server: reservation and retry, restart, concurrent authorization across connections, rate limit, expiry, device mismatch, stale OCCUPIED |
+| `wokwi_tools` | Wokwi diagram consistency; staging: partition offsets, SHA-256 manifest, oversize and tampered images, path traversal |
 
-## Acceptance beyond native tests
+## Backend — `backend/tests/`
 
-Live Wokwi networking, TLS/broker credentials/ACLs and real peripheral timing must
-be exercised separately. Measure lock cutoff/current/flyback, debounce and sensor
-placement, brownout/watchdog, power transfer and flash exhaustion. Test delayed,
-dropped and reordered responses, key input under load, queue limits and long runs.
-A successful server grant is not proof of a door opening or a parcel being removed.
+| Test | Covers |
+|---|---|
+| `test_authorization.py` | The production ledger: clock offset, delivery after commit and restart, lockout across restart, protocol validation, stale snapshots, single use and retry |
+| `test_end_to_end.py` | A real loopback broker, the FastAPI app and the compiled simulator: login, deposit, delayed code delivery, keypad pickup, duplicate grant, physical completion, event ACK, code reuse rejected |
+
+Run only the backend: `cd backend && .venv/bin/python -B -m unittest discover -s tests -v`.
+
+## Full pipeline
+
+`firmware/build.sh pipeline` cleans, builds and tests the core, then builds the ESP32 image, writing a
+JSON report and logs to `firmware/build/validation/`.
+
+## What automated tests do not cover
+
+Live Wi-Fi and Wokwi networking, TLS and broker ACLs, electrical timing, lock current, brown-out,
+power loss during a flash write, sensor placement and long runs. These are covered by the
+[acceptance tests](acceptance-tests.md).

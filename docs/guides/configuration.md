@@ -1,0 +1,92 @@
+# Configuration
+
+## Backend
+
+Settings are read from environment variables and `backend/.env` (see `backend/.env.example`);
+defaults are in `backend/app/core/config.py`. Restart the backend after a change.
+
+### General
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `DATABASE_URL` | `sqlite:///./smart_locker.db` | Application database |
+| `SECRET_KEY` | development value | JWT signing key. **Must** be replaced outside development |
+| `ACCESS_TOKEN_EXPIRE_MINUTES` | `1440` | Token lifetime (1 day) |
+
+### Device and MQTT
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `DEFAULT_DEVICE_ID` | `smart-locker-01` | The one device this backend serves |
+| `TOTAL_SLOTS` | `4` | Number of compartments |
+| `MQTT_BROKER_HOST` / `MQTT_BROKER_PORT` | `127.0.0.1` / `1883` | Broker address |
+| `MQTT_USERNAME` / `MQTT_PASSWORD` | empty | Broker credentials |
+| `MQTT_TLS` / `MQTT_CA_FILE` | `false` / empty | TLS to the broker and its CA certificate |
+| `MQTT_KEEPALIVE` | `60` | Seconds |
+| `DEVICE_DB` / `DEVICE_KEY_FILE` | `data/device.sqlite3` / `data/device.key` | Device ledger and its HMAC key |
+| `DEVICE_SNAPSHOT_MAX_AGE` | `60` | Seconds a telemetry snapshot stays usable for allocating a compartment |
+| `DEVICE_DEMO_DEPOSIT` | `false` | Accept keypad `A` deposits from a device in demo mode |
+
+### Pickup codes and lockout
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `OTP_EXPIRE_HOURS` | `24` | Code lifetime |
+| `MAX_FAILED_ATTEMPTS` | `3` | Wrong codes before lockout |
+| `LOCKOUT_SECONDS` | `120` | Lockout duration |
+
+### Email
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `DEMO_EMAIL` | `true` | Print codes in the log instead of sending email |
+| `SMTP_HOST` / `SMTP_PORT` | `smtp.gmail.com` / `587` | SMTP server (STARTTLS and login are always used) |
+| `SMTP_USER` / `SMTP_PASSWORD` | placeholders | Account; for Gmail an app password |
+| `ADMIN_EMAIL` | placeholder | Recipient of administrator alerts |
+
+Mailpit (development):
+
+```
+DEMO_EMAIL=false
+SMTP_HOST=127.0.0.1
+SMTP_PORT=1025
+SMTP_USER=locker@example.com
+SMTP_PASSWORD=mailpit
+ADMIN_EMAIL=admin@example.com
+```
+
+`connectivity/mail/mailpit.sh` creates a self-signed certificate in `backend/data/mailpit/` and accepts
+any login.
+
+## Web
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `VITE_API_BASE_URL` | `http://127.0.0.1:8000/api/v1` | Backend base URL (`web/.env`) |
+
+## Device
+
+### Build-time (Kconfig)
+
+`firmware/config/esp32/Kconfig.projbuild`, menu *Smart Locker*. Defaults for the real board have no
+Wi-Fi or broker and demo mode off; `simulation/wokwi/sdkconfig.wokwi` overrides them for Wokwi.
+
+| Option | Default | Meaning |
+|---|---|---|
+| `LOCKER_DEVICE_ID` | `smart-locker-01` | Device identity and topic prefix |
+| `LOCKER_WIFI_SSID`, `LOCKER_WIFI_PASSWORD` | empty | Wi-Fi (normally provisioned) |
+| `LOCKER_MQTT_URI`, `LOCKER_MQTT_USER`, `LOCKER_MQTT_PASSWORD` | empty | Broker (normally provisioned) |
+| `LOCKER_DEMO_MODE` | `n` | Keypad `A` / `C` / `D` demo controls |
+| `LOCKER_LOCK_MS` | `3000` | Lock pulse |
+| `LOCKER_ACTION_MS` | `60000` (`300000` in `sdkconfig.defaults`) | Door-operation window before FAULT |
+| `LOCKER_REQUEST_TIMEOUT_MS` | `10000` | Online request timeout |
+| `LOCKER_MAX_ATTEMPTS`, `LOCKER_BLOCK_MS`, `LOCKER_ALARM_MS` | `3`, `120000`, `5000` | Keypad lockout |
+| `LOCKER_TELEMETRY_MS`, `LOCKER_EVENT_RETRY_MS` | `5000`, `5000` | Reporting periods |
+| `LOCKER_DEBOUNCE_MS`, `LOCKER_KEYPAD_*` | `40`; `5`, `10`, `10` | Input timing |
+| Pins | see [hardware interface](../interfaces/hardware-interface.md) | |
+
+### Runtime (provisioning)
+
+`device_id`, `ssid`, `password`, `mqtt_uri`, `mqtt_user`, `mqtt_password`, `demo_mode`, sent as JSON over
+the serial console with `firmware/tools/provision.py` and stored in NVS. Template:
+`firmware/config/device.example.json`. Put real values in `config/*.local.json`, which Git ignores.

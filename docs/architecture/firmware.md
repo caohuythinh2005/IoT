@@ -1,79 +1,93 @@
-# Device architecture
+# Firmware
 
-The workspace contains independent `firmware/` and `backend/` projects. Firmware
-paths below are relative to `firmware/`. The backend's `app/device/` validates the
-shared MQTT contract and translates telemetry into the HTTP digital twin. See
-[integration](integration.md) for backend ownership, API changes and deployment.
+Firmware for the real ESP32 board in `firmware/`, written in C11. Paths below are relative to
+`firmware/`. Simulations live in `simulation/` and reuse this code; see
+[decision 0006](decisions/0006-separate-firmware-and-simulation.md).
 
-All first-party firmware and host-device code is C11. Public APIs live under
-include/app, locker, panel, edge, protocol, ports and config. Private headers stay
-beside implementation files. app_main is the firmware composition point; portable
-modules do not include ESP-IDF. Host and ESP32 builds share those same sources.
+## Design principles
 
-## Ownership
+- **One portable core, two platforms.** The modules under `src/` and `include/` do not include ESP-IDF
+  or FreeRTOS headers. ESP-IDF code lives in `src/platform/esp32/` and the entry point
+  `src/app/app_main.c`. The PC build compiles the same core with the in-memory ports in
+  `src/platform/host/`, so the unit tests, the PC simulator and Wokwi run exactly the logic that runs
+  on the board.
+- **No simulation code in `firmware/`.** The real-board image has no Wi-Fi or broker compiled in and
+  demo mode off. Wokwi settings are an sdkconfig overlay in `simulation/wokwi/`.
+- **Ports.** Hardware is reached only through function tables with a context pointer
+  (`include/ports/`). Replacing a driver or the pin mapping does not touch the workflow.
+- **The device never handles pickup codes.** It forwards the typed digits to the backend once and acts
+  only on a correlated grant.
 
-- Server: generate/deliver pickup code, keyed digest, expiry, rate limits, atomic
-  reservation, request deduplication, shipment lifecycle and recipient notification.
-- App/edge: one live online request, timeout/retry, response correlation, durable
-  event queue, command deduplication, recovery and telemetry.
-- Locker: compartment state transitions, sensor invariants and bounded lock pulses.
-  It never stores or compares a pickup code.
-- Panel: English 20x4 content, masked six-digit input, portable keypad filter.
-- Protocol: explicit DTOs and JSON, no access to private app state or port calls.
-- Platform: Wi-Fi/MQTT, NVS, monotonic/UTC clocks, GPIO, LCD and keypad scan task.
+## Modules
 
-Ports use context pointers and function tables. Mock ports run on PC; ESP32 ports
-use ESP-IDF. Replace drivers/mapping without rewriting the physical workflow.
+| Module | Path | Responsibility |
+|---|---|---|
+| App | `src/app/` | Composition point; the only task that changes domain state; online requests, retries, event queue, recovery |
+| Locker | `src/locker/` | Compartment state machine, sensor invariants, bounded lock pulses ([state machine](../interfaces/state-machines.md)) |
+| Panel | `src/panel/` | 20×4 LCD content, masked six-digit input, portable keypad filter |
+| Edge | `src/edge/` | Telemetry building |
+| Protocol | `src/protocol/` | Explicit DTOs and JSON encoding/decoding for schema v4; no access to app state or ports |
+| Config | `src/config/` | Defaults and validation of the device configuration |
+| Platform (ESP32) | `src/platform/esp32/` | Wi-Fi, MQTT, NVS, monotonic and UTC clocks, GPIO, LCD and keypad drivers, provisioning |
+| Platform (host) | `src/platform/host/` | In-memory ports for unit tests and the PC simulator |
+
+Public headers live in `include/<module>/`; private headers stay next to the implementation.
 
 ## Online request
 
-A (demo only) sends a deposit request; # sends a pickup request after six digits.
-No request is sent per keystroke. One request is live at a time. Its ID combines a
-durable boot counter, request counter and random words. Requests expire in 10 s by
-default; retries every 2 s reuse the same ID/payload. Clock synchronization and a
-connected transport are required. The private request buffer is volatile and wiped
-on completion/timeout; it is never saved to NVS or printed by the ESP32 adapter.
-
-A reply must match device, live request, operation and deadline. A pickup grant
-also binds compartment and shipment. The locker must be occupied with the door
-closed, parcel present and no existing pulse. Raw pickup commands on /command are
-rejected: they cannot replace a correlated /auth_response. Unknown/expired replies
-never actuate hardware. Committed duplicate grants can be re-ACKed without opening.
+- Key **A** (demo mode only) sends a deposit request; **#** after six digits sends a pickup request.
+  Nothing is sent per keystroke.
+- Only one request is live at a time. Its ID combines a durable boot counter, a request counter and
+  random words.
+- A request expires after `request_timeout_ms` (default 10 s). Retries every 2 s reuse the same ID and
+  payload. A synchronized clock and a connected transport are required.
+- The request buffer is volatile and wiped on completion or timeout; it is never saved to NVS or printed.
+- A reply must match device, live request, operation and deadline. A pickup grant also binds compartment
+  and shipment, and the compartment must be occupied, closed, with the parcel present and no pulse running.
+- Raw pickup commands on `/command` are rejected. Unknown or expired replies never actuate hardware.
+  A duplicate grant that was already committed is re-acknowledged without opening.
 
 ## Durability and physical completion
 
-Only the application task changes domain state. MQTT and keypad tasks enqueue
-bounded packets/events. Persist recovery state, event queue and command result
-BEFORE starting a lock pulse. A failed save disables outputs. Each output also has
-an independent esp_timer cutoff. A server grant, an accepted command and an actual
-pickup completion are distinct events. Completion requires door-open, parcel-absent,
-then door-closed; server observes state_changed to EMPTY.
+- MQTT and keypad tasks only enqueue bounded packets and events; the application task changes state.
+- Recovery state, event queue and command result are persisted **before** a lock pulse starts. A failed
+  save disables the outputs. Each output also has an independent `esp_timer` cut-off.
+- A grant, an accepted command and a completed pickup are three different events. Completion requires
+  door open → parcel absent → door closed; the backend sees `state_changed` to EMPTY.
+- NVS format v4 stores states, shipments, the event queue and a 16-entry command result cache, with a
+  version and checksum. Valid v3 snapshots migrate without erasure: their occupied compartments become
+  EXPIRED because old local-demo codes were never registered with the backend.
+- After reboot, v4 occupied compartments stay occupied, interrupted operations become FAULT, and a
+  pending verification is not restored. A late grant can only be re-acknowledged if already committed.
 
-NVS v4 keeps states, shipments, event queue and a 16-result command cache. It has a
-version and checksum; it is an ABI-bound local format. Valid legacy v3 snapshots
-are migrated without erasure; their occupied compartments become EXPIRED for
-service because old local-demo codes were not registered with the server. V4
-occupied compartments remain occupied after reboot so server-owned codes survive.
-Interrupted operations become FAULT. A pending verification is not restored; a late
-grant after reboot can only be re-ACKed if already committed, never newly executed.
+## Scheduling
 
-Server SQLite uses BEGIN IMMEDIATE for atomic verification/reservation, including
-across server connections. A keyed HMAC is stored instead of a six-digit plaintext
-code; the key file is separate. Same-request retries return the original grant.
-New requests cannot reuse a reserved code. Replayed OCCUPIED observations cannot
-reactivate it. Rejected/timeout physical execution requires service reconciliation;
-the server never automatically re-enables a code or opens the door later.
+| Item | Value | Source |
+|---|---|---|
+| Keypad scan task | every 5 ms, 10 ms press/release debounce | `LOCKER_KEYPAD_*` |
+| Sensor debounce | 40 ms | `LOCKER_DEBOUNCE_MS` |
+| Keypad queue | 32 characters | |
+| Telemetry period | 5 s | `LOCKER_TELEMETRY_MS` |
+| Event retry | 5 s | `LOCKER_EVENT_RETRY_MS` |
+| Lock pulse | 3 s | `LOCKER_LOCK_MS` |
+| Action window before FAULT | 60 s in the core defaults; 300 s in the ESP32 build | `LOCKER_ACTION_MS`, `config/esp32/sdkconfig.defaults` |
+| Keypad lockout | 3 failures → 120 s, alarm 5 s | `LOCKER_MAX_ATTEMPTS`, `LOCKER_BLOCK_MS`, `LOCKER_ALARM_MS` |
 
-## Scheduling and limits
+A multi-key matrix ambiguity needs a clean release; a held key emits one event.
 
-Keypad GPIO scans in a separate task every 5 ms, with 10 ms press/release debounce.
-Sensor debounce remains 40 ms. A 32-character queue decouples input from LCD/NVS.
-Multi-key matrix ambiguity requires a clean release. A held key emits one event.
+## Limits
 
-Four compartments, 32 durable events, 16 command results, 8 incoming network packets
-of at most 512 bytes; MQTT outbox 16 KiB. Durable event overflow drops the oldest
-and increments a counter. Keypad queue overflow logs a warning without key values.
+| Resource | Limit |
+|---|---|
+| Compartments | 4 (`LOCKER_COUNT`) |
+| Durable events | 32; overflow drops the oldest and increments a counter |
+| Command result cache | 16 |
+| Incoming network packets | 8, at most 512 bytes each |
+| MQTT outbox | 16 KiB |
+| IDs / request IDs / shipment IDs | 32 / 32 / 48 bytes |
 
-ESP-IDF 5.3 legacy RMT/I2C drivers are isolated under platform/esp32; an IDF 6 upgrade
-requires migrating those adapters. Native tests do not model power loss within a
-flash operation, electrical timing, lock current, brownout or mechanical behavior.
+## Platform notes
+
+ESP-IDF 5.3 legacy RMT and I²C drivers are isolated under `src/platform/esp32/`; moving to IDF 6 means
+migrating those adapters. Native tests do not model power loss during a flash write, electrical timing,
+lock current, brown-out or mechanics; see [acceptance tests](../testing/acceptance-tests.md).
