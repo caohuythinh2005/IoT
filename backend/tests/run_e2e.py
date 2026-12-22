@@ -52,7 +52,7 @@ thread = threading.Thread(target=broker_thread, daemon=True)
 thread.start()
 assert ready.wait(10) and not errors, errors
 root = Path(__file__).resolve().parents[2]
-binary = root/"firmware/build/host/simulation/host"/("locker_sim.exe" if os.name == "nt" else "locker_sim")
+binary = root/"simulation/build/host/host"/("locker_sim.exe" if os.name == "nt" else "locker_sim")
 process = subprocess.Popen([str(binary)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                            text=True, bufsize=1)
 mutex = threading.Lock()

@@ -1,4 +1,4 @@
-param([ValidateSet('setup','host','firmware','test','backend','broker','sim','demo')][string]$Target='host')
+param([ValidateSet('setup','host','firmware','wokwi','test','backend','broker','sim','demo')][string]$Target='host')
 $ErrorActionPreference='Stop'
 $taskRoot=Split-Path -Parent $PSScriptRoot
 $taskPython=Join-Path $taskRoot 'backend/.venv/Scripts/python.exe'
@@ -14,12 +14,15 @@ try {
       }
       & $taskBootstrap -m pip --python $taskPython install -r backend/requirements-dev.txt
     }
-    'host' { & ./firmware/tools/build.ps1 host }
+    'host' { & ./simulation/tools/build.ps1 host }
     'firmware' { & ./firmware/tools/build.ps1 firmware }
-    'demo' { & ./firmware/tools/build.ps1 demo }
+    'wokwi' { & ./simulation/tools/build.ps1 wokwi }
+    'demo' { & ./simulation/tools/build.ps1 demo }
     'test' {
       & ./firmware/tools/build.ps1 test
       if($LASTEXITCODE -ne 0){throw 'Firmware tests failed'}
+      & ./simulation/tools/build.ps1 test
+      if($LASTEXITCODE -ne 0){throw 'Simulation tests failed'}
       Push-Location backend
       try { & $taskPython -B -m unittest discover -s tests -v } finally { Pop-Location }
     }
@@ -29,7 +32,7 @@ try {
     }
     'broker' { & $taskPython connectivity/broker/local_broker.py }
     'sim' {
-      & $taskPython firmware/simulation/server/bridge.py --sim firmware/build/host/simulation/host/locker_sim.exe
+      & $taskPython simulation/bridge/bridge.py --sim simulation/build/host/host/locker_sim.exe
     }
   }
   if($LASTEXITCODE -ne 0){throw "$Target failed"}

@@ -7,8 +7,8 @@ import sys
 import threading
 import time
 
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "simulation/server"))
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "bridge"))
 from authorization import Authorization
 
 server = Authorization(":memory:", b"integration-test-server-key-32bytes")

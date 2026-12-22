@@ -5,7 +5,8 @@ One repository, one directory per component:
 
 | Directory | Component |
 |---|---|
-| [`firmware/`](firmware/) | ESP32: portable C11 core, ESP32 adapters, CMake, Wokwi, host simulator, tests |
+| [`firmware/`](firmware/) | Real-board ESP32 firmware: portable C11 core, ESP32 drivers, unit tests, flashing and provisioning |
+| [`simulation/`](simulation/) | PC simulator, Wokwi project and profile, Python bridge and demo, built from the firmware core |
 | [`backend/`](backend/) | FastAPI: accounts, pickup authorization, pickup-code delivery, MQTT device gateway, SQLite |
 | [`web/`](web/) | React 18 + TypeScript: shipper and admin UI |
 | [`android/`](android/) | Android app (planned, Kotlin + Compose) |
@@ -16,8 +17,6 @@ One repository, one directory per component:
 
 `dev.sh` / `dev.bat` / `stack.sh` / `stack.bat` at the root are the entry points.
 `.tools/` is the git-ignored local compiler/SDK cache.
-
-Coding standards, contracts and the Git workflow: [AGENTS.md](AGENTS.md).
 
 The workspace root is the only Git repository; `backend/` and `firmware/` are
 ordinary directories tracked from this root.
@@ -37,16 +36,17 @@ verified TLS, private keys, and non-demo accounts and delivery settings.
 ## Linux
 
 `dev.sh` is the Linux counterpart of `dev.bat`: it forwards every argument to
-`tools/dev.sh`, which has the same targets (`setup`, `host`, `firmware`, `test`,
+`tools/dev.sh`, which has the same targets (`setup`, `host`, `firmware`, `wokwi`, `test`,
 `backend`, `broker`, `sim`, `demo`). Each target runs in the foreground.
 
 ```bash
 ./dev.sh setup        # Create backend/.venv and install backend dependencies
-./dev.sh test         # Firmware tests + backend unit tests
-./stack.sh            # Build firmware, then start broker, mailpit, backend and web in the background
+./dev.sh test         # Firmware unit tests + simulation tests + backend tests
+./dev.sh firmware     # Build the ESP32 image for the real board (flash it with firmware/build.sh flash)
+./stack.sh            # Build the Wokwi image, then start broker, mailpit, backend and web in the background
 ```
 
-Run the Wokwi simulator yourself from VS Code afterwards. It reaches the broker
+Then open `simulation/wokwi/` in VS Code and start Wokwi. It reaches the broker
 through `host.wokwi.internal:1883`.
 
 ## Development scripts in `tools/`
@@ -162,9 +162,10 @@ To run builds, tests, or services individually:
 
 ```powershell
 .\dev.bat setup       # Install backend and local test dependencies
-.\dev.bat host        # Build the actual C simulator
-.\dev.bat test        # Firmware tests + backend unit tests + HTTP/MQTT/C integration
-.\dev.bat firmware    # Build ESP32 and stage Wokwi images
+.\dev.bat host        # Build the PC simulator (simulation/)
+.\dev.bat test        # Firmware unit tests + simulation tests + backend tests + HTTP/MQTT/C integration
+.\dev.bat firmware    # Build the ESP32 image for the real board
+.\dev.bat wokwi       # Build and stage the ESP32 image with the Wokwi profile
 ```
 
 For manual interactive debugging in separate PowerShell terminals:
@@ -190,19 +191,20 @@ into Postman's **Authorization > Bearer Token** for POST
 `{"receiver_phone":"0987654321","receiver_email":"recipient@example.com"}`.
 The deposit returns HTTP 202 and a `slot_id`; the pickup code is delivered only
 after the simulator reports a physically occupied compartment. See the
-[step-by-step walkthrough](docs/integration.md) for sensor and keypad input.
+[step-by-step walkthrough](docs/guides/end-to-end-walkthrough.md) for sensor and keypad input.
 
 ### Validation pipeline
 
-`dev.bat test` builds the host device and runs firmware and backend tests.
-`firmware/build.bat pipeline` performs a clean host configure/build/test, builds
-the ESP32 image, stages Wokwi artifacts, and verifies their paths, sizes, and
-hashes. The report and logs are under `firmware/build/validation/`. Local MQTT
+`dev.bat test` runs the firmware unit tests, the simulation tests and the backend tests.
+`firmware/build.bat pipeline` performs a clean host configure/build/test and builds
+the ESP32 image; the report and logs are under `firmware/build/validation/`.
+`simulation/build.bat wokwi` builds the Wokwi image and verifies the staged paths,
+sizes and hashes. Local MQTT
 integration tests need permission to open loopback sockets.
 
 The default identity is `smart-locker-01`. Demo recipient delivery prints to the backend terminal; real email requires explicit configuration. New test databases seed local accounts `shipper/shipper123` and `admin/admin123`; replace these and the JWT secret before deployment.
 
-See [the integration walkthrough](docs/integration.md) for deposit, keypad and sensor actions, Wokwi setup, API compatibility and migration.
+See [the integration walkthrough](docs/guides/end-to-end-walkthrough.md) for deposit, keypad and sensor actions, Wokwi setup, API compatibility and migration.
 
 Standalone firmware instructions: [firmware/README.md](firmware/README.md).
 Backend instructions: [backend/README.md](backend/README.md).

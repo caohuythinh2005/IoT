@@ -1,8 +1,8 @@
 """MQTT integration receiver / interactive test client, not a production backend.
 
-python simulation/server/receiver.py --self-test  (stdlib only)
-pip install -r simulation/server/requirements.txt
-python simulation/server/receiver.py --host 192.168.1.10
+python simulation/bridge/receiver.py --self-test  (stdlib only)
+pip install -r simulation/bridge/requirements.txt
+python simulation/bridge/receiver.py --host 192.168.1.10
 """
 import argparse
 import json

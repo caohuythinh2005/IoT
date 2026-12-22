@@ -119,8 +119,9 @@ def verify(directory):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--source", type=Path, default=ROOT / "build/platformio/firmware/esp32dev")
-    parser.add_argument("--destination", type=Path, default=ROOT / "build/esp32")
+    parser.add_argument("--source", type=Path,
+                        default=ROOT.parent / "firmware/build/platformio/firmware/wokwi")
+    parser.add_argument("--destination", type=Path, default=ROOT / "build/wokwi")
     parser.add_argument("--verify", action="store_true")
     parser.add_argument("--native", action="store_true")
     args = parser.parse_args()

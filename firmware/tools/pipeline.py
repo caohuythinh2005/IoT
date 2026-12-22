@@ -64,7 +64,6 @@ def firmware(env, clean=False):
             fresh(ROOT / "build/esp32")
         launcher = [sys.executable, idf] if idf.endswith(".py") else [idf]
         yield "firmware", [*launcher, "-B", "build/esp32", "build"]
-        yield "stage", [sys.executable, "-B", "tools/stage_wokwi.py", "--native"]
     else:
         if clean:
             fresh(ROOT / "build/platformio/firmware/esp32dev")
@@ -72,8 +71,7 @@ def firmware(env, clean=False):
         pio = command("platformio", env)
         yield "firmware", [pio, "run", "--project-dir", ROOT,
                             "--project-conf", ROOT / "config/esp32/platformio.ini"]
-        yield "stage", [sys.executable, "-B", "tools/stage_wokwi.py"]
-    yield "verify", [sys.executable, "-B", "tools/stage_wokwi.py", "--verify"]
+
 
 
 def main():

@@ -3,14 +3,14 @@ config LOCKER_DEVICE_ID
     string "DEVICE_ID"
     default "smart-locker-01"
 config LOCKER_WIFI_SSID
-    string "WIFI_SSID"
-    default "Wokwi-GUEST"
+    string "WIFI_SSID (empty: provision over the serial console)"
+    default ""
 config LOCKER_WIFI_PASSWORD
     string "WIFI_PASSWORD"
     default ""
 config LOCKER_MQTT_URI
-    string "MQTT_URI (default reaches the host broker through the Wokwi private gateway)"
-    default "mqtt://host.wokwi.internal:1883"
+    string "MQTT_URI, e.g. mqtts://broker.example:8883 (empty: provision over the serial console)"
+    default ""
 config LOCKER_MQTT_USER
     string "MQTT_USER"
     default ""
@@ -18,8 +18,8 @@ config LOCKER_MQTT_PASSWORD
     string "MQTT_PASSWORD"
     default ""
 config LOCKER_DEMO_MODE
-    bool "Enable local demo controls (disable for deployment)"
-    default y
+    bool "Enable local demo controls (keypad A deposits; never in deployment)"
+    default n
 config LOCKER_LOCK_MS
     int "LOCK_MS"
     default 3000

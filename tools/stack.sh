@@ -7,17 +7,17 @@
 #   web       Vite dev server             http://localhost:5173
 #
 # Usage: tools/stack.sh [start|stop|restart|clean-db|status|logs|firmware] [service ...]      (default: start)
-#   start     [service ...]   stop, clean old databases, build firmware and launch services
+#   start     [service ...]   stop, clean old databases, build the Wokwi image and launch services
 #   stop      [service ...]   stop them (also stops copies of ours started some other way)
-#   restart   [service ...]   stop, clean old databases, build firmware, then start
+#   restart   [service ...]   stop, clean old databases, build the Wokwi image, then start
 #   clean-db                  wipe backend SQLite databases (smart_locker.db, device.sqlite3)
-#   firmware                  build the ESP32 image and stage Wokwi files
+#   firmware                  build the ESP32 image with the Wokwi profile and stage it (simulation/build/wokwi)
 #   status                    show what is running
 #   logs      [service]       follow a service's log (all of them if none is given)
 #
 # Options:
 #   --keep-db                 do not wipe databases on start or restart
-#   --skip-firmware           skip building firmware
+#   --skip-firmware           skip building the Wokwi image
 #
 # Logs and pid files live in .run/ (git-ignored). Start Wokwi yourself from VS Code afterwards.
 set -uo pipefail
@@ -46,15 +46,8 @@ is_ours() {
 }
 
 build_firmware() {
-  echo "Building firmware:"
-  if [ -x "$root/tools/dev.sh" ]; then
-    "$root/tools/dev.sh" firmware || return 1
-  elif [ -x "$root/firmware/tools/build.sh" ]; then
-    sh "$root/firmware/tools/build.sh" firmware || return 1
-  else
-    echo "  firmware: build script not found" >&2
-    return 1
-  fi
+  echo "Building the Wokwi firmware image:"
+  sh "$root/simulation/tools/build.sh" wokwi || return 1
 }
 
 check() {

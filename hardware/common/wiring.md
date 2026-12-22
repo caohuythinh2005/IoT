@@ -15,4 +15,4 @@ Mains → 12 V 5 A adapter → DC jack (back panel) → 12 V UPS module ↔ 12 V
 Wire colours: **red** 12 V power, **yellow** sensor signal, **blue** control panel.
 
 ESP32 pin map: `firmware/include/ports/hardware.h` and `firmware/config/`.
-Wokwi simulation diagram: `firmware/simulation/hardware/diagram.json`.
+Wokwi simulation diagram: `simulation/wokwi/diagram.json`.

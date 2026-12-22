@@ -22,7 +22,7 @@ shipper)**, then send **Request deposit (requires live device)**. The login
 request saves the bearer token as a collection variable. The collection uses
 the local API URL and does not require a Postman environment. Deposit returns
 HTTP 202 and a pending command; complete the physical steps in the simulator
-terminal as described in the [walkthrough](../docs/integration.md).
+terminal as described in the [walkthrough](../docs/guides/end-to-end-walkthrough.md).
 
 Alternatively, from this directory:
 
@@ -33,6 +33,6 @@ Alternatively, from this directory:
 
 Copy `.env.example` to `.env` if you need overrides. The configured device is `smart-locker-01`, local MQTT port is 1883. Run one worker. Local recipient demo output is enabled by default; actual SMTP is only enabled with DEMO_EMAIL=false and your credentials.
 
-[Integration guide](../docs/integration.md) documents API behavior changes, physical confirmation, single-use codes, local accounts, operator reconciliation and migration. [MQTT contract](../connectivity/contracts/mqtt-protocol.md) is the shared source of truth.
+[Integration guide](../docs/guides/end-to-end-walkthrough.md) documents API behavior changes, physical confirmation, single-use codes, local accounts, operator reconciliation and migration. [MQTT contract](../connectivity/contracts/mqtt-protocol.md) is the shared source of truth.
 
 Old SQLAlchemy PackageRecord and SecurityState tables are preserved for data compatibility but are not used by the new authorization path. Do not migrate old plaintext codes by copying them into the new ledger. Back up `data/device.sqlite3` together with `data/device.key`.

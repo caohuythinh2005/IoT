@@ -1,0 +1,7 @@
+# Wokwi profile: applied on top of firmware/config/esp32/sdkconfig.defaults.
+# Wokwi's virtual Wi-Fi and its private gateway to the broker on the development PC.
+CONFIG_LOCKER_WIFI_SSID="Wokwi-GUEST"
+CONFIG_LOCKER_WIFI_PASSWORD=""
+CONFIG_LOCKER_MQTT_URI="mqtt://host.wokwi.internal:1883"
+# Keypad A starts a local deposit; the backend also needs DEVICE_DEMO_DEPOSIT=true.
+CONFIG_LOCKER_DEMO_MODE=y
