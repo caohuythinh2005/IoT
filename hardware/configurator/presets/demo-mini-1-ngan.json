@@ -1,0 +1,10 @@
+{
+  "variant": "demo-mini-1-ngan",
+  "preset": "Mini 40 cm",
+  "outer_mm": { "width": 400, "depth_incl_back": 400, "height_incl_feet": 400, "feet_height": 0 },
+  "compartments": { "columns": 1, "rows": 1, "inner_mm": { "width": 195, "height": 390, "depth": 390 } },
+  "control_column_mm": { "inner_width": 190, "electrical_bay_height": 145 },
+  "formex_thickness_mm": { "body": 5, "door_and_panel": 5, "back": 5 },
+  "door_gap_per_edge_mm": 2,
+  "sheet_mm": { "width": 1220, "length": 2440, "saw_kerf": 3, "edge_trim": 10 }
+}

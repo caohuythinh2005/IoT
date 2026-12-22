@@ -1,5 +1,0 @@
-[wokwi]
-version = 1
-firmware = '../../build/esp32/flasher_args.json'
-elf = '../../build/esp32/smart_locker.elf'
-rfc2217ServerPort = 4000

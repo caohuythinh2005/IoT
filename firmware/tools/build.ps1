@@ -1,4 +1,4 @@
-param([ValidateSet('firmware','host','test','pipeline','demo')][string]$Target='firmware')
+param([ValidateSet('test','firmware','pipeline','flash','monitor')][string]$Target='test')
 $ErrorActionPreference='Stop'
 $taskRoot=Split-Path -Parent $PSScriptRoot
 $taskCache=Join-Path (Split-Path -Parent $taskRoot) '.tools'
@@ -17,13 +17,18 @@ try {
     & python -B tools/pipeline.py
   } elseif($Target -eq 'firmware') {
     & python -B tools/pipeline.py --firmware-only --incremental
+  } elseif($Target -eq 'flash') {
+    $portArgs=@(); if($env:PORT){$portArgs=@('--upload-port',$env:PORT)}
+    & platformio run --project-dir . --project-conf config/esp32/platformio.ini -t upload @portArgs
+  } elseif($Target -eq 'monitor') {
+    $portArgs=@(); if($env:PORT){$portArgs=@('--port',$env:PORT)}
+    & platformio device monitor -b 115200 @portArgs
   } else {
     & cmake --preset host
     if($LASTEXITCODE -ne 0){throw 'Host CMake configure failed'}
     & cmake --build --preset host
     if($LASTEXITCODE -ne 0){throw 'Host build failed'}
-    if($Target -eq 'test'){ & ctest --preset host }
-    if($Target -eq 'demo'){ & python -B simulation/server/demo.py --sim build/host/simulation/host/locker_sim.exe }
+    & ctest --preset host
   }
   if($LASTEXITCODE -ne 0){throw "$Target failed; see build/validation logs"}
 } finally {$env:PATH=$taskOldPath;$env:PLATFORMIO_CORE_DIR=$taskOldCore;Pop-Location}

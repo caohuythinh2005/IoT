@@ -4,5 +4,5 @@ import runpy
 import sys
 root = Path(__file__).resolve().parents[2]
 if '--sim' not in sys.argv:
-    sys.argv.extend(['--sim', str(root/'firmware/build/host/simulation/host/locker_sim.exe')])
-runpy.run_path(str(root/'firmware/simulation/server/bridge.py'), run_name='__main__')
+    sys.argv.extend(['--sim', str(root/'simulation/build/host/host/locker_sim.exe')])
+runpy.run_path(str(root/'simulation/bridge/bridge.py'), run_name='__main__')

@@ -1,0 +1,19 @@
+no,component,qty,unit_price_vnd,total_vnd,notes
+1,ESP32 DevKit V1 WROOM-32 30-pin 4 MB,1,155000,155000,
+2,20x4 character LCD,1,110000,110000,
+3,PCF8574 I2C module for LCD,1,20000,20000,
+4,4x4 membrane keypad,1,18000,18000,
+5,74HC165 DIP-16,1,3000,3000,Firmware reads the sensors through it
+6,Magnetic door sensor,1,12000,12000,
+7,E18-D80NK infrared sensor,1,18000,18000,
+8,LY-03 12 V solenoid lock,1,129600,129600,
+9,MOSFET lock driver module (3.3 V logic),1,30000,30000,
+10,WS2812 LED,1,8000,8000,
+11,Passive buzzer 3.3-5 V,1,8500,8500,
+12,12 V 5 A power adapter,1,82000,82000,
+13,LM2596 12 V to 5 V buck module,1,20000,20000,
+14,3.3 V / 5 V logic level shifter,1,10000,10000,
+15,12 V UPS module,1,,,No price yet
+16,12 V 2.6 Ah battery,1,,,No price yet
+17,5 mm Formex sheet 1220x2440,1,,,"~1.2 m² used of 3 m² (39 %)"
+18,Hinges and corner brackets,4 hinges,,,

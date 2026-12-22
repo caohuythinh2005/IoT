@@ -1,0 +1,8 @@
+{
+  "default": "vi",
+  "fallback": "vi",
+  "languages": [
+    { "code": "vi", "name": "Tiếng Việt", "short": "VI", "intl": "vi-VN" },
+    { "code": "en", "name": "English", "short": "EN", "intl": "en-US" }
+  ]
+}

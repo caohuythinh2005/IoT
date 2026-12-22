@@ -1,10 +1,10 @@
 #!/usr/bin/env sh
-# Linux counterpart of build.bat: default target is `host`, then tools/build.sh
-# (the counterpart of tools/build.ps1) does the work.
+# Linux counterpart of build.bat; tools/build.sh (counterpart of tools/build.ps1) does the work.
 case "${1:-}" in
   --help|help|-h)
-    echo 'Usage: build.sh [host|test|firmware|pipeline|demo]'
-    echo 'Default: host - configure and build the PC simulator with CMake.'
+    echo 'Usage: build.sh [test|firmware|pipeline|flash|monitor]'
+    echo 'Default: test - build the portable core for the PC and run the unit tests.'
+    echo 'flash/monitor use the serial port in $PORT, or the one PlatformIO detects.'
     exit 0 ;;
 esac
-exec sh "$(dirname "$0")/tools/build.sh" "${1:-host}"
+exec sh "$(dirname "$0")/tools/build.sh" "${1:-test}"

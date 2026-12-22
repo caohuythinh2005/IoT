@@ -15,6 +15,7 @@ class TokenResponse(BaseModel):
 class DepositRequest(BaseModel):
     receiver_phone: str = Field(min_length=1, max_length=32)
     receiver_email: Optional[str] = Field(default=None, max_length=254, pattern=r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
+    slot_id: Optional[int] = Field(default=None, ge=1, description="Compartment to use; omitted = first free configured compartment")
 
 class VerifyOtpRequest(BaseModel):
     otp: str = Field(pattern=r"^[0-9]{6}$")

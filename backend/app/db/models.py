@@ -62,3 +62,12 @@ class SystemLog(Base):
     event_type = Column(String(50), nullable=False)  # e.g., DEPOSIT, PICKUP, FORCE_OPEN, BRUTE_FORCE, FAULT
     slot_id = Column(Integer, nullable=True)
     details = Column(Text, nullable=True)
+
+class CabinetConfig(Base):
+    """Physical layout of the one cabinet this backend serves (single row, id=1)."""
+    __tablename__ = "cabinet_config"
+
+    id = Column(Integer, primary_key=True, default=1)
+    layout = Column(Text, nullable=False)  # JSON, validated by app.services.cabinet
+    updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    updated_by = Column(String(50), nullable=True)

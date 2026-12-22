@@ -1,0 +1,47 @@
+# Test suites
+
+`./dev.sh test` runs all automated tests: firmware, simulation, then backend. Everything runs on the PC;
+no broker, Docker, hardware or Wokwi is needed, and no real email is sent.
+
+## Firmware — `firmware/build.sh test`
+
+CTest groups on the portable core with in-memory ports (`firmware/tests/`):
+
+| Test | Covers |
+|---|---|
+| `locker_unit` | Physical workflow, shipment binding, durable replay across reboot, commit-before-actuation failure, bounded outbox |
+| `protocol_unit` | Malformed JSON, direct pickup bypass, wrong request, orphan/late/stale grants, wrong shipment, local lockout, corrupt storage |
+| `presentation_unit` | LCD content, masking, waiting for the server, pickup steps, offline/timeout/clock failures, device error |
+| `keypad_unit` | Short clicks, repeated digits, holds, bounce, matrix ambiguity, all 16 keys through the portable filter |
+| `repository_tools` | Module boundaries (no platform headers in the core), allowed files, no C++ or binaries, Python syntax |
+
+## Simulation — `simulation/build.sh test`
+
+CTest groups in `simulation/tests/`:
+
+| Test | Covers |
+|---|---|
+| `simulator_integration` | The compiled PC simulator against the standalone authorization server: deposit, delivery, pickup, replay, completion, single use |
+| `bridge_receiver` | Standalone receiver: event commit, deduplication and re-ACK, topic/device/schema checks |
+| `bridge_authorization` | Standalone server: reservation and retry, restart, concurrent authorization across connections, rate limit, expiry, device mismatch, stale OCCUPIED |
+| `wokwi_tools` | Wokwi diagram consistency; staging: partition offsets, SHA-256 manifest, oversize and tampered images, path traversal |
+
+## Backend — `backend/tests/`
+
+| Test | Covers |
+|---|---|
+| `test_authorization.py` | The production ledger: clock offset, delivery after commit and restart, lockout across restart, protocol validation, stale snapshots, single use and retry |
+| `test_end_to_end.py` | A real loopback broker, the FastAPI app and the compiled simulator: login, deposit, delayed code delivery, keypad pickup, duplicate grant, physical completion, event ACK, code reuse rejected |
+
+Run only the backend: `cd backend && .venv/bin/python -B -m unittest discover -s tests -v`.
+
+## Full pipeline
+
+`firmware/build.sh pipeline` cleans, builds and tests the core, then builds the ESP32 image, writing a
+JSON report and logs to `firmware/build/validation/`.
+
+## What automated tests do not cover
+
+Live Wi-Fi and Wokwi networking, TLS and broker ACLs, electrical timing, lock current, brown-out,
+power loss during a flash write, sensor placement and long runs. These are covered by the
+[acceptance tests](acceptance-tests.md).

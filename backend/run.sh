@@ -66,14 +66,14 @@ run_api() {
 case "${1:-run}" in
   setup)  setup ;;
   run)    run_api ;;
-  broker) ensure_env; exec "$PY" ../tools/local_broker.py ;;
+  broker) ensure_env; exec "$PY" ../connectivity/broker/local_broker.py ;;
   test)   ensure_env; exec "$PY" -B -m unittest discover -s tests -v ;;
   sim)
     ensure_env
-    sim="../firmware/build/host/simulation/host/locker_sim"
+    sim="../simulation/build/host/host/locker_sim"
     [ -x "$sim" ] || die "simulator not built; run: (cd ../firmware && sh tools/build.sh host)"
     # Type one JSON action per line into this terminal (see docs/integration.md walkthrough).
-    exec "$PY" ../firmware/simulation/server/bridge.py --sim "$sim" ;;
+    exec "$PY" ../simulation/bridge/bridge.py --sim "$sim" ;;
   -h|--help|help) sed -n '2,12p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' ;;
   *) die "unknown command '$1' (use: setup | run | broker | test | sim)" ;;
 esac

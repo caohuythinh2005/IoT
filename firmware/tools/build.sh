@@ -44,12 +44,14 @@ task_python() {
     python "$@"
   fi
 }
-case "${1:-host}" in
-  host) cmake --preset host; cmake --build --preset host ;;
+pio_project() { set -- --project-dir . --project-conf config/esp32/platformio.ini "$@"; echo "$@"; }
+usage='Usage: sh tools/build.sh [test|firmware|pipeline|flash|monitor] (default: test)'
+case "${1:-test}" in
   test) cmake --preset host; cmake --build --preset host; ctest --preset host ;;
-  demo) cmake --preset host; cmake --build --preset host; task_python -B simulation/server/demo.py --sim build/host/simulation/host/locker_sim ;;
   firmware) task_python -B tools/pipeline.py --firmware-only --incremental ;;
   pipeline) task_python -B tools/pipeline.py ;;
-  -h|--help|help) echo 'Usage: sh tools/build.sh [host|test|firmware|pipeline|demo] (default: host)' ;;
-  *) echo 'Usage: sh tools/build.sh [host|test|firmware|pipeline|demo] (default: host)' >&2; exit 2 ;;
+  flash) platformio run $(pio_project) -t upload ${PORT:+--upload-port "$PORT"} ;;
+  monitor) platformio device monitor -b 115200 ${PORT:+--port "$PORT"} ;;
+  -h|--help|help) echo "$usage" ;;
+  *) echo "$usage" >&2; exit 2 ;;
 esac

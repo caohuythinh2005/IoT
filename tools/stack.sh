@@ -4,31 +4,31 @@
 #   broker    local MQTT broker           127.0.0.1:1883   tools/dev.sh broker
 #   mailpit   development mail catcher    127.0.0.1:1025 (SMTP), http://127.0.0.1:8025 (inbox)
 #   backend   FastAPI + MQTT gateway      http://127.0.0.1:8000
-#   frontend  Vite dev server             http://localhost:5173
+#   web       Vite dev server             http://localhost:5173
 #
 # Usage: tools/stack.sh [start|stop|restart|clean-db|status|logs|firmware] [service ...]      (default: start)
-#   start     [service ...]   stop, clean old databases, build firmware and launch services
+#   start     [service ...]   stop, clean old databases, build the Wokwi image and launch services
 #   stop      [service ...]   stop them (also stops copies of ours started some other way)
-#   restart   [service ...]   stop, clean old databases, build firmware, then start
+#   restart   [service ...]   stop, clean old databases, build the Wokwi image, then start
 #   clean-db                  wipe backend SQLite databases (smart_locker.db, device.sqlite3)
-#   firmware                  build the ESP32 image and stage Wokwi files
+#   firmware                  build the ESP32 image with the Wokwi profile and stage it (simulation/build/wokwi)
 #   status                    show what is running
 #   logs      [service]       follow a service's log (all of them if none is given)
 #
 # Options:
 #   --keep-db                 do not wipe databases on start or restart
-#   --skip-firmware           skip building firmware
+#   --skip-firmware           skip building the Wokwi image
 #
 # Logs and pid files live in .run/ (git-ignored). Start Wokwi yourself from VS Code afterwards.
 set -uo pipefail
 
 root="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
 run="$root/.run"
-ALL=(broker mailpit backend frontend)
+ALL=(broker mailpit backend web)
 
-port()    { case "$1" in broker) echo 1883;; mailpit) echo 1025;; backend) echo 8000;; frontend) echo 5173;; esac; }
+port()    { case "$1" in broker) echo 1883;; mailpit) echo 1025;; backend) echo 8000;; web) echo 5173;; esac; }
 url()     { case "$1" in broker) echo "http://127.0.0.1:1883";; mailpit) echo "http://127.0.0.1:8025";;
-                         backend) echo "http://127.0.0.1:8000";; frontend) echo "http://localhost:5173";; esac; }
+                         backend) echo "http://127.0.0.1:8000";; web) echo "http://localhost:5173";; esac; }
 listener() {
   local p
   p="$(ss -ltnpH "sport = :$(port "$1")" 2>/dev/null | grep -o 'pid=[0-9]*' | head -1 | cut -d= -f2)"
@@ -46,15 +46,8 @@ is_ours() {
 }
 
 build_firmware() {
-  echo "Building firmware:"
-  if [ -x "$root/tools/dev.sh" ]; then
-    "$root/tools/dev.sh" firmware || return 1
-  elif [ -x "$root/firmware/tools/build.sh" ]; then
-    sh "$root/firmware/tools/build.sh" firmware || return 1
-  else
-    echo "  firmware: build script not found" >&2
-    return 1
-  fi
+  echo "Building the Wokwi firmware image:"
+  sh "$root/simulation/tools/build.sh" wokwi || return 1
 }
 
 check() {
@@ -67,12 +60,12 @@ check() {
       ;;
     mailpit)
       command -v mailpit >/dev/null || [ -x "$root/.tools/bin/mailpit" ] || [ -x "$HOME/.local/bin/mailpit" ] \
-        || { echo "mailpit not installed (see tools/mailpit.sh)" >&2; return 1; }
+        || { echo "mailpit not installed (see connectivity/mail/mailpit.sh)" >&2; return 1; }
       ;;
-    frontend)
-      if [ ! -d "$root/frontend/node_modules" ]; then
-        echo "frontend/node_modules missing: running 'npm install' in frontend/..."
-        (cd "$root/frontend" && npm install) || return 1
+    web)
+      if [ ! -d "$root/web/node_modules" ]; then
+        echo "web/node_modules missing: running 'npm install' in web/..."
+        (cd "$root/web" && npm install) || return 1
       fi
       ;;
   esac
@@ -81,9 +74,9 @@ check() {
 launch() {  # run in its own session (own process group) so it survives this shell and can be stopped as a group
   case "$1" in
     broker)   setsid nohup "$root/tools/dev.sh" broker   >"$run/$1.log" 2>&1 < /dev/null & ;;
-    mailpit)  setsid nohup "$root/tools/mailpit.sh"      >"$run/$1.log" 2>&1 < /dev/null & ;;
+    mailpit)  setsid nohup "$root/connectivity/mail/mailpit.sh"      >"$run/$1.log" 2>&1 < /dev/null & ;;
     backend)  setsid nohup "$root/tools/dev.sh" backend  >"$run/$1.log" 2>&1 < /dev/null & ;;
-    frontend) (cd "$root/frontend" && setsid nohup npm run dev >"$run/$1.log" 2>&1 < /dev/null &) ;;
+    web) (cd "$root/web" && setsid nohup npm run dev >"$run/$1.log" 2>&1 < /dev/null &) ;;
   esac
   echo $! > "$run/$1.pid"
 }

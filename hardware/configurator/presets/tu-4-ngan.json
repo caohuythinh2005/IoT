@@ -1,0 +1,10 @@
+{
+  "variant": "tu-4-ngan",
+  "preset": "4 compartments",
+  "outer_mm": { "width": 600, "depth_incl_back": 400, "height_incl_feet": 800, "feet_height": 30 },
+  "compartments": { "columns": 2, "rows": 2, "inner_mm": { "width": 195, "height": 362.5, "depth": 385 } },
+  "control_column_mm": { "inner_width": 150, "electrical_bay_height": 220 },
+  "formex_thickness_mm": { "body": 15, "door_and_panel": 10, "back": 5 },
+  "door_gap_per_edge_mm": 2,
+  "sheet_mm": { "width": 1220, "length": 2440, "saw_kerf": 3, "edge_trim": 10 }
+}

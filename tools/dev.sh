@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # Linux counterpart of tools/dev.ps1 (same targets, same commands). Run it from anywhere:
 #
-#   tools/dev.sh [setup|host|firmware|test|backend|broker|sim|demo]   (default: host)
+#   tools/dev.sh [setup|host|firmware|wokwi|test|backend|broker|sim|demo]   (default: host)
 #
 #   setup     create backend/.venv and install backend/requirements-dev.txt
-#   host      configure and build the PC firmware simulator
-#   firmware  build the ESP32 image and stage the Wokwi files
-#   test      firmware (CMake/CTest) tests, then backend unit tests
+#   host      build the PC simulator (simulation/)
+#   firmware  build the ESP32 image for the real board (firmware/)
+#   wokwi     build the ESP32 image with the Wokwi profile and stage it for Wokwi (simulation/)
+#   test      firmware unit tests, simulation tests, then backend tests
 #   backend   API on http://127.0.0.1:8000
 #   broker    loopback-only development MQTT broker on 127.0.0.1:1883
 #   sim       the host firmware simulator through the MQTT bridge (type JSON actions)
@@ -18,7 +19,7 @@ python="$root/backend/.venv/bin/python"
 target="${1:-host}"
 cd "$root"
 
-usage() { echo "Usage: tools/dev.sh [setup|host|firmware|test|backend|broker|sim|demo] (default: host)"; }
+usage() { echo "Usage: tools/dev.sh [setup|host|firmware|wokwi|test|backend|broker|sim|demo] (default: host)"; }
 
 case "$target" in
   setup)
@@ -41,11 +42,13 @@ case "$target" in
     fi
     "$bootstrap" -m pip --python "$python" install -r backend/requirements-dev.txt
     ;;
-  host)     sh firmware/tools/build.sh host ;;
+  host)     sh simulation/tools/build.sh host ;;
   firmware) sh firmware/tools/build.sh firmware ;;
-  demo)     sh firmware/tools/build.sh demo ;;
+  wokwi)    sh simulation/tools/build.sh wokwi ;;
+  demo)     sh simulation/tools/build.sh demo ;;
   test)
     sh firmware/tools/build.sh test
+    sh simulation/tools/build.sh test
     cd backend
     "$python" -B -m unittest discover -s tests -v
     ;;
@@ -54,10 +57,10 @@ case "$target" in
     exec "$python" -m uvicorn app.main:app --host 127.0.0.1 --port 8000
     ;;
   broker)
-    exec "$python" tools/local_broker.py
+    exec "$python" connectivity/broker/local_broker.py
     ;;
   sim)
-    exec "$python" firmware/simulation/server/bridge.py --sim firmware/build/host/simulation/host/locker_sim
+    exec "$python" simulation/bridge/bridge.py --sim simulation/build/host/host/locker_sim
     ;;
   -h|--help|help) usage ;;
   *) usage >&2; exit 2 ;;
