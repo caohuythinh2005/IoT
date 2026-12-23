@@ -8,6 +8,10 @@ typedef struct {
   uint64_t blocked_at;
 } locker_controller_t;
 void locker_controller_init(locker_controller_t *controller);
+/* Feeds a sensor reading to one compartment. The door is taken at once; the parcel sensor only
+ * when its sample is due. Call it for every compartment before locker_controller_tick. */
+void locker_controller_observe(locker_controller_t *controller, const locker_config_t *config,
+                               unsigned index, locker_sensors_t reading, uint64_t now);
 void locker_controller_tick(locker_controller_t *controller, const locker_config_t *config,
                             uint64_t now);
 int locker_deposit(locker_controller_t *controller, int index,

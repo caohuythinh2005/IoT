@@ -53,7 +53,7 @@ int locker_pickup_authorized(locker_controller_t *c, unsigned index, const char 
   if (any_pulse(c))
     return LOCKER_PICKUP_BUSY;
   locker_slot_t *s = &c->slots[index];
-  if (s->state != LOCKER_OCCUPIED || !s->sensors.door_closed || !s->sensors.parcel_present ||
+  if (s->state != LOCKER_OCCUPIED || !s->sensors.door_closed ||
       strcmp(s->shipment_id, shipment))
     return LOCKER_PICKUP_REJECTED;
   c->failures = 0;
@@ -76,6 +76,32 @@ int locker_reset_empty(locker_controller_t *c, unsigned index) {
   s->sensors.door_closed = true;
   return (int)index;
 }
+void locker_controller_observe(locker_controller_t *c, const locker_config_t *cfg, unsigned index,
+                               locker_sensors_t reading, uint64_t now) {
+  if (index >= LOCKER_COUNT)
+    return;
+  locker_slot_t *s = &c->slots[index];
+  if (reading.door_closed != s->sensors.door_closed) {
+    /* A door that just shut gets a fresh sample shortly, not at the next closed-door period. */
+    s->settling = reading.door_closed;
+    s->parcel_at = now;
+  }
+  s->sensors.door_closed = reading.door_closed;
+  /* The parcel sensor is ignored while a parcel waits for pickup, and during pickup until the
+   * door has been opened and shut again: only then does it show whether something was left. */
+  if (s->state == LOCKER_OCCUPIED || s->state == LOCKER_EXPIRED ||
+      (s->state == LOCKER_PICKING_UP && (!s->opened || !reading.door_closed)))
+    return;
+  uint32_t period = s->settling             ? cfg->parcel_settle_ms
+                    : reading.door_closed ? cfg->parcel_closed_ms
+                                          : cfg->parcel_open_ms;
+  if (s->sampled && now - s->parcel_at < period)
+    return;
+  s->sampled = true;
+  s->settling = false;
+  s->parcel_at = now;
+  s->sensors.parcel_present = reading.parcel_present;
+}
 void locker_controller_tick(locker_controller_t *c, const locker_config_t *cfg, uint64_t now) {
   if (c->blocked && now - c->blocked_at >= cfg->block_ms) {
     c->blocked = false;
@@ -88,7 +114,8 @@ void locker_controller_tick(locker_controller_t *c, const locker_config_t *cfg, 
     if (busy(s)) {
       if (!s->sensors.door_closed)
         s->opened = true;
-      if (s->opened && s->sensors.door_closed) {
+      /* While settling, the parcel value is still the one sampled with the door open. */
+      if (s->opened && s->sensors.door_closed && !s->settling) {
         if (s->state == LOCKER_DEPOSITING && s->sensors.parcel_present) {
           s->state = LOCKER_OCCUPIED;
           s->stored_at = now;
@@ -103,10 +130,16 @@ void locker_controller_tick(locker_controller_t *c, const locker_config_t *cfg, 
       }
       if (busy(s) && now - s->action_at >= cfg->action_ms)
         s->state = LOCKER_FAULT;
+      /* Something was left behind: keep releasing the lock so it can be taken without a code.
+       * In pulses, because the solenoid is not rated to stay energised. */
+      if (s->state == LOCKER_PICKING_UP && s->opened && s->sensors.door_closed && !s->settling &&
+          s->sensors.parcel_present && !any_pulse(c) && now - s->pulse_at >= cfg->reopen_ms) {
+        s->pulse = true;
+        s->pulse_at = now;
+      }
     }
     if ((s->state == LOCKER_EMPTY && (!s->sensors.door_closed || s->sensors.parcel_present)) ||
-        ((s->state == LOCKER_OCCUPIED || s->state == LOCKER_EXPIRED) &&
-         (!s->sensors.door_closed || !s->sensors.parcel_present))) {
+        ((s->state == LOCKER_OCCUPIED || s->state == LOCKER_EXPIRED) && !s->sensors.door_closed)) {
       s->state = LOCKER_FAULT;
     }
   }

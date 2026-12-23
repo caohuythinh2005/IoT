@@ -8,7 +8,7 @@ from pathlib import Path
 import paho.mqtt.client as mqtt
 from app.core.config import settings
 from app.db.session import SessionLocal
-from app.device import events
+from app.device import audit, events
 from app.device.authorization import Authorization, AuthConfig
 from app.device.handlers import DeviceGateway
 from app.services.email_service import send_otp_email
@@ -116,6 +116,9 @@ class MQTTManager:
                         continue
                     await send_otp_email(item["email"] or "local-demo", item["code"], item["slot_id"], str(item["expires_at"]))
                     self.gateway.auth.delivered(item["shipment_id"])
+                    events.record(SessionLocal, audit.CODE_SENT,
+                                  f"#{audit.short(item['shipment_id'])} → {item['email'] or 'local-demo'}",
+                                  slot_id=item["slot_id"])
             except asyncio.CancelledError:
                 raise
             except Exception:

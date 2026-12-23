@@ -27,6 +27,9 @@ typedef struct {
   bool opened, pulse;
   char shipment_id[49];
   uint64_t action_at, stored_at, pulse_at;
+  /* Parcel sensor sampling, see locker_controller_observe. */
+  bool sampled, settling;
+  uint64_t parcel_at;
 } locker_slot_t;
 const char *locker_state_name(locker_state_t state);
 #endif

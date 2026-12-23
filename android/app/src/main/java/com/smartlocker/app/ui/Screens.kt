@@ -169,33 +169,37 @@ import kotlinx.coroutines.launch
 }
 
 /** The deposit response carries NO pickup code and does not mean the door opened. */
-@Composable private fun Tracker(deposit: DepositResponse, shipments: Poll<List<Shipment>>, onNew: () -> Unit, onSeeAll: () -> Unit) {
+@Composable private fun Tracker(deposit: DepositResponse, onNew: () -> Unit, onSeeAll: () -> Unit) {
     var resolved by remember(deposit.commandId) { mutableStateOf<CommandResult?>(null) }
     // Stop asking once the device has answered.
     val command = rememberPoll(deposit.commandId, 3000L) {
         resolved ?: Backend.api.command(deposit.commandId).also { if (it.result != "unknown_or_pending") resolved = it }
     }
-    val shipment = shipments.data?.find { it.shipmentId == deposit.shipmentId }
+    // Follow this shipment past completion: it leaves the active list once collected.
+    val tracked = rememberPoll(deposit.shipmentId, 3000L) { Backend.api.shipment(deposit.shipmentId) }
+    val shipment = tracked.data
     val result = command.data?.result ?: "unknown_or_pending"
     val tone = commandTone(result)
     val accepted = result == "accepted"
-    val inside = shipment != null && shipment.state != "pending"
+    val inside = shipment != null && shipment.state in setOf("ready", "reserved", "opening", "completed")
+    val waiting = shipment == null || shipment.state == "pending"
 
     Page {
         item { PageHeader(t("deposit.granted", "id" to deposit.slotId)) }
         item { ErrorNote(command.error) }
+        item { ErrorNote(tracked.error) }
         item {
             Card {
-                TimelineStep(true, false, t("deposit.tlGranted")) { Hint(t("deposit.tlGrantedText", "id" to deposit.slotId)) }
+                TimelineStep(true,false, t("deposit.tlGranted")) { Hint(t("deposit.tlGrantedText", "id" to deposit.slotId)) }
                 TimelineStep(accepted, !accepted, t("deposit.tlUnlock")) {
                     Badge(tone ?: Tone.Neutral, if (tone != null) t("commandResult.$result") else result)
                 }
-                TimelineStep(inside, accepted && !inside, t("deposit.tlPlace")) { Hint(t("deposit.tlPlaceText", "id" to deposit.slotId)) }
+                TimelineStep(inside, accepted && waiting, t("deposit.tlPlace")) { Hint(t("deposit.tlPlaceText", "id" to deposit.slotId)) }
                 TimelineStep(inside, false, t("deposit.tlCode")) {
                     if (shipment != null) {
                         Badge(shipmentTone(shipment.state), t("shipmentState.${shipment.state}"))
                         Hint(t("shipmentHint.${shipment.state}"))
-                    } else Hint(t("deposit.gone"))
+                    }
                 }
             }
         }
@@ -233,7 +237,7 @@ import kotlinx.coroutines.launch
     val scope = rememberCoroutineScope()
 
     result?.let { deposit ->
-        Tracker(deposit, shipments, onSeeAll = onSeeAll, onNew = {
+        Tracker(deposit, onSeeAll = onSeeAll, onNew = {
             result = null; item = null; length = ""; width = ""; height = ""; phone = ""; email = ""; picked = null
         })
         return

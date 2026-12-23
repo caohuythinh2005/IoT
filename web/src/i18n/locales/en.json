@@ -107,6 +107,7 @@
     "unlocked": "Unlocked",
     "locked": "Locked",
     "parcel": "Parcel",
+    "waitingParcel": "Waiting for the parcel. If it is already inside, open the door and place it again.",
     "inner": "Inner size",
     "updated": "Updated",
     "forceOpen": "Force open…",
@@ -179,7 +180,6 @@
     "tlPlace": "Place parcel and close",
     "tlPlaceText": "Open compartment {id}, place the parcel inside and close the door.",
     "tlCode": "Code sent to recipient",
-    "gone": "The shipment is no longer active.",
     "footer": "The pickup code is emailed only after the sensor confirms the parcel is inside. The recipient enters it on the cabinet keypad.",
     "seeShipments": "See shipments →",
     "sizeFirst": "Enter the size first"
@@ -331,7 +331,28 @@
     "event": "Event",
     "slot": "Slot",
     "details": "Details",
-    "empty": "No events yet."
+    "empty": "No events yet.",
+    "kind": {
+      "SLOT_STATE": "Compartment state changed",
+      "DEPOSIT_REQUESTED": "Shipper requested a deposit",
+      "DEPOSIT_REFUSED": "Deposit refused (no free compartment)",
+      "DEPOSIT_ACCEPTED": "Cabinet accepted the deposit",
+      "DEPOSIT_REJECTED": "Cabinet rejected the deposit",
+      "CODE_SENT": "Code sent to recipient",
+      "SHIPMENT_PENDING": "Shipment: waiting for parcel",
+      "SHIPMENT_READY": "Shipment: parcel inside",
+      "SHIPMENT_RESERVED": "Shipment: correct code entered",
+      "SHIPMENT_OPENING": "Shipment: opening for pickup",
+      "SHIPMENT_COMPLETED": "Shipment: completed",
+      "SHIPMENT_CANCELLED": "Shipment: cancelled",
+      "SHIPMENT_FAULT": "Shipment: fault",
+      "ADMIN_OPEN_REQUESTED": "Admin force-open requested",
+      "CABINET_UPDATED": "Cabinet layout changed",
+      "DEVICE_ONLINE": "Cabinet back online",
+      "DEVICE_OFFLINE": "Cabinet offline",
+      "BROKER_DISCONNECTED": "Server lost MQTT connection",
+      "BROKER_CONNECT_FAILED": "MQTT connection failed"
+    }
   },
   "login": {
     "hero": "Drop parcels into the locker; recipients collect them with a 6-digit code sent by email. Watch every compartment live.",

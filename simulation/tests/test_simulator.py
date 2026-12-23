@@ -64,6 +64,7 @@ try:
     send({"action":"sensor", "locker":1, "closed":False})
     send({"action":"sensor", "locker":1, "parcel":True})
     send({"action":"sensor", "locker":1, "closed":True})
+    send({"action":"advance", "ms":500})  # parcel sensor settles after the door shuts
     assert len(deliveries) == 1
     code = deliveries[0]["code"]
     elapsed += 3000

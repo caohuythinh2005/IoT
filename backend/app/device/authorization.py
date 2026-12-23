@@ -71,6 +71,12 @@ class Authorization:
               CAST(strftime('%s','now') AS INTEGER));
           END;
         """)
+        # How far the state history has been copied to the admin log. A ledger that predates the
+        # log starts from its latest row instead of replaying old shipments.
+        self.db.executescript("""
+          CREATE TABLE IF NOT EXISTS log_cursor(id INTEGER PRIMARY KEY, position INTEGER);
+          INSERT OR IGNORE INTO log_cursor SELECT 1, COALESCE(MAX(rowid),0) FROM shipment_history;
+        """)
         self.db.commit()
 
     @contextmanager
@@ -191,7 +197,7 @@ class Authorization:
             return
         with self.transaction():
             if message.get("type") == "event":
-                self.db.execute("INSERT OR IGNORE INTO device_events VALUES(?,?)", (message["event_id"], json.dumps(message)))
+                self.db.execute("INSERT OR REPLACE INTO device_events VALUES(?,?)", (message["event_id"], json.dumps(message)))
             if message.get("type") == "command_result":
                 self.db.execute("INSERT OR REPLACE INTO device_results VALUES(?,?)", (message["id"], json.dumps(message)))
             if message.get("type") == "telemetry":
@@ -257,6 +263,31 @@ class Authorization:
         with self.lock:
             return self.db.execute("SELECT shipment,slot,state,at FROM shipment_history WHERE device=? AND at>=? ORDER BY at,rowid",
                                    (self.device, since)).fetchall()
+
+    def unlogged_history(self):
+        """State changes not yet in the admin log: (position, shipment, slot, state, at)."""
+        with self.lock:
+            return self.db.execute(
+                "SELECT rowid,shipment,slot,state,at FROM shipment_history WHERE device=? AND rowid>"
+                "COALESCE((SELECT position FROM log_cursor WHERE id=1),0) ORDER BY rowid", (self.device,)).fetchall()
+
+    def mark_logged(self, position):
+        with self.transaction():
+            self.db.execute("INSERT OR REPLACE INTO log_cursor VALUES(1,?)", (position,))
+
+    def is_new_event(self, message):
+        """False for a retransmission. Compares the content, because event numbers restart when a
+        board's flash is erased."""
+        with self.lock:
+            row = self.db.execute("SELECT payload FROM device_events WHERE event_id=?",
+                                  (message.get("event_id"),)).fetchone()
+        return row is None or json.loads(row[0]) != message
+
+    def shipment_command(self, command):
+        """(shipment, slot) of the deposit a command belongs to, or None."""
+        with self.lock:
+            return self.db.execute("SELECT shipment,slot FROM shipments WHERE command=? AND device=?",
+                                   (command, self.device)).fetchone()
 
     def uncollected(self, now=None):
         """Parcels still inside whose pickup code has expired: (shipment, slot, expires)."""

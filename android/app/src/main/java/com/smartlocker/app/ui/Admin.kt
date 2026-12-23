@@ -366,7 +366,9 @@ private fun dayLabel(iso: String) = LocalDate.parse(iso).format(DateTimeFormatte
         if (logs.data?.isEmpty() == true) item { Empty(t("logs.empty")) }
         items(logs.data.orEmpty(), key = { it.id }) { l ->
             Card {
-                Text(l.eventType, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                // Unknown event types are shown as their raw code.
+                Text(t("logs.kind.${l.eventType}").let { if (it.startsWith("logs.")) l.eventType else it },
+                    fontWeight = FontWeight.Bold, fontSize = 13.sp)
                 Hint("#${l.id} · ${formatUtcIso(l.timestamp)}" + (l.slotId?.let { " · ${t("slot.title", "id" to it)}" } ?: ""))
                 l.details?.let { Text(it, fontSize = 13.sp) }
             }

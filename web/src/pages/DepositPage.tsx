@@ -6,7 +6,7 @@ import { useCabinetFocus, type SlotMark } from "../components/CabinetContext";
 import { ErrorNote } from "../components/ErrorNote";
 import { Icon } from "../components/Icon";
 import { PageHeader } from "../components/PageHeader";
-import { useActiveShipments, useCabinet, useCommandResult, useDeposit, useLockers } from "../hooks/queries";
+import { useActiveShipments, useCabinet, useCommandResult, useDeposit, useLockers, useShipment } from "../hooks/queries";
 import { CLEARANCE_MM, formatMm, recommend, type ItemSize } from "../lib/cabinet";
 import { PARCEL_PRESETS, type ItemId, type ParcelPreset } from "../lib/items";
 import { useT } from "../i18n";
@@ -15,18 +15,22 @@ import { commandTone, isKnownCommandResult, shipmentTone } from "../lib/labels";
 /** Active shipments still hold their compartment even when the device reports it empty. */
 const HOLDING = new Set(["pending", "ready", "reserved", "opening"]);
 
+/** States reached only after the device confirmed the parcel was inside. */
+const PLACED = new Set(["ready", "reserved", "opening", "completed"]);
+
 /** The deposit response carries NO pickup code and does not mean the door opened.
  *  This panel follows the shipment until the device confirms the parcel is inside. */
 function Tracker({ deposit, onNew }: { deposit: DepositResponse; onNew: () => void }) {
   const t = useT();
   const command = useCommandResult(deposit.command_id);
-  const shipments = useActiveShipments();
-  const shipment = shipments.data?.find((s) => s.shipment_id === deposit.shipment_id);
+  const tracked = useShipment(deposit.shipment_id);
+  const shipment = tracked.data;
   const result = command.data?.result ?? "unknown_or_pending";
   const cmd = isKnownCommandResult(result)
     ? { text: t(`commandResult.${result}`), tone: commandTone[result] } : { text: result, tone: "neutral" as const };
   const accepted = command.data?.result === "accepted";
-  const inside = shipment && shipment.state !== "pending";
+  const inside = !!shipment && PLACED.has(shipment.state);
+  const waiting = !shipment || shipment.state === "pending";
 
   return (
     <section className="card">
@@ -36,12 +40,13 @@ function Tracker({ deposit, onNew }: { deposit: DepositResponse; onNew: () => vo
         <li className="done"><strong>{t("deposit.tlGranted")}</strong><span>{t("deposit.tlGrantedText", { id: deposit.slot_id })}</span></li>
         <li className={accepted ? "done" : "active"}><strong>{t("deposit.tlUnlock")}</strong>
           <span><Badge tone={cmd.tone}>{cmd.text}</Badge></span></li>
-        <li className={inside ? "done" : accepted ? "active" : ""}><strong>{t("deposit.tlPlace")}</strong>
+        <li className={inside ? "done" : accepted && waiting ? "active" : ""}><strong>{t("deposit.tlPlace")}</strong>
           <span>{t("deposit.tlPlaceText", { id: deposit.slot_id })}</span></li>
         <li className={inside ? "done" : ""}><strong>{t("deposit.tlCode")}</strong>
           <span>{shipment ? <><Badge tone={shipmentTone[shipment.state]}>{t(`shipmentState.${shipment.state}`)}</Badge>{" "}
-            {t(`shipmentHint.${shipment.state}`)}</> : t("deposit.gone")}</span></li>
+            {t(`shipmentHint.${shipment.state}`)}</> : null}</span></li>
       </ol>
+      <ErrorNote error={tracked.error} />
       <p className="hint">{t("deposit.footer")} <Link to="/shipments">{t("deposit.seeShipments")}</Link></p>
     </section>
   );

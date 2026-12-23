@@ -21,6 +21,7 @@ export const packagesApi = {
   deposit: (body: DepositRequest) =>
     request<DepositResponse>("/packages/deposit", { method: "POST", body: JSON.stringify(body) }),
   active: () => request<Shipment[]>("/packages/active"),
+  get: (shipmentId: string) => request<Shipment>(`/packages/${encodeURIComponent(shipmentId)}`),
   commandResult: (commandId: string) => request<CommandResult>(`/packages/commands/${encodeURIComponent(commandId)}`),
 };
 

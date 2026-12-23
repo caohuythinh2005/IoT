@@ -107,6 +107,7 @@
     "unlocked": "Mở khóa",
     "locked": "Đã khóa",
     "parcel": "Hàng",
+    "waitingParcel": "Đang chờ đặt đồ. Nếu đã bỏ đồ vào, hãy mở cửa và đặt lại.",
     "inner": "Lòng ngăn",
     "updated": "Cập nhật",
     "forceOpen": "Mở cưỡng bức…",
@@ -179,7 +180,6 @@
     "tlPlace": "Đặt hàng và đóng cửa",
     "tlPlaceText": "Mở cửa ngăn {id}, đặt kiện hàng vào và đóng cửa lại.",
     "tlCode": "Gửi mã cho người nhận",
-    "gone": "Đơn không còn trong danh sách đang xử lý.",
     "footer": "Mã lấy hàng chỉ gửi tới email người nhận sau khi cảm biến xác nhận hàng đã nằm trong ngăn. Người nhận nhập mã trên bàn phím của tủ.",
     "seeShipments": "Xem các đơn →",
     "sizeFirst": "Nhập kích thước trước"
@@ -331,7 +331,28 @@
     "event": "Sự kiện",
     "slot": "Ngăn",
     "details": "Chi tiết",
-    "empty": "Chưa có sự kiện nào."
+    "empty": "Chưa có sự kiện nào.",
+    "kind": {
+      "SLOT_STATE": "Ngăn đổi trạng thái",
+      "DEPOSIT_REQUESTED": "Shipper yêu cầu gửi hàng",
+      "DEPOSIT_REFUSED": "Từ chối gửi hàng (hết ngăn)",
+      "DEPOSIT_ACCEPTED": "Tủ nhận lệnh gửi hàng",
+      "DEPOSIT_REJECTED": "Tủ từ chối lệnh gửi hàng",
+      "CODE_SENT": "Đã gửi mã cho người nhận",
+      "SHIPMENT_PENDING": "Đơn: chờ bỏ hàng",
+      "SHIPMENT_READY": "Đơn: hàng đã vào ngăn",
+      "SHIPMENT_RESERVED": "Đơn: người nhận nhập đúng mã",
+      "SHIPMENT_OPENING": "Đơn: đang mở để lấy hàng",
+      "SHIPMENT_COMPLETED": "Đơn: hoàn tất",
+      "SHIPMENT_CANCELLED": "Đơn: đã hủy",
+      "SHIPMENT_FAULT": "Đơn: lỗi",
+      "ADMIN_OPEN_REQUESTED": "Admin yêu cầu mở cưỡng bức",
+      "CABINET_UPDATED": "Sửa cấu hình tủ",
+      "DEVICE_ONLINE": "Tủ kết nối lại",
+      "DEVICE_OFFLINE": "Tủ mất kết nối",
+      "BROKER_DISCONNECTED": "Máy chủ mất kết nối MQTT",
+      "BROKER_CONNECT_FAILED": "Không kết nối được MQTT"
+    }
   },
   "login": {
     "hero": "Gửi hàng vào tủ, người nhận lấy bằng mã 6 số gửi qua email. Theo dõi từng ngăn theo thời gian thực.",

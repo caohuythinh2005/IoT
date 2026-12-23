@@ -188,10 +188,14 @@ locker_app_t *locker_app_create(const locker_config_t *cfg, const locker_ports_t
                : prior == LOCKER_EMPTY                               ? LOCKER_EMPTY
                                                                      : LOCKER_FAULT;
     strcpy(s->shipment_id, a->saved.shipment[i]);
-    if (p->hardware.read(p->hardware.context, i, &s->sensors) < 0) {
+    locker_sensors_t reading;
+    if (p->hardware.read(p->hardware.context, i, &reading) < 0) {
       fail(a);
       return a;
     }
+    /* A stored parcel is assumed present until the sensor misses it repeatedly. */
+    s->sensors.parcel_present = s->state == LOCKER_OCCUPIED || s->state == LOCKER_EXPIRED;
+    locker_controller_observe(&a->controller, cfg, i, reading, now(a));
   }
   a->controller.blocked = a->saved.blocked;
   a->controller.failures = a->saved.failures;
@@ -359,12 +363,14 @@ void locker_app_tick(locker_app_t *a) {
   }
   locker_controller_t before = a->controller;
   if (a->healthy) {
-    for (unsigned i = 0; i < LOCKER_COUNT; i++)
-      if (a->ports.hardware.read(a->ports.hardware.context, i, &a->controller.slots[i].sensors) <
-          0) {
+    for (unsigned i = 0; i < LOCKER_COUNT; i++) {
+      locker_sensors_t reading;
+      if (a->ports.hardware.read(a->ports.hardware.context, i, &reading) < 0) {
         fail(a);
         break;
       }
+      locker_controller_observe(&a->controller, &a->config, i, reading, t);
+    }
     if (a->healthy) {
       locker_controller_tick(&a->controller, &a->config, t);
       changes(a, &before, "");

@@ -74,17 +74,30 @@ void panel_render(const locker_app_t *app, char lines[PANEL_ROWS][PANEL_COLUMNS 
   case LOCKER_DEPOSITING:
   case LOCKER_PICKING_UP:
   case LOCKER_ADMIN_OPEN:
+    /* Shut again but still busy: the parcel sensor does not show the expected result. */
+    bool retry = slot->sensors.door_closed && slot->opened && !slot->settling;
     if (slot->sensors.door_closed)
-      row(lines[1], slot->opened ? "Check parcel inside" : "1. Open the door");
+      row(lines[1], !slot->opened                    ? "1. Open the door"
+                    : slot->settling                 ? "Checking item..."
+                    : slot->state == LOCKER_DEPOSITING ? "No item detected"
+                                                       : "Parcel left inside");
     else if (slot->state == LOCKER_DEPOSITING && !slot->sensors.parcel_present)
       row(lines[1], "2. Place parcel");
-    else if (slot->state == LOCKER_PICKING_UP && slot->sensors.parcel_present)
+    else if (slot->state == LOCKER_PICKING_UP)
       row(lines[1], "2. Take your parcel");
     else
       row(lines[1], "3. Close the door");
-    row(lines[2], "Door:%s Item:%s", slot->sensors.door_closed ? "SHUT" : "OPEN",
-        slot->sensors.parcel_present ? "YES" : "NO");
-    row(lines[3], slot->state == LOCKER_ADMIN_OPEN ? "Service access" : "Follow steps above");
+    /* The parcel sensor is not sampled while a parcel is being collected. */
+    if (slot->state == LOCKER_PICKING_UP && !slot->sensors.door_closed)
+      row(lines[2], "Then close door");
+    else
+      row(lines[2], "Door:%s Item:%s", slot->sensors.door_closed ? "SHUT" : "OPEN",
+          slot->sensors.parcel_present ? "YES" : "NO");
+    row(lines[3], slot->state == LOCKER_ADMIN_OPEN             ? "Service access"
+                  : retry && slot->state == LOCKER_PICKING_UP ? (slot->pulse ? "Unlocked: open door"
+                                                                            : "Wait for unlock")
+                  : retry                                     ? "Open door again"
+                                                              : "Follow steps above");
     break;
   case LOCKER_OCCUPIED:
     if (slot->pulse) {

@@ -23,6 +23,14 @@ export const useLockers = () =>
 export const useActiveShipments = () =>
   useQuery({ queryKey: keys.shipments, queryFn: packagesApi.active, refetchInterval: POLL_MS });
 
+/** Follows one shipment until it can no longer change. */
+export const useShipment = (shipmentId: string) =>
+  useQuery({
+    queryKey: ["shipments", shipmentId],
+    queryFn: () => packagesApi.get(shipmentId),
+    refetchInterval: (q) => (["completed", "cancelled", "fault"].includes(q.state.data?.state ?? "") ? false : POLL_MS),
+  });
+
 /** Polls until the device has reported a result for the command, then stops. */
 export const useCommandResult = (commandId: string | undefined) =>
   useQuery({

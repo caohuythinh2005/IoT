@@ -141,7 +141,8 @@ try:
         inject({"action":"sensor","locker":1,"closed":False})
         inject({"action":"sensor","locker":1,"parcel":True})
         inject({"action":"sensor","locker":1,"closed":True})
-        wait(lambda: len(notices)==1, "recipient code after physical deposit")
+        inject({"action":"advance","ms":500})  # parcel sensor settles after the door shuts
+        wait(lambda: len(notices)==1,"recipient code after physical deposit")
         inject({"action":"advance","ms":3000})
         inject({"action":"status"})
         wait(lambda: api.get("/api/v1/lockers/1").json()["status"]=="OCCUPIED", "API twin occupied")
@@ -156,6 +157,7 @@ try:
         inject({"action":"sensor","locker":1,"closed":False})
         inject({"action":"sensor","locker":1,"parcel":False})
         inject({"action":"sensor","locker":1,"closed":True})
+        inject({"action":"advance","ms":500})
         wait(lambda: mqtt_manager.gateway.auth.packages()[0]["state"]=="completed", "physical completion")
         inject({"action":"advance","ms":3000})
         inject({"action":"status"})
@@ -164,6 +166,18 @@ try:
             inject({"action":"key","value":key})
         wait(lambda: any(v.get("decision")=="denied" for v in observed), "used code denied")
         assert api.get("/api/v1/packages/active",headers=headers).json()==[]
+        assert api.get("/api/v1/packages/"+command["shipment_id"],headers=headers).json()["state"]=="completed"
+        assert api.get("/api/v1/packages/unknown",headers=headers).status_code==404
+        admin = api.post("/api/v1/auth/login", json={"username":"admin","password":"admin123"})
+        logs = api.get("/api/v1/admin/logs?limit=200",
+                       headers={"Authorization":"Bearer "+admin.json()["access_token"]}).json()
+        kinds = [entry["event_type"] for entry in reversed(logs)]
+        for kind in ("DEPOSIT_REQUESTED","SHIPMENT_PENDING","DEPOSIT_ACCEPTED","SHIPMENT_READY","CODE_SENT",
+                     "SHIPMENT_RESERVED","SHIPMENT_OPENING","SHIPMENT_COMPLETED"):
+            assert kinds.count(kind)==1, (kind, kinds)
+        states = [entry["details"].split(" · ")[0] for entry in reversed(logs) if entry["event_type"]=="SLOT_STATE"]
+        assert states==["EMPTY → DEPOSITING","DEPOSITING → OCCUPIED","OCCUPIED → PICKING_UP","PICKING_UP → EMPTY"], states
+        assert all(notices[0]["code"] not in (entry["details"] or "") for entry in logs)
         assert api.get("/api/v1/packages/commands/"+command["command_id"],headers=headers).json()["result"]=="accepted"
         print("PASS: HTTP login/deposit -> MQTT -> C firmware -> recipient delivery -> keypad -> grant -> duplicate -> physical completion -> reuse denied")
 finally:

@@ -10,7 +10,7 @@ stateDiagram-v2
   [*] --> EMPTY
   EMPTY --> DEPOSITING: deposit command (door closed, no parcel)
   DEPOSITING --> OCCUPIED: door opened, parcel present, door closed
-  OCCUPIED --> PICKING_UP: pickup grant (door closed, parcel present)
+  OCCUPIED --> PICKING_UP: pickup grant (door closed)
   PICKING_UP --> EMPTY: door opened, parcel absent, door closed
   EMPTY --> ADMIN_OPEN: admin_open
   OCCUPIED --> ADMIN_OPEN: admin_open
@@ -21,8 +21,8 @@ stateDiagram-v2
   PICKING_UP --> FAULT: action window elapsed
   ADMIN_OPEN --> FAULT: action window elapsed
   EMPTY --> FAULT: door open or parcel present
-  OCCUPIED --> FAULT: door open or parcel missing
-  EXPIRED --> FAULT: door open or parcel missing
+  OCCUPIED --> FAULT: door open
+  EXPIRED --> FAULT: door open
   FAULT --> EMPTY: reset_empty (door closed, no parcel)
   EXPIRED --> EMPTY: reset_empty (door closed, no parcel)
 ```
@@ -44,8 +44,18 @@ Rules:
 - A door operation (`DEPOSITING`, `PICKING_UP`, `ADMIN_OPEN`) that does not complete within
   `LOCKER_ACTION_MS` becomes `FAULT` (60 s default, 300 s in the ESP32 build).
 - Invariants are checked on every tick: an `EMPTY` compartment must be closed and empty; an `OCCUPIED`
-  or `EXPIRED` compartment must be closed and contain a parcel.
+  or `EXPIRED` compartment must be closed.
 - `reset_empty` only succeeds when the door is closed and no parcel is detected.
+- The door is read continuously; the parcel sensor is sampled every `LOCKER_PARCEL_OPEN_MS` (3 s)
+  while the door is open and every `LOCKER_PARCEL_CLOSED_MS` (20 s) while it is shut, plus once
+  `LOCKER_PARCEL_SETTLE_MS` (0.5 s) after the door shuts. An operation completes on that fresh sample;
+  if it does not show the expected result, the compartment stays busy until a later sample does, the
+  door is opened again, or the action window ends.
+- The parcel sensor is ignored in `OCCUPIED` and `EXPIRED` (an opened door is still a fault at once)
+  and during pickup until the door is shut again, where it only checks that nothing was left.
+- If something was left, the compartment stays `PICKING_UP` and the lock releases for `LOCKER_LOCK_MS`
+  every `LOCKER_REOPEN_MS` (10 s), with no code, until it is taken out or the action window ends
+  (then `FAULT`, locked).
 
 ## Keypad lockout (device and backend)
 

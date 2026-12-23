@@ -42,6 +42,9 @@ export function SlotDetail({ slotId, slot, compartment, onClose }: {
         <dt>{t("slot.updated")}</dt>
         <dd>{formatEpoch(slot?.last_update)} {slot && isStale(slot) && <Badge tone="warn">{t("common.stale")}</Badge>}</dd>
       </dl>
+      {status === "DEPOSITING" && slot?.door === "CLOSED" && !slot.package && (
+        <p className="hint">{t("slot.waitingParcel")}</p>
+      )}
       {hasRole("admin") && (asking ? (
         <form className="stack-sm" onSubmit={(e) => {
           e.preventDefault();

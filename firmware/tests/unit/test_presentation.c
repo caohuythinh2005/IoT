@@ -14,8 +14,33 @@ int main(void) {
   char reply[513];test_response(&m,reply,"granted","pickup",1,"shipment-1","pickup-ui");
   test_inject(&m,a,reply,LOCKER_RX_AUTH_RESPONSE);panel_render(a,lines);assert(!strcmp(lines[1],"1. Open the door"));
   m.sensors[0].door_closed=false;locker_app_tick(a);panel_render(a,lines);assert(!strcmp(lines[1],"2. Take your parcel"));
-  m.sensors[0].parcel_present=false;locker_app_tick(a);panel_render(a,lines);assert(!strcmp(lines[1],"3. Close the door"));
-  m.sensors[0].door_closed=true;locker_app_tick(a);panel_render(a,lines);assert(!strcmp(lines[1],"Available"));
+  assert(!strcmp(lines[2],"Then close door"));
+  /* Shut with the parcel still in: the recipient is told. */
+  m.sensors[0].door_closed=true;locker_app_tick(a);panel_render(a,lines);assert(!strcmp(lines[1],"Checking item..."));
+  locker_mock_advance(&m,cfg.parcel_settle_ms);locker_app_tick(a);
+  panel_render(a,lines);assert(!strcmp(lines[1],"Parcel left inside"));
+  /* The lock keeps releasing in pulses, with no code, until the parcel is taken. */
+  unsigned pulses=m.unlocks[0];
+  locker_mock_advance(&m,cfg.lock_ms);locker_app_tick(a);assert(!m.active[0]); /* the first pulse ends */
+  for(unsigned i=1;i<=3;i++){
+    locker_mock_advance(&m,cfg.reopen_ms-cfg.lock_ms);locker_app_tick(a);
+    assert(m.unlocks[0]==pulses+i&&m.active[0]);
+    panel_render(a,lines);assert(!strcmp(lines[3],"Unlocked: open door"));
+    locker_mock_advance(&m,cfg.lock_ms);locker_app_tick(a);assert(!m.active[0]);
+    panel_render(a,lines);assert(!strcmp(lines[3],"Wait for unlock"));
+  }
+  m.sensors[0].door_closed=false;locker_app_tick(a);
+  m.sensors[0].parcel_present=false;m.sensors[0].door_closed=true;locker_app_tick(a);
+  locker_mock_advance(&m,cfg.parcel_settle_ms);locker_app_tick(a);
+  panel_render(a,lines);assert(!strcmp(lines[1],"Available"));
+  /* Shut with nothing detected: the shipper is told, and opening again fixes it. */
+  locker_mock_advance(&m,cfg.lock_ms);locker_app_tick(a); /* let the pickup's lock pulse end */
+  locker_app_key(a,'A');char again[513];test_response(&m,again,"granted","deposit",1,"shipment-2","deposit-2");
+  test_inject(&m,a,again,LOCKER_RX_AUTH_RESPONSE);
+  m.sensors[0].door_closed=false;locker_app_tick(a);
+  m.sensors[0].door_closed=true;locker_app_tick(a);
+  locker_mock_advance(&m,cfg.lock_ms);locker_app_tick(a);
+  panel_render(a,lines);assert(!strcmp(lines[1],"No item detected"));assert(!strcmp(lines[3],"Open door again"));
   for(unsigned i=0;i<PANEL_ROWS;i++)assert(strlen(lines[i])<=PANEL_COLUMNS);
   locker_app_destroy(a);a=test_start(&m,&cfg);m.connected=false;test_key(a,"123456#");panel_render(a,lines);
   assert(!strcmp(lines[1],"Server unavailable"));assert(!m.unlocks[0]);

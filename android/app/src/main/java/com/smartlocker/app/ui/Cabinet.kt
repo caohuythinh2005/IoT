@@ -157,6 +157,7 @@ typealias Marks = Map<Int, String>
         KeyValue(t("slot.parcel"), slot?.let { t(if (it.hasPackage) "common.yes" else "common.no") } ?: "—")
         compartment?.let { KeyValue(t("slot.inner"), "${formatMm(it)} · ${String.format(Locale.US, "%.1f", volumeLitres(it))} L") }
         KeyValue(t("slot.updated"), formatEpoch(slot?.lastUpdate) + if (slot != null && stale) " · ${t("common.stale")}" else "")
+        if (status == "DEPOSITING" && slot?.door == "CLOSED" && !slot.hasPackage) Hint(t("slot.waitingParcel"))
         if (isAdmin) {
             if (asking) {
                 Field(reason, { reason = it }, t("slot.reason"))

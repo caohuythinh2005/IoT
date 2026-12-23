@@ -2,7 +2,7 @@
 import time
 from datetime import datetime, timezone
 from app.db.models import LockerSlot, DeviceRegistry
-from app.device import events
+from app.device import audit, events
 from app.device.protocol import decode
 
 
@@ -32,8 +32,21 @@ class DeviceGateway:
                 response = self.auth.handle(value, now)
             if response:
                 self.publish(prefix+"/auth_response", response)
+                audit.shipments(self.sessions, self.auth)
             return
+        # Looked up before observe(), which stores the event and may cancel the shipment.
+        changed = kind == "events" and value.get("event") == "state_changed" and self.auth.is_new_event(value)
+        deposit = self.auth.shipment_command(value.get("id")) if kind == "ack" else None
+        first_result = deposit and not value.get("replay") and not self.auth.command_result(value["id"])
         self.auth.observe(value, now, retained)
+        if changed:
+            audit.compartment(self.sessions, value)
+        if first_result:
+            accepted = value.get("result") == "accepted"
+            events.record(self.sessions, audit.DEPOSIT_ACCEPTED if accepted else audit.DEPOSIT_REJECTED,
+                          f"#{audit.short(deposit[0])}" + ("" if accepted else f" · {value.get('result')}"),
+                          slot_id=deposit[1])
+        audit.shipments(self.sessions, self.auth)
         if kind == "state":
             with self.sessions() as db:
                 dev = db.get(DeviceRegistry, self.auth.device)

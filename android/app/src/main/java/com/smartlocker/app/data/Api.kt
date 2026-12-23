@@ -31,6 +31,7 @@ interface LockerApi {
     @POST("lockers/{id}/force-open") suspend fun forceOpen(@Path("id") id: Int, @Body body: ForceOpenRequest): ForceOpenResponse
     @POST("packages/deposit") suspend fun deposit(@Body body: DepositRequest): DepositResponse
     @GET("packages/active") suspend fun shipments(): List<Shipment>
+    @GET("packages/{id}") suspend fun shipment(@Path("id") id: String): Shipment
     @GET("packages/commands/{id}") suspend fun command(@Path("id") id: String): CommandResult
     @GET("cabinet") suspend fun cabinet(): Cabinet
     @PUT("cabinet") suspend fun saveCabinet(@Body body: CabinetLayout): Cabinet

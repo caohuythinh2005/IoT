@@ -45,6 +45,18 @@ config LOCKER_EVENT_RETRY_MS
 config LOCKER_DEBOUNCE_MS
     int "DEBOUNCE_MS"
     default 40
+config LOCKER_PARCEL_OPEN_MS
+    int "Parcel sensor period while the door is open (ms)"
+    default 3000
+config LOCKER_PARCEL_CLOSED_MS
+    int "Parcel sensor period while the door is shut (ms)"
+    default 20000
+config LOCKER_PARCEL_SETTLE_MS
+    int "Delay after the door shuts before sampling the parcel sensor (ms)"
+    default 500
+config LOCKER_REOPEN_MS
+    int "Period of lock pulses while a parcel is left after pickup (ms)"
+    default 10000
 config LOCKER_KEYPAD_SCAN_MS
     int "Keypad scan interval (ms)"
     range 1 10
