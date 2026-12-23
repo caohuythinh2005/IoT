@@ -32,6 +32,7 @@ Errors: `401` for a missing, invalid or expired token; `403` for a role that is 
 | PUT | `/cabinet` | admin | 200 | Replace the cabinet layout |
 | GET | `/admin/device` | admin | 200 | Device registry entry |
 | GET | `/admin/connection` | admin | 200 | Broker link and device heartbeat age |
+| GET | `/admin/stats` | admin | 200 | Deposits, pickups, uncollected parcels and connection failures per day |
 | GET | `/admin/logs?limit=50` | admin | 200 | System logs, newest first (`limit` 1–500) |
 | POST | `/packages/verify-otp` | — | 409 | Deprecated: pickup happens only at the keypad |
 | POST | `/admin/alarm` | admin | 501 | Deprecated: not supported by the firmware |
@@ -148,3 +149,29 @@ columns are 0-based. Each save is logged as `CABINET_UPDATED`.
 ```
 
 `device_online` is true when the last heartbeat is at most 1.5 × `DEVICE_SNAPSHOT_MAX_AGE` old.
+
+### `GET /admin/stats?days=30&tz_minutes=420`
+
+`days` (1–366, default 30) is the number of local calendar days ending today; `tz_minutes`
+(−720…840, default 0) is the caller's UTC offset, so days follow the browser's time zone.
+
+```json
+{"generated_at": "2026-12-23T13:00:00Z", "days": 30,
+ "today": {"deposits": 2, "pickups": 0, "uncollected": 0, "cancelled": 0, "faults": 0,
+           "connection_failures": 0, "avg_pickup_minutes": 95.0},
+ "month": {"...": "same fields, from the 1st of this month"},
+ "range": {"...": "same fields, over the requested days"},
+ "uncollected_now": 2,
+ "daily": [{"date": "2026-12-23", "deposits": 2, "pickups": 0, "uncollected": 0, "faults": 0,
+            "connection_failures": 0}],
+ "by_slot": [{"slot_id": 1, "deposits": 52}],
+ "recent_connection_events": [{"timestamp": "2026-12-23T08:02:00Z", "event_type": "DEVICE_OFFLINE",
+                               "details": "smart-locker-01"}]}
+```
+
+- A deposit counts when its shipment becomes `ready` (parcel detected), a pickup when it becomes
+  `completed`; both come from `shipment_history` in the device ledger.
+- `uncollected` is a parcel still in `ready` whose code has expired, counted on the expiry day.
+- `connection_failures` counts `DEVICE_OFFLINE`, `BROKER_DISCONNECTED` and
+  `BROKER_CONNECT_FAILED` in `system_logs` (one per outage, not per reconnect attempt).
+- `avg_pickup_minutes` is the mean time from `ready` to `completed`, or `null`.

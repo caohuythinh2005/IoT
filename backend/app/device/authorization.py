@@ -57,6 +57,18 @@ class Authorization:
           CREATE TABLE IF NOT EXISTS deliveries(shipment TEXT PRIMARY KEY, payload BLOB, sent INTEGER DEFAULT 0);
           CREATE TABLE IF NOT EXISTS device_events(event_id TEXT PRIMARY KEY, payload TEXT);
           CREATE TABLE IF NOT EXISTS device_results(command TEXT PRIMARY KEY, payload TEXT);
+          -- Append-only state history for statistics. Triggers keep it out of the authorization logic.
+          CREATE TABLE IF NOT EXISTS shipment_history(shipment TEXT, device TEXT, slot INTEGER, state TEXT, at INTEGER);
+          CREATE INDEX IF NOT EXISTS shipment_history_at ON shipment_history(at);
+          CREATE TRIGGER IF NOT EXISTS shipment_history_insert AFTER INSERT ON shipments BEGIN
+            INSERT INTO shipment_history VALUES(new.shipment, new.device, new.slot, new.state,
+              CAST(strftime('%s','now') AS INTEGER));
+          END;
+          CREATE TRIGGER IF NOT EXISTS shipment_history_update AFTER UPDATE OF state ON shipments
+            WHEN old.state IS NOT new.state BEGIN
+            INSERT INTO shipment_history VALUES(new.shipment, new.device, new.slot, new.state,
+              CAST(strftime('%s','now') AS INTEGER));
+          END;
         """)
         self.db.commit()
 
@@ -238,6 +250,19 @@ class Authorization:
         with self.lock:
             rows = self.db.execute("SELECT s.shipment,s.slot,s.state,s.expires,r.phone,r.email FROM shipments s LEFT JOIN recipients r ON s.shipment=r.shipment WHERE s.device=? ORDER BY s.rowid DESC", (self.device,)).fetchall()
             return [dict(zip(("shipment_id","slot_id","state","expires_at","receiver_phone","receiver_email"), row)) for row in rows]
+
+    def history(self, since):
+        """State changes since `since` (epoch seconds), oldest first: (shipment, slot, state, at)."""
+        with self.lock:
+            return self.db.execute("SELECT shipment,slot,state,at FROM shipment_history WHERE device=? AND at>=? ORDER BY at,rowid",
+                                   (self.device, since)).fetchall()
+
+    def uncollected(self, now=None):
+        """Parcels still inside whose pickup code has expired: (shipment, slot, expires)."""
+        now = int(time.time()) if now is None else now
+        with self.lock:
+            return self.db.execute("SELECT shipment,slot,expires FROM shipments WHERE device=? AND state='ready' AND expires<=?",
+                                   (self.device, now)).fetchall()
 
     def command_result(self, identifier):
         with self.lock:

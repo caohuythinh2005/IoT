@@ -1,10 +1,11 @@
 from datetime import datetime, timezone
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 from app.db.session import get_db
 from app.db.models import DeviceRegistry, SystemLog
 from app.api.deps import require_admin
 from app.core.config import settings
+from app.services import stats as stats_service
 from app.services.mqtt_service import mqtt_manager
 
 router = APIRouter(prefix="/admin", tags=["Admin Operations"])
@@ -27,6 +28,12 @@ def connection(db: Session = Depends(get_db), admin=Depends(require_admin)):
             "device_id": settings.DEFAULT_DEVICE_ID, "schema_version": 4,
             "last_heartbeat": heartbeat.isoformat() if heartbeat else None, "heartbeat_age_s": age,
             "device_online": age is not None and age <= 3 * settings.DEVICE_SNAPSHOT_MAX_AGE // 2}
+
+@router.get("/stats", response_model=stats_service.StatsResponse)
+def stats(days: int = Query(30, ge=1, le=366), tz_minutes: int = Query(0, ge=-720, le=840),
+          db: Session = Depends(get_db), admin=Depends(require_admin)):
+    """Deposits, pickups, uncollected parcels and connection failures per local day."""
+    return stats_service.build(db, mqtt_manager.initialize().auth, days, tz_minutes)
 
 @router.get("/logs")
 def logs(limit: int = 50, db: Session = Depends(get_db), admin=Depends(require_admin)):

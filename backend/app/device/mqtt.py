@@ -8,6 +8,7 @@ from pathlib import Path
 import paho.mqtt.client as mqtt
 from app.core.config import settings
 from app.db.session import SessionLocal
+from app.device import events
 from app.device.authorization import Authorization, AuthConfig
 from app.device.handlers import DeviceGateway
 from app.services.email_service import send_otp_email
@@ -24,9 +25,12 @@ class MQTTManager:
             self.client.tls_set(ca_certs=settings.MQTT_CA_FILE)
         self.client.on_connect = self._on_connect
         self.client.on_disconnect = self._on_disconnect
+        self.client.on_connect_fail = self._on_connect_fail
         self.client.on_message = self._on_message
         self.client.reconnect_delay_set(1, 30)
         self.loop, self.gateway, self.delivery_task = None, None, None
+        # Log one failure per outage, not one per reconnect attempt.
+        self.link_failed, self.stopping = False, False
         self._initialize_lock = threading.Lock()
 
     def initialize(self):
@@ -57,6 +61,7 @@ class MQTTManager:
         self.delivery_task = asyncio.create_task(self.deliver_notifications())
 
     def stop(self):
+        self.stopping = True
         if self.delivery_task:
             self.delivery_task.cancel()
         self.client.disconnect()
@@ -67,11 +72,23 @@ class MQTTManager:
             for suffix in ("state", "events", "ack", "online", "auth_request"):
                 client.subscribe(f"locker/{settings.DEFAULT_DEVICE_ID}/{suffix}", qos=1)
             logger.info("MQTT connected; subscribed to firmware schema v4")
+            self.link_failed = False
+        else:
+            self._link_failure(events.BROKER_CONNECT_FAILED, str(reason))
+
+    def _on_connect_fail(self, client, userdata):
+        self._link_failure(events.BROKER_CONNECT_FAILED, f"{settings.MQTT_BROKER_HOST}:{settings.MQTT_BROKER_PORT}")
+
+    def _link_failure(self, event_type, details):
+        if not self.link_failed and not self.stopping:
+            self.link_failed = True
+            events.record(SessionLocal, event_type, details)
 
     def _on_disconnect(self, client, userdata, flags, reason, properties=None):
         if self.gateway:
             self.gateway.auth.live_at = 0
         logger.info("MQTT disconnected")
+        self._link_failure(events.BROKER_DISCONNECTED, str(reason))
 
     def _on_message(self, client, userdata, message):
         try:
