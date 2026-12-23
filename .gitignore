@@ -60,6 +60,9 @@ android/.idea/
 *.keystore
 *.jks
 
+# Leftover build output and packages from before the web client moved to web/
+frontend/
+
 # Local agent instructions (not shared)
 AGENTS.md
 CLAUDE.md
