@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -14,6 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -280,8 +282,10 @@ import kotlinx.coroutines.launch
                             KeyboardType.Decimal, maxLength = 6)
                     }
                 }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(upright, { upright = it })
+                // The whole row toggles, like the web's <label>.
+                Row(Modifier.fillMaxWidth().toggleable(upright, role = Role.Checkbox) { upright = it },
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(upright, null, Modifier.padding(12.dp))
                     Text(t("deposit.upright"), fontSize = 13.sp)
                 }
             }
