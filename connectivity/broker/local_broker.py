@@ -1,5 +1,9 @@
-"""Loopback-only development MQTT broker; never use this configuration in production."""
+"""Development MQTT broker without authentication; never use this configuration in production.
+
+It listens on loopback only. Set MQTT_LAN_BIND to the PC's LAN address so a real board can reach it.
+"""
 import asyncio
+import os
 from amqtt.broker import Broker
 
 _HTML_PAGE = """<!DOCTYPE html>
@@ -165,9 +169,13 @@ class HttpAwareBroker(Broker):
 
 
 async def main():
+    listeners = {"default": {"type": "tcp", "bind": "127.0.0.1:1883"}}
+    lan = os.environ.get("MQTT_LAN_BIND")
+    if lan:
+        listeners["lan"] = {"type": "tcp", "bind": f"{lan}:1883"}
     broker = HttpAwareBroker(
         {
-            "listeners": {"default": {"type": "tcp", "bind": "127.0.0.1:1883"}},
+            "listeners": listeners,
             "plugins": {
                 "amqtt.plugins.authentication.AnonymousAuthPlugin": {
                     "allow_anonymous": True
@@ -176,7 +184,8 @@ async def main():
         }
     )
     await broker.start()
-    print("Local MQTT broker listening on 127.0.0.1:1883 (HTTP & MQTT). Press Ctrl+C to stop.", flush=True)
+    addresses = ", ".join(listener["bind"] for listener in listeners.values())
+    print(f"Local MQTT broker listening on {addresses} (HTTP & MQTT). Press Ctrl+C to stop.", flush=True)
     try:
         await asyncio.Event().wait()
     finally:
