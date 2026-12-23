@@ -24,7 +24,9 @@ export function OverviewPage() {
     { label: t("overview.empty"), value: count((s) => s.status === "EMPTY"), tone: "ok" },
     { label: t("overview.occupied"), value: count((s) => s.status === "OCCUPIED"), tone: "info" },
     { label: t("overview.active"), value: shipments.data?.length ?? 0, tone: "neutral" },
-    { label: t("overview.attention"), value: count((s) => s.status === "FAULT" || s.status === "EXPIRED"), tone: "bad" },
+    // A fault shipment needs an admin even when the device reports the compartment as empty.
+    { label: t("overview.attention"), value: count((s) => s.status === "FAULT" || s.status === "EXPIRED")
+      + (shipments.data ?? []).filter((s) => s.state === "fault").length, tone: "bad" },
   ];
 
   return (

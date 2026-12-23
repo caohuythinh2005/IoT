@@ -150,3 +150,36 @@ export interface ConnectionStatus {
   heartbeat_age_s: number | null;
   device_online: boolean;
 }
+
+/** Totals for one period (`GET /admin/stats`). */
+export interface StatsSummary {
+  deposits: number;
+  pickups: number;
+  uncollected: number;
+  cancelled: number;
+  faults: number;
+  connection_failures: number;
+  avg_pickup_minutes: number | null;
+}
+
+export interface DayStats {
+  /** Local calendar day, YYYY-MM-DD. */
+  date: string;
+  deposits: number;
+  pickups: number;
+  uncollected: number;
+  faults: number;
+  connection_failures: number;
+}
+
+export interface Stats {
+  generated_at: string;
+  days: number;
+  today: StatsSummary;
+  month: StatsSummary;
+  range: StatsSummary;
+  uncollected_now: number;
+  daily: DayStats[];
+  by_slot: { slot_id: number; deposits: number }[];
+  recent_connection_events: { timestamp: string; event_type: string; details: string | null }[];
+}
