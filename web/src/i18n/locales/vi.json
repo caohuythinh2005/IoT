@@ -224,7 +224,7 @@
     "revert": "Hoàn tác",
     "unsaved": "Có thay đổi chưa lưu",
     "savedBy": "Lưu lần cuối {time} bởi {user}",
-    "neverSaved": "Đang dùng cấu hình mặc định (tủ 4 ngăn).",
+    "neverSaved": "Đang dùng cấu hình mặc định.",
     "saved": "Đã lưu cấu hình tủ.",
     "errEmpty": "Cần ít nhất một ngăn.",
     "errDuplicate": "Ngăn {id} bị khai báo hai lần.",

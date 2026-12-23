@@ -92,8 +92,5 @@ export const CABINET_PRESETS: CabinetLayout[] = [
   grid("Tủ demo 1 ngăn", "demo-mini-1-ngan", 1, 1, { width: 195, height: 390, depth: 390 }),
 ];
 
-/** The firmware drives at most this many locks (LOCKER_COUNT). */
-export const MAX_COMPARTMENTS = 4;
-
 export const formatMm = (c: Pick<Compartment, "width_mm" | "height_mm" | "depth_mm">) =>
   `${c.width_mm}×${c.height_mm}×${c.depth_mm} mm`;

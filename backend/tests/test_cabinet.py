@@ -2,13 +2,22 @@
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from pydantic import ValidationError
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
+from app.core.config import settings
 from app.db.session import Base
 from app.services import cabinet
+
+
+def setUpModule():
+    """Four compartments unless a case says otherwise, whatever config/cabinet.json says."""
+    patcher = mock.patch.object(settings, "TOTAL_SLOTS", 4)
+    patcher.start()
+    unittest.addModuleCleanup(patcher.stop)
 
 
 def layout(**overrides):
@@ -23,6 +32,21 @@ class CabinetLayoutTests(unittest.TestCase):
     def test_default_is_the_four_compartment_variant(self):
         default = cabinet.default_layout()
         self.assertEqual((default.rows, default.columns, len(default.compartments)), (2, 2, 4))
+
+    def test_default_and_saved_layouts_follow_the_configured_count(self):
+        with tempfile.TemporaryDirectory() as folder:
+            engine = create_engine("sqlite:///" + (Path(folder) / "t.db").as_posix())
+            Base.metadata.create_all(bind=engine)
+            db = sessionmaker(bind=engine)()
+            try:
+                cabinet.save(db, cabinet.CabinetLayout(**layout()), "admin")
+                with mock.patch.object(settings, "TOTAL_SLOTS", 1):
+                    loaded = cabinet.load(db)
+                    self.assertEqual((loaded.variant, loaded.max_compartments, cabinet.slot_ids(db)),
+                                     ("demo-mini-1-ngan", 1, [1]))
+            finally:
+                db.close()
+                engine.dispose()
 
     def test_valid_layout_accepted(self):
         self.assertEqual(len(cabinet.CabinetLayout(**layout()).compartments), 4)

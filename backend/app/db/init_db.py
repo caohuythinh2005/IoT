@@ -7,11 +7,12 @@ def init_db():
     Base.metadata.create_all(bind=engine)
     db = SessionLocal()
     try:
-        # Initialize 4 locker slots if not present
-        existing_slots = db.query(LockerSlot).count()
-        if existing_slots == 0:
-            for i in range(1, settings.TOTAL_SLOTS + 1):
-                slot = LockerSlot(
+        # Keep one row per configured compartment, also after the count changes.
+        db.query(LockerSlot).filter(LockerSlot.slot_id > settings.TOTAL_SLOTS).delete()
+        existing = {slot_id for (slot_id,) in db.query(LockerSlot.slot_id)}
+        for i in range(1, settings.TOTAL_SLOTS + 1):
+            if i not in existing:
+                db.add(LockerSlot(
                     slot_id=i,
                     status="UNKNOWN",
                     door="CLOSED",
@@ -19,10 +20,8 @@ def init_db():
                     package=False,
                     vbat=0,
                     rssi=0
-                )
-                db.add(slot)
-            db.commit()
-            print("Initialized 4 locker slots.")
+                ))
+        db.commit()
 
         # Initialize Default Users
         admin_user = db.query(User).filter(User.username == "admin").first()
@@ -62,6 +61,7 @@ def init_db():
                 mac=None
             )
             db.add(dev)
+        dev.total_slots = settings.TOTAL_SLOTS
 
         db.commit()
     finally:

@@ -1,5 +1,16 @@
+import json
+from pathlib import Path
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from typing import Optional
+
+# Shared with the firmware build (firmware/cmake/cabinet_config.cmake).
+CABINET_CONFIG_FILE = Path(__file__).resolve().parents[3] / "config" / "cabinet.json"
+
+
+def _configured_locker_count() -> int:
+    return json.loads(CABINET_CONFIG_FILE.read_text(encoding="utf-8"))["locker_count"]
+
 
 class Settings(BaseSettings):
     PROJECT_NAME: str = "Smart Locker Backend"
@@ -16,7 +27,8 @@ class Settings(BaseSettings):
     
     # Device Configuration
     DEFAULT_DEVICE_ID: str = "smart-locker-01"
-    TOTAL_SLOTS: int = 4
+    # From config/cabinet.json; the TOTAL_SLOTS environment variable overrides it.
+    TOTAL_SLOTS: int = Field(default_factory=_configured_locker_count, ge=1, le=4, validate_default=True)
     
     # MQTT Broker Configuration
     MQTT_BROKER_HOST: str = "127.0.0.1"

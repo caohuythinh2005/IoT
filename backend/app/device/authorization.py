@@ -12,6 +12,7 @@ import time
 import uuid
 import base64
 from cryptography.fernet import Fernet
+from app.core.config import settings
 
 
 @dataclass(frozen=True)
@@ -101,7 +102,7 @@ class Authorization:
             return None
         for slot in snapshot.get("lockers", []):
             number = slot.get("id")
-            if (type(number) is not int or not 1 <= number <= 4 or
+            if (type(number) is not int or not 1 <= number <= settings.TOTAL_SLOTS or
                 (selected and number != selected) or slot.get("state") != "EMPTY" or
                 slot.get("door_closed") is not True or slot.get("parcel_present") is not False or
                 slot.get("lock_command_active") is not False):

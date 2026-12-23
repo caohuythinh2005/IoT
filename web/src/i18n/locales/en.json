@@ -224,7 +224,7 @@
     "revert": "Revert",
     "unsaved": "Unsaved changes",
     "savedBy": "Last saved {time} by {user}",
-    "neverSaved": "Using the default layout (4-compartment cabinet).",
+    "neverSaved": "Using the default layout.",
     "saved": "Cabinet layout saved.",
     "errEmpty": "At least one compartment is required.",
     "errDuplicate": "Compartment {id} appears twice.",

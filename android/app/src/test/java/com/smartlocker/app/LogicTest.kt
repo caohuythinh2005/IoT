@@ -36,10 +36,11 @@ class LogicTest {
     }
 
     @Test fun validationMatchesTheWebEditor() {
-        assertTrue(validate(layout).isEmpty())
+        assertTrue(validate(layout, 4).isEmpty())
+        assertEquals(3, validate(layout, 1).size)
         val overlap = layout.copy(compartments = listOf(layout.compartments[0], layout.compartments[0].copy(slotId = 2)))
-        assertEquals(listOf("setup.errOverlap"), validate(overlap).map { it.key })
-        assertEquals(listOf("setup.errEmpty"), validate(layout.copy(compartments = emptyList())).map { it.key })
+        assertEquals(listOf("setup.errOverlap"), validate(overlap, 4).map { it.key })
+        assertEquals(listOf("setup.errEmpty"), validate(layout.copy(compartments = emptyList()), 4).map { it.key })
     }
 
     @Test fun numbersPrintLikeTheWeb() {

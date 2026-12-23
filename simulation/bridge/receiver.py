@@ -13,7 +13,7 @@ import threading
 import time
 import uuid
 from pathlib import Path
-from authorization import Authorization
+from authorization import Authorization, LOCKER_COUNT
 
 
 class Ledger:
@@ -113,7 +113,8 @@ def main():
         if reason == 0:
             for suffix in ("state", "events", "ack", "online", "auth_request"):
                 connection.subscribe(f"locker/{args.device}/{suffix}", qos=1)
-            print("Connected. Commands: deposit [1..4 or 0=auto], open 1..4, reset 1..4, quit")
+            print(f"Connected. Commands: deposit [1..{LOCKER_COUNT} or 0=auto], "
+                  f"open 1..{LOCKER_COUNT}, reset 1..{LOCKER_COUNT}, quit")
         else:
             print("MQTT rejected:", reason)
 
@@ -150,14 +151,14 @@ def main():
             if parts[0] == "quit":
                 break
             if parts[0] not in ("deposit", "open", "reset"):
-                print("Use deposit [0..4], open [1..4], reset [1..4], quit")
+                print(f"Use deposit [0..{LOCKER_COUNT}], open [1..{LOCKER_COUNT}], reset [1..{LOCKER_COUNT}], quit")
                 continue
             try:
                 locker = int(parts[1]) if len(parts) > 1 else 0
             except ValueError:
                 print("Locker must be an integer")
                 continue
-            if not (0 <= locker <= 4) or (parts[0] != "deposit" and locker == 0):
+            if not (0 <= locker <= LOCKER_COUNT) or (parts[0] != "deposit" and locker == 0):
                 print("Invalid locker number")
                 continue
             command = {"id": uuid.uuid4().hex, "op": {"open": "admin_open", "reset": "reset_empty"}.get(parts[0], "deposit"),

@@ -71,12 +71,13 @@ import kotlinx.coroutines.launch
         Page { item { PageHeader(t("nav.cabinet")) }; item { ErrorNote(cabinet.error) } }
         return
     }
-    val problems = validate(layout)
+    val max = server.maxCompartments
+    val problems = validate(layout, max)
     val dirty = layout != server.layout()
     fun update(next: CabinetLayout) { saved = false; error = null; draft = next }
     fun updateSlot(index: Int, change: (Compartment) -> Compartment) =
         update(layout.copy(compartments = layout.compartments.mapIndexed { i, c -> if (i == index) change(c) else c }))
-    val nextId = (1..MAX_COMPARTMENTS).firstOrNull { id -> layout.compartments.none { it.slotId == id } }
+    val nextId = (1..max).firstOrNull { id -> layout.compartments.none { it.slotId == id } }
 
     fun addAt(row: Int, col: Int) {
         val id = nextId ?: return
@@ -100,7 +101,7 @@ import kotlinx.coroutines.launch
             Card {
                 H2(t("setup.presets"))
                 Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    CABINET_PRESETS.forEach { p ->
+                    CABINET_PRESETS.filter { it.compartments.size <= max }.forEach { p ->
                         Selectable(layout.variant == p.variant, { update(p.copy(name = presetName(p.variant))) },
                             Modifier.weight(1f).fillMaxHeight()) {
                             Text(presetName(p.variant), fontWeight = FontWeight.Bold, fontSize = 13.sp)
@@ -139,7 +140,7 @@ import kotlinx.coroutines.launch
                         Icon(Icons.close, t("common.remove"), Modifier.size(18.dp))
                     }
                 }
-                Choices((1..MAX_COMPARTMENTS).map { it to "$it" }, c.slotId) { id -> updateSlot(i) { it.copy(slotId = id) } }
+                Choices((1..max).map { it to "$it" }, c.slotId) { id -> updateSlot(i) { it.copy(slotId = id) } }
                 // Rows and columns are 0-based in the API, 1-based on screen.
                 Stepper(t("setup.colRow"), c.row + 1, 1..12) { v -> updateSlot(i) { it.copy(row = v - 1) } }
                 Stepper(t("setup.colCol"), c.col + 1, 1..12) { v -> updateSlot(i) { it.copy(col = v - 1) } }
@@ -153,7 +154,7 @@ import kotlinx.coroutines.launch
             }
         }
         item { Ghost("+ ${t("setup.add")}", Modifier.fillMaxWidth(), enabled = nextId != null, onClick = ::addFirstFree) }
-        item { Hint("${t("setup.addHint")} ${t("setup.maxReached", "max" to MAX_COMPARTMENTS)}") }
+        item { Hint("${t("setup.addHint")} ${t("setup.maxReached", "max" to max)}") }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 ErrorNote(error)

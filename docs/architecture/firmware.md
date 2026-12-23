@@ -79,7 +79,7 @@ A multi-key matrix ambiguity needs a clean release; a held key emits one event.
 
 | Resource | Limit |
 |---|---|
-| Compartments | 4 (`LOCKER_COUNT`) |
+| Compartments | 1–4 (`LOCKER_COUNT`, from `config/cabinet.json`) |
 | Durable events | 32; overflow drops the oldest and increments a counter |
 | Command result cache | 16 |
 | Incoming network packets | 8, at most 512 bytes each |

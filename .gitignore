@@ -55,6 +55,8 @@ android/build/
 android/app/build/
 android/local.properties
 android/.idea/
+# Source package, not the local data directory ignored above.
+!android/app/src/main/java/com/smartlocker/app/data/
 *.keystore
 *.jks
 

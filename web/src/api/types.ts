@@ -134,6 +134,8 @@ export interface CabinetLayout {
 }
 
 export interface Cabinet extends CabinetLayout {
+  /** Compartments the device drives (config/cabinet.json). */
+  max_compartments: number;
   updated_at: string | null;
   updated_by: string | null;
 }

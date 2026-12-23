@@ -49,23 +49,36 @@ class CabinetLayout(BaseModel):
 
 
 class CabinetResponse(CabinetLayout):
+    # The clients take the limit from here instead of declaring their own.
+    max_compartments: int = Field(default_factory=lambda: settings.TOTAL_SLOTS)
     updated_at: Optional[str] = None
     updated_by: Optional[str] = None
 
 
 def default_layout() -> CabinetLayout:
-    """The 4-compartment cabinet in hardware/variants/tu-4-ngan (2x2, control column on the right)."""
-    size = {"width_mm": 195, "height_mm": 362.5, "depth_mm": 385}
-    return CabinetLayout(name="Tủ 4 ngăn", variant="tu-4-ngan", rows=2, columns=2, control_column="right",
-                         compartments=[Compartment(slot_id=i + 1, row=i // 2, col=i % 2, **size)
-                                       for i in range(4)])
+    """A grid with one cell per configured compartment, control column on the right. One and four
+    compartments are the cabinets built in hardware/variants."""
+    count = settings.TOTAL_SLOTS
+    columns = 1 if count == 1 else 2
+    if count == 1:
+        variant, size = "demo-mini-1-ngan", {"width_mm": 195, "height_mm": 390, "depth_mm": 390}
+    else:
+        variant = "tu-4-ngan" if count == 4 else "custom"
+        size = {"width_mm": 195, "height_mm": 362.5, "depth_mm": 385}
+    name = "Tủ demo 1 ngăn" if count == 1 else f"Tủ {count} ngăn"
+    return CabinetLayout(name=name, variant=variant, rows=(count + columns - 1) // columns, columns=columns,
+                         control_column="right",
+                         compartments=[Compartment(slot_id=i + 1, row=i // columns, col=i % columns, **size)
+                                       for i in range(count)])
 
 
 def load(db: Session) -> CabinetResponse:
     row = db.get(CabinetConfig, 1)
-    if not row:
+    saved = json.loads(row.layout) if row else None
+    # A layout saved for more compartments than are now configured no longer applies.
+    if not saved or any(c["slot_id"] > settings.TOTAL_SLOTS for c in saved["compartments"]):
         return CabinetResponse(**default_layout().model_dump())
-    return CabinetResponse(**json.loads(row.layout),
+    return CabinetResponse(**saved,
                            updated_at=row.updated_at.isoformat() if row.updated_at else None,
                            updated_by=row.updated_by)
 

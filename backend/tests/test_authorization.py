@@ -2,10 +2,20 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
+
+from app.core.config import settings
 from app.device.authorization import Authorization
 from app.device.protocol import decode
 
 DEVICE = "smart-locker-01"
+
+
+def setUpModule():
+    """These cases cover several compartments, whatever config/cabinet.json says."""
+    patcher = mock.patch.object(settings, "TOTAL_SLOTS", 4)
+    patcher.start()
+    unittest.addModuleCleanup(patcher.stop)
 
 
 def snapshot():

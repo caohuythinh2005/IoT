@@ -6,13 +6,13 @@ import { Icon } from "../components/Icon";
 import { PageHeader } from "../components/PageHeader";
 import { useCabinet, useLockers, useSaveCabinet } from "../hooks/queries";
 import { useT, type MessageKey, type Params } from "../i18n";
-import { CABINET_PRESETS, MAX_COMPARTMENTS, volumeLitres } from "../lib/cabinet";
+import { CABINET_PRESETS, volumeLitres } from "../lib/cabinet";
 import { formatUtcIso } from "../lib/labels";
 
 type Problem = [MessageKey, Params?];
 
 /** Mirrors the backend check (app/services/cabinet.py) so mistakes show while editing. */
-function validate(layout: CabinetLayout): Problem[] {
+function validate(layout: CabinetLayout, max: number): Problem[] {
   const problems: Problem[] = [];
   if (layout.compartments.length === 0) problems.push(["setup.errEmpty"]);
   const seen = new Set<number>();
@@ -20,7 +20,7 @@ function validate(layout: CabinetLayout): Problem[] {
   for (const c of layout.compartments) {
     if (seen.has(c.slot_id)) problems.push(["setup.errDuplicate", { id: c.slot_id }]);
     seen.add(c.slot_id);
-    if (c.slot_id < 1 || c.slot_id > MAX_COMPARTMENTS) problems.push(["setup.maxReached", { max: MAX_COMPARTMENTS }]);
+    if (c.slot_id < 1 || c.slot_id > max) problems.push(["setup.maxReached", { max }]);
     if (!(c.width_mm > 0 && c.height_mm > 0 && c.depth_mm > 0)) problems.push(["setup.errSize", { id: c.slot_id }]);
     if (c.row + c.row_span > layout.rows || c.col + c.col_span > layout.columns) {
       problems.push(["setup.errOutside", { id: c.slot_id, rows: layout.rows, cols: layout.columns }]);
@@ -66,7 +66,8 @@ export function CabinetSetupPage() {
     if (cabinet.data) setDraft(toLayout(cabinet.data));
   }, [version]);
 
-  const problems = useMemo(() => (draft ? validate(draft) : []), [draft]);
+  const max = cabinet.data?.max_compartments ?? 0;
+  const problems = useMemo(() => (draft ? validate(draft, max) : []), [draft, max]);
   const dirty = !!draft && !!cabinet.data && JSON.stringify(draft) !== JSON.stringify(toLayout(cabinet.data));
 
   if (!draft) return <><PageHeader title={t("nav.cabinet")} /><ErrorNote error={cabinet.error} /></>;
@@ -76,7 +77,7 @@ export function CabinetSetupPage() {
   const update = (patch: Partial<CabinetLayout>) => { save.reset(); setDraft({ ...layout, ...patch }); };
   const updateSlot = (index: number, patch: Partial<Compartment>) =>
     update({ compartments: layout.compartments.map((c, i) => (i === index ? { ...c, ...patch } : c)) });
-  const nextId = () => Array.from({ length: MAX_COMPARTMENTS }, (_, i) => i + 1)
+  const nextId = () => Array.from({ length: max },(_, i) => i + 1)
     .find((id) => !layout.compartments.some((c) => c.slot_id === id));
   const template = layout.compartments[layout.compartments.length - 1] ?? CABINET_PRESETS[0].compartments[0];
 
@@ -123,7 +124,7 @@ export function CabinetSetupPage() {
           <section className="card">
             <h2>{t("setup.presets")}</h2>
             <div className="preset-grid">
-              {CABINET_PRESETS.map((p) => (
+              {CABINET_PRESETS.filter((p) => p.compartments.length <= max).map((p) => (
                 <button key={p.variant} type="button" className={`preset${layout.variant === p.variant ? " active" : ""}`}
                   onClick={() => update({ ...toLayout(p), name: presetName(p.variant) })}>
                   <strong>{presetName(p.variant)}</strong>
@@ -170,7 +171,7 @@ export function CabinetSetupPage() {
                     <tr key={i}>
                       <td>
                         <select value={c.slot_id} onChange={(e) => updateSlot(i, { slot_id: Number(e.target.value) })}>
-                          {Array.from({ length: MAX_COMPARTMENTS }, (_, n) => <option key={n} value={n + 1}>{n + 1}</option>)}
+                          {Array.from({ length: max },(_, n) => <option key={n} value={n + 1}>{n + 1}</option>)}
                         </select>
                       </td>
                       {NUMERIC.map((n) => {
@@ -192,7 +193,7 @@ export function CabinetSetupPage() {
                 </tbody>
               </table>
             </div>
-            <p className="hint">{t("setup.addHint")} {t("setup.maxReached", { max: MAX_COMPARTMENTS })}</p>
+            <p className="hint">{t("setup.addHint")} {t("setup.maxReached", { max })}</p>
           </section>
         </div>
 

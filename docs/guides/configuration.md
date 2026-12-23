@@ -18,7 +18,7 @@ defaults are in `backend/app/core/config.py`. Restart the backend after a change
 | Variable | Default | Meaning |
 |---|---|---|
 | `DEFAULT_DEVICE_ID` | `smart-locker-01` | The one device this backend serves |
-| `TOTAL_SLOTS` | `4` | Number of compartments |
+| `TOTAL_SLOTS` | `locker_count` in `config/cabinet.json` | Number of compartments (1–4). The firmware build reads the same file, so change the file, not this variable: a value that differs from the device's makes the backend reject its telemetry. After a change, rebuild the firmware, erase the board's flash (its saved state depends on the count), flash and provision again |
 | `MQTT_BROKER_HOST` / `MQTT_BROKER_PORT` | `127.0.0.1` / `1883` | Broker address |
 | `MQTT_USERNAME` / `MQTT_PASSWORD` | empty | Broker credentials |
 | `MQTT_TLS` / `MQTT_CA_FILE` | `false` / empty | TLS to the broker and its CA certificate |

@@ -3,7 +3,9 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
-#define LOCKER_COUNT 4
+#ifndef LOCKER_COUNT
+#error "LOCKER_COUNT comes from config/cabinet.json through firmware/cmake/cabinet_config.cmake"
+#endif
 #define LOCKER_EVENT_CAPACITY 32
 #define LOCKER_JSON_CAPACITY 3072
 typedef enum {

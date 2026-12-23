@@ -5,10 +5,12 @@ import time
 import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from unittest import mock
 
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
+from app.core.config import settings
 from app.db.models import SystemLog
 from app.db.session import Base
 from app.device import events
@@ -17,6 +19,13 @@ from app.device.handlers import DeviceGateway
 from app.services import stats
 
 DEVICE = "smart-locker-01"
+
+
+def setUpModule():
+    """These cases cover several compartments, whatever config/cabinet.json says."""
+    patcher = mock.patch.object(settings, "TOTAL_SLOTS", 4)
+    patcher.start()
+    unittest.addModuleCleanup(patcher.stop)
 
 
 def snapshot(occupied=None):

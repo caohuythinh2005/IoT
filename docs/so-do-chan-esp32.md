@@ -10,7 +10,7 @@ Nguồn sự thật cho số chân là `firmware/config/esp32/Kconfig.projbuild`
 
 - **Board:** ESP32 DevKit V1, 30 chân, module ESP32-WROOM-32. GPIO16 và GPIO17 chỉ dùng được với WROOM; module WROVER dùng hai chân này cho PSRAM.
 - **Firmware:** ESP-IDF 5.3.1, C11, nằm trong `firmware/`. Số chân cấu hình qua Kconfig, menu *Smart Locker*.
-- **Số ngăn:** tủ thật có **1 ngăn**, nhưng firmware khai báo `#define LOCKER_COUNT 4` trong `firmware/include/locker/types.h`. Phần cứng xử lý chênh lệch này bằng cách nối cứng ngõ vào của ngăn 2–4 (mục 6).
+- **Số ngăn:** tủ thật có **1 ngăn**, khai báo bằng `locker_count` trong `config/cabinet.json` (firmware đọc lúc build, backend đọc lúc khởi động). Ngõ vào của ngăn 2–4 ở mục 6 không được dùng đến, nhưng vẫn nên nối cứng để không bị thả nổi.
 - **Linh kiện thực tế:**
   - LCD 2004 I2C, mạch PCF8574, địa chỉ 0x27.
   - Bàn phím màng 4×4.
@@ -173,7 +173,7 @@ Dây 2 của MC-38 nối vào 3,3 V. Nếu quấn dây 1 của MC-38 vào chân 
   - Mỗi lúc chỉ một khóa có điện.
   - Module MOSFET: chân tín hiệu PWM/TRIG nối GPIO4, GND tín hiệu nối GND chung.
 - **LED WS2812:**
-  - Điều khiển qua RMT với `clk_div` 2. Firmware gửi `LOCKER_COUNT` = 4 điểm ảnh; chỉ điểm ảnh đầu tiên (ngăn 1) có LED thật.
+  - Điều khiển qua RMT với `clk_div` 2. Firmware gửi `LOCKER_COUNT` điểm ảnh, hiện là 1.
   - Màu: xanh lá là trống, xanh dương là có hàng, đỏ là lỗi.
   - Nếu LED nhận tín hiệu 3,3 V không ổn định, đưa DIN qua kênh 3 của mạch chuyển mức.
 - **Còi:** LEDC 2 kHz, độ phân giải 8 bit, duty tối đa 50 %. Phải là còi **thụ động**. Firmware có chỉnh âm lượng. Còi hú khi nhập sai quá `CONFIG_LOCKER_MAX_ATTEMPTS` lần.
@@ -203,7 +203,7 @@ Dây 2 của MC-38 nối vào 3,3 V. Nếu quấn dây 1 của MC-38 vào chân 
 
 ## 10. Việc có thể làm tiếp (đề xuất, chưa thực hiện)
 
-1. **Đổi `LOCKER_COUNT` từ 4 xuống 1**, để bỏ ba ngăn giả đang báo FAULT. Trước khi đổi, kiểm tra backend: `total_slots` mặc định là 4 và cách server dựng bố cục tủ.
+1. ~~Đổi số ngăn từ 4 xuống 1.~~ Đã làm qua `config/cabinet.json`. Khi đổi giá trị này phải xóa flash (`esptool erase_flash`) trước khi nạp, rồi nhập lại cấu hình.
 2. **Đọc thẳng hai cảm biến bằng hai GPIO**, bỏ IC 74HC165. Tủ 1 ngăn chỉ cần 2 chân thay vì 3.
 3. **Thêm tùy chọn Kconfig cho chiều tín hiệu cảm biến** (mức cao hay mức thấp là có hàng), để không phụ thuộc mẹo dùng chân QH̅ và giữ bản mô phỏng Wokwi chạy đúng.
 

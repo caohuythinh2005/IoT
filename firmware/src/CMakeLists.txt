@@ -9,4 +9,7 @@ idf_component_register(
   REQUIRES driver esp_timer nvs_flash esp_wifi esp_event esp_netif mqtt json mbedtls lwip
 )
 target_compile_features(${COMPONENT_LIB} PRIVATE c_std_11)
+# After idf_component_register: the requirement scan runs this file in script mode and stops there.
+include("${CMAKE_CURRENT_LIST_DIR}/../cmake/cabinet_config.cmake")
+target_compile_definitions(${COMPONENT_LIB} PUBLIC LOCKER_COUNT=${LOCKER_CONFIG_COUNT})
 target_compile_options(${COMPONENT_LIB} PRIVATE -Wall -Wextra)

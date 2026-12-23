@@ -10,6 +10,11 @@ import sqlite3
 import threading
 import time
 import uuid
+from pathlib import Path
+
+# Same file as the firmware build and the backend.
+LOCKER_COUNT = json.loads(
+    (Path(__file__).resolve().parents[2] / "config" / "cabinet.json").read_text(encoding="utf-8"))["locker_count"]
 
 
 @dataclass(frozen=True)
@@ -71,7 +76,7 @@ class Authorization:
             return None
         for slot in snapshot.get("lockers", []):
             number = slot.get("id")
-            if (type(number) is not int or not 1 <= number <= 4 or
+            if (type(number) is not int or not 1 <= number <= LOCKER_COUNT or
                 (selected and number != selected) or slot.get("state") != "EMPTY" or
                 slot.get("door_closed") is not True or slot.get("parcel_present") is not False or
                 slot.get("lock_command_active") is not False):
