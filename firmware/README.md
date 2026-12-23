@@ -20,7 +20,7 @@ src/platform/esp32/    GPIO, keypad, LCD, Wi-Fi, MQTT, clock, NVS, provisioning
 src/platform/host/     In-memory ports for the unit tests and the PC simulator
 config/esp32/          Kconfig (pins, timings), sdkconfig defaults, partitions, PlatformIO project
 config/                device.example.json: provisioning template
-tests/                 C unit tests and repository checks
+tests/                 C unit tests, repository checks and the on-board Wi-Fi/MQTT smoke test (smoke/)
 tools/                 Build pipeline and serial provisioning
 third_party/cjson/     cJSON (MIT) for the PC build
 build/                 Generated files (ignored)
@@ -35,6 +35,7 @@ From this directory (`build.bat` on Windows, same targets):
 ./build.sh firmware    # build the ESP32 image for the real board
 ./build.sh flash       # build and flash over USB; PORT=/dev/ttyUSB0 ./build.sh flash to choose the port
 ./build.sh monitor     # serial monitor at 115200 baud
+./build.sh smoke       # flash the Wi-Fi/MQTT smoke test and run it on a bare board (tests/smoke/README.md)
 ./build.sh pipeline    # clean build, tests and firmware, with a report in build/validation
 ```
 

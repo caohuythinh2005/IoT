@@ -10,11 +10,11 @@ Defaults from `firmware/config/esp32/Kconfig.projbuild`. They can be changed wit
 
 | Function | Kconfig | GPIO |
 |---|---|---|
-| Lock 1–4 (MOSFET gate) | `LOCKER_LOCK_1` … `LOCKER_LOCK_4` | 4, 5, 23, 27 |
-| Keypad rows 1–4 | `LOCKER_ROW_1` … `LOCKER_ROW_4` | 13, 14, 18, 19 |
-| Keypad columns 1–4 | `LOCKER_COL_1` … `LOCKER_COL_4` | 16, 17, 25, 26 |
-| 74HC165 load (PL) | `LOCKER_SENSOR_LOAD` | 32 |
-| 74HC165 clock (CP) | `LOCKER_SENSOR_CLOCK` | 33 |
+| Lock 1–4 (MOSFET gate) | `LOCKER_LOCK_1` … `LOCKER_LOCK_4` | 4, 5, 18, 19 |
+| Keypad rows 1–4 | `LOCKER_ROW_1` … `LOCKER_ROW_4` | 13, 14, 27, 26 |
+| Keypad columns 1–4 | `LOCKER_COL_1` … `LOCKER_COL_4` | 25, 33, 32, 23 |
+| 74HC165 load (PL) | `LOCKER_SENSOR_LOAD` | 16 (RX2) |
+| 74HC165 clock (CP) | `LOCKER_SENSOR_CLOCK` | 17 (TX2) |
 | 74HC165 data (Q7) | `LOCKER_SENSOR_DATA` | 34 (input only) |
 | Buzzer (LEDC PWM) | `LOCKER_BUZZER` | 15 |
 | Status LED WS2812 (RMT) | `LOCKER_STATUS_LED` | 2 |

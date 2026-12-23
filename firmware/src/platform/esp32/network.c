@@ -8,8 +8,12 @@
 #include "esp_crt_bundle.h"
 #include "esp_sntp.h"
 #include "mqtt_client.h"
+#include "sdkconfig.h"
 #include <stdio.h>
 #include <string.h>
+/* An sdkconfig generated before a change in sdkconfig.defaults silently keeps the old values. */
+_Static_assert(CONFIG_LWIP_SNTP_MAX_SERVERS >= 3,
+               "Outdated sdkconfig: delete firmware/build/config and build again");
 typedef struct {
   locker_rx_kind_t kind;
   char json[513];
@@ -75,6 +79,9 @@ static void wifi_event(void *ctx, esp_event_base_t base, int32_t id, void *data)
     portENTER_CRITICAL(&mutex);
     status.wifi = true;
     portEXIT_CRITICAL(&mutex);
+    /* Not before: a request sent without a network costs 30 s until the next one. */
+    if (!esp_sntp_enabled())
+      esp_sntp_init();
     if (client && !mqtt_started) {
       mqtt_started = true;
       esp_mqtt_client_start(client);
@@ -181,7 +188,9 @@ bool esp_network_init(const esp_device_config_t *c, locker_transport_t *port) {
   esp_wifi_set_mode(WIFI_MODE_STA);
   esp_wifi_set_config(WIFI_IF_STA, &wifi);
   esp_sntp_setoperatingmode(SNTP_OPMODE_POLL);
-  esp_sntp_setservername(0, "pool.ntp.org");
-  esp_sntp_init();
+  /* Pool names can resolve to a dead server, and without UTC the device refuses every command. */
+  esp_sntp_setservername(0, "time.google.com");
+  esp_sntp_setservername(1, "time.cloudflare.com");
+  esp_sntp_setservername(2, "pool.ntp.org");
   return esp_wifi_start() == ESP_OK;
 }

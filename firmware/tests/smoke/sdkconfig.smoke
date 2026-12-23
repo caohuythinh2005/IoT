@@ -1,0 +1,2 @@
+# The partition table path is relative to the project directory.
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="../../config/esp32/partitions.csv"

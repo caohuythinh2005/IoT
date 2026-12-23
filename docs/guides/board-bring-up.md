@@ -4,12 +4,18 @@ Getting the firmware running on the physical ESP32 board for the first time. Com
 [`firmware/README.md`](../../firmware/README.md); wiring is in
 [hardware interface](../interfaces/hardware-interface.md).
 
+## Bare board first
+
+Before wiring anything, check the board, Wi-Fi and MQTT with only the USB cable connected:
+`cd firmware && PORT=/dev/ttyUSB0 ./build.sh smoke`. See the
+[smoke test](../../firmware/tests/smoke/README.md).
+
 ## Before power
 
 - [ ] LM2596 output set to 5.0 V with a meter, before connecting the ESP32 and LCD.
 - [ ] 5 V parts reach ESP32 pins only through the level shifter.
-- [ ] Flyback diode across each lock coil; MOSFET gates on the lock GPIOs (4, 5, 23, 27).
-- [ ] 74HC165 on GPIO 32 (load), 33 (clock), 34 (data); unused inputs tied to a defined level.
+- [ ] Flyback diode across each lock coil; MOSFET gates on the lock GPIOs (4, 5, 18, 19).
+- [ ] 74HC165 on GPIO 16 (load), 17 (clock), 34 (data); unused inputs tied to a defined level.
 - [ ] Common ground between the 12 V and 5 V sides and the ESP32.
 
 ## Flash and observe

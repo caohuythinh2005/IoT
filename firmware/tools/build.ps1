@@ -1,4 +1,4 @@
-param([ValidateSet('test','firmware','pipeline','flash','monitor')][string]$Target='test')
+param([ValidateSet('test','firmware','pipeline','flash','monitor','smoke')][string]$Target='test')
 $ErrorActionPreference='Stop'
 $taskRoot=Split-Path -Parent $PSScriptRoot
 $taskCache=Join-Path (Split-Path -Parent $taskRoot) '.tools'
@@ -23,6 +23,12 @@ try {
   } elseif($Target -eq 'monitor') {
     $portArgs=@(); if($env:PORT){$portArgs=@('--port',$env:PORT)}
     & platformio device monitor -b 115200 @portArgs
+  } elseif($Target -eq 'smoke') {
+    if(-not $env:PORT){throw 'Set PORT to the serial port of the board, e.g. COM3'}
+    New-Item -ItemType Directory -Force build/config | Out-Null
+    & platformio run --project-dir tests/smoke -t upload --upload-port $env:PORT
+    if($LASTEXITCODE -ne 0){throw 'Smoke image build or flash failed'}
+    & ../backend/.venv/Scripts/python.exe -B tests/smoke/run.py --port $env:PORT
   } else {
     & cmake --preset host
     if($LASTEXITCODE -ne 0){throw 'Host CMake configure failed'}
