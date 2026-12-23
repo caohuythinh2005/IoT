@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import { RequireRole } from "./auth/RequireRole";
 import { AppShell } from "./components/AppShell";
 import { AdminLogsPage } from "./pages/AdminLogsPage";
+import { StatsPage } from "./pages/StatsPage";
 import { CabinetSetupPage } from "./pages/CabinetSetupPage";
 import { ConnectionPage } from "./pages/ConnectionPage";
 import { DepositPage } from "./pages/DepositPage";
@@ -29,6 +30,7 @@ export function App() {
             <Route path="admin/cabinet" element={<CabinetSetupPage />} />
             <Route path="admin/connection" element={<ConnectionPage />} />
             <Route path="admin/device" element={<Navigate to="/admin/connection" replace />} />
+            <Route path="admin/stats" element={<StatsPage />} />
             <Route path="admin/logs" element={<AdminLogsPage />} />
           </Route>
         </Route>

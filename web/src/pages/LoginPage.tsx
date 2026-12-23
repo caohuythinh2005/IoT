@@ -38,7 +38,7 @@ export function LoginPage() {
         <h1>{t("app.name")}</h1>
         <p>{t("login.hero")}</p>
         <ul>
-          <li><Icon name="sparkle" /> {t("login.f1")}</li>
+          <li><Icon name="package" /> {t("login.f1")}</li>
           <li><Icon name="cabinet" /> {t("login.f2")}</li>
           <li><Icon name="usb" /> {t("login.f3")}</li>
         </ul>

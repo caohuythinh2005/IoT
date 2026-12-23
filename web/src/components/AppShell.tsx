@@ -14,6 +14,7 @@ const NAV: NavItem[] = [
   { to: "/deposit", label: "nav.deposit", icon: "package" },
   { to: "/shipments", label: "nav.shipments", icon: "list" },
   { to: "/admin/cabinet", label: "nav.cabinet", icon: "cabinet", admin: true },
+  { to: "/admin/stats", label: "nav.stats", icon: "chart", admin: true },
   { to: "/admin/connection", label: "nav.connection", icon: "plug", admin: true },
   { to: "/admin/logs", label: "nav.logs", icon: "logs", admin: true },
 ];

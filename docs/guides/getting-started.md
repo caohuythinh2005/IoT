@@ -43,7 +43,8 @@ Windows (PowerShell or Command Prompt, repository root):
 |---|---|
 | http://localhost:5173 | Web app: sign in as `shipper` / `shipper123` or `admin` / `admin123` |
 | http://127.0.0.1:8000/docs | Backend Swagger UI |
-| http://127.0.0.1:8025 | Mailpit inbox (pickup code emails) |
+| http://127.0.0.1:8025 | Mailpit dashboard: inbox of pickup code emails |
+| http://127.0.0.1:1883 | Broker dashboard: the local broker also answers HTTP on its MQTT port with links to every service |
 
 The services are running but no locker is connected yet. Connect one of:
 

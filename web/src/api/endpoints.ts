@@ -1,7 +1,7 @@
 import { request } from "./client";
 import type {
   Cabinet, CabinetLayout, CommandResult, ConnectionStatus, DepositRequest, DepositResponse,
-  DeviceInfo, ForceOpenResponse, LockerSlot, LoginResponse, Me, Shipment, SystemLog,
+  DeviceInfo, ForceOpenResponse, LockerSlot, LoginResponse, Me, Shipment, Stats, SystemLog,
 } from "./types";
 
 export const authApi = {
@@ -33,4 +33,7 @@ export const adminApi = {
   device: () => request<DeviceInfo | null>("/admin/device"),
   connection: () => request<ConnectionStatus>("/admin/connection"),
   logs: (limit = 100) => request<SystemLog[]>(`/admin/logs?limit=${limit}`),
+  /** Days are counted in the browser's time zone. */
+  stats: (days: number) =>
+    request<Stats>(`/admin/stats?days=${days}&tz_minutes=${-new Date().getTimezoneOffset()}`),
 };

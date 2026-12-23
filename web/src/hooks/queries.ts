@@ -13,6 +13,7 @@ export const keys = {
   device: ["admin", "device"] as const,
   connection: ["admin", "connection"] as const,
   logs: ["admin", "logs"] as const,
+  stats: ["admin", "stats"] as const,
   cabinet: ["cabinet"] as const,
 };
 
@@ -51,6 +52,9 @@ export function useSaveCabinet() {
     },
   });
 }
+
+export const useStats = (days: number) =>
+  useQuery({ queryKey: [...keys.stats, days], queryFn: () => adminApi.stats(days), refetchInterval: 30_000 });
 
 export const useLogs = (limit: number) =>
   useQuery({ queryKey: [...keys.logs, limit], queryFn: () => adminApi.logs(limit), refetchInterval: 10_000 });

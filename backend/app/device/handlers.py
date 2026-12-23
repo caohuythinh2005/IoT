@@ -2,6 +2,7 @@
 import time
 from datetime import datetime, timezone
 from app.db.models import LockerSlot, DeviceRegistry
+from app.device import events
 from app.device.protocol import decode
 
 
@@ -9,6 +10,7 @@ class DeviceGateway:
     def __init__(self, authorization, sessions, publish, allow_demo=False):
         self.auth, self.sessions, self.publish = authorization, sessions, publish
         self.allow_demo = allow_demo
+        self.device_online = None  # unknown until the first /online message
 
     def receive(self, topic, payload, retained=False, now=None):
         now = int(time.time()) if now is None else now
@@ -17,6 +19,10 @@ class DeviceGateway:
         if kind == "online":
             if value is False:
                 self.auth.live_at = 0
+            # A retained status only seeds the state: it is old news, not a new outage.
+            if self.device_online is not None and value != self.device_online or self.device_online is None and not retained:
+                events.record(self.sessions, events.DEVICE_ONLINE if value else events.DEVICE_OFFLINE, self.auth.device)
+            self.device_online = bool(value)
             return
         if kind == "auth_request":
             if value.get("operation") == "deposit" and not self.allow_demo:

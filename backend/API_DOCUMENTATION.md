@@ -15,6 +15,7 @@ Use `/docs` for interactive requests or import `postman/openapi.yaml`. Base path
 | POST /lockers/{slot_id}/force-open | Admin; 202 service command, no assumed physical opening |
 | GET /admin/device | Admin; device registry and last live heartbeat |
 | GET /admin/connection | Admin; broker link state and device heartbeat age |
+| GET /admin/stats | Admin; deposits, pickups, uncollected parcels and connection failures per day |
 | GET /admin/logs | Admin HTTP operation logs |
 | POST /packages/verify-otp | 409: pickup must originate at the device keypad |
 | POST /admin/alarm | 501: command not supported by firmware |

@@ -20,7 +20,8 @@ export function AdminLogsPage() {
       <ErrorNote error={error} />
       <section className="card">
       {isLoading && <p className="empty">{t("common.loading")}</p>}
-      {data && (
+      {data?.length === 0 && <p className="empty">{t("logs.empty")}</p>}
+      {!!data?.length && (
         <table className="table">
           <thead><tr><th>#</th><th>{t("logs.time")}</th><th>{t("logs.event")}</th><th>{t("logs.slot")}</th><th>{t("logs.details")}</th></tr></thead>
           <tbody>

@@ -17,28 +17,24 @@ can mark compartments in the drawing; the deposit page uses this to show which o
 |---|---|---|
 | `/login` | Sign in | Public |
 | `/` | Overview: counters, compartments, recent shipments | Any signed-in user |
-| `/deposit` | Recognise the item, suggest a compartment, request the deposit and follow it | Shipper, admin |
+| `/deposit` | Enter the parcel size, suggest a compartment, request the deposit and follow it | Shipper, admin |
 | `/shipments` | Active shipments, searchable | Shipper, admin |
 | `/admin/cabinet` | Cabinet layout editor with presets from `hardware/variants/` | Admin |
+| `/admin/stats` | Deposits, pickups, uncollected parcels and connection failures per day (7/30/90 days) | Admin |
 | `/admin/connection` | Server ↔ broker ↔ cabinet status, device details, USB provisioning | Admin |
 | `/admin/logs` | System logs | Admin |
 
 The recipient has no web interface: the code arrives by email and is typed on the keypad.
 
-## Item recognition and compartment choice
+## Compartment choice
 
-1. The shipper uploads a photo, uses the camera, or picks a parcel preset.
-2. COCO-SSD (TensorFlow.js, `lib/vision.ts`) runs in the browser. TensorFlow and the model are loaded
-   only on first use; the model weights (~5 MB) are downloaded from Google's model storage the first
-   time and then cached by the browser. Photos never leave the browser.
-3. The recognised class maps to a typical packed size (`lib/items.ts`). A photo cannot give real
-   dimensions, so the size fields stay editable and the shipper confirms them. People and animals are
-   refused.
-4. `lib/cabinet.ts` checks every compartment: the item fits if its sorted dimensions are each at most
+1. The shipper picks a parcel preset (`lib/items.ts`: envelope, small/medium/large box, shoebox,
+   clothes bag) and corrects the size, or types the size directly.
+2. `lib/cabinet.ts` checks every compartment: the item fits if its sorted dimensions are each at most
    the compartment's minus 10 mm clearance (or, if kept upright, height against height and the base
    against width × depth). Among free compartments that fit, the smallest by volume wins, keeping large
    compartments for large parcels. The shipper can click another fitting compartment.
-5. The chosen compartment is sent as `slot_id`; the backend re-checks it against the live snapshot.
+3. The chosen compartment is sent as `slot_id`; the backend re-checks it against the live snapshot.
 
 ## USB provisioning
 
@@ -71,11 +67,10 @@ web/src/
   auth/         AuthContext (login, logout, session restore), RequireRole (route guard)
   hooks/        queries.ts: every TanStack Query hook and polling interval
   i18n/         languages.json, locales/*.json, core.ts (load, translate), I18nProvider (useT, LanguageSwitch)
-  lib/          cabinet.ts (fit and choice), items.ts (typical sizes), vision.ts (COCO-SSD),
+  lib/          cabinet.ts (fit and choice), items.ts (parcel presets),
                 serial.ts (Web Serial provisioning), labels.ts (state tones, date formatting)
   components/   AppShell (sidebar), CabinetView, CabinetContext, SlotDetail, PageHeader, Icon, Badge, ErrorNote
-  features/     ItemRecognizer
-  pages/        Login, Overview, Deposit, Shipments, CabinetSetup, Connection, AdminLogs
+  pages/        Login, Overview, Deposit, Shipments, CabinetSetup, Stats, Connection, AdminLogs
 ```
 
 ## Data fetching

@@ -159,12 +159,12 @@ export function CabinetSetupPage() {
 
           <section className="card">
             <div className="card-head">
-              <h2>{t("setup.compartments")}</h2>
+              <div><h2>{t("setup.compartments")}</h2><p className="hint">{t("setup.unitsHint")}</p></div>
               <button className="btn ghost sm" disabled={nextId() === undefined} onClick={addFirstFree}>+ {t("setup.add")}</button>
             </div>
             <div className="table-scroll">
               <table className="table compact">
-                <thead><tr><th>{t("setup.colSlot")}</th>{NUMERIC.map((n) => <th key={n.key}>{t(n.label)}</th>)}<th>L</th><th /></tr></thead>
+                <thead><tr><th>{t("setup.colSlot")}</th>{NUMERIC.map((n) => <th key={n.key}>{t(n.label)}</th>)}<th>{t("setup.colVolume")}</th><th /></tr></thead>
                 <tbody>
                   {layout.compartments.map((c, i) => (
                     <tr key={i}>

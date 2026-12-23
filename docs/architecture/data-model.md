@@ -13,7 +13,7 @@ Managed by SQLAlchemy (`backend/app/db/models.py`).
 | `locker_slots` | `slot_id` (1–4), `status`, `door`, `lock`, `package`, `vbat`, `rssi`, `last_update` | Digital twin: the latest observed state of each compartment |
 | `device_registry` | `device_id`, `fw_ver`, `total_slots`, `ip`, `mac`, `last_heartbeat` | The locker device and its last live heartbeat |
 | `cabinet_config` | `id` (always 1), `layout` (JSON), `updated_at`, `updated_by` | Cabinet layout: compartment positions and inner sizes, validated by `app/services/cabinet.py`. Absent until an admin saves one; the 4-compartment default is used meanwhile |
-| `system_logs` | `timestamp`, `event_type`, `slot_id`, `details` | Operation log shown on `/admin/logs` |
+| `system_logs` | `timestamp`, `event_type`, `slot_id`, `details` | Operation log shown on `/admin/logs`. Connectivity events (`DEVICE_ONLINE`, `DEVICE_OFFLINE`, `BROKER_DISCONNECTED`, `BROKER_CONNECT_FAILED`) feed the statistics |
 | `package_records`, `security_state` | — | Legacy tables kept for data compatibility; no longer used for authorization |
 
 New databases are seeded with the development accounts `shipper` / `shipper123` and `admin` / `admin123`.
@@ -34,6 +34,7 @@ created on first start. Without the key, stored digests cannot be verified: back
 | `auth_snapshots` | `device`, `payload` | Latest telemetry used for allocation |
 | `device_events` | `event_id`, `payload` | Events already committed (deduplication) |
 | `device_results` | `command`, `payload` | Command results reported by the device |
+| `shipment_history` | `shipment`, `device`, `slot`, `state`, `at` | Append-only state changes, written by SQLite triggers on `shipments`; source of `/admin/stats`. Shipments created before the table existed have no history |
 
 ## Shipment lifecycle
 

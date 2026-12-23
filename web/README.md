@@ -28,10 +28,10 @@ Open **http://localhost:5173** (not `127.0.0.1`): the backend CORS allow-list is
 | Role | Pages |
 |---|---|
 | any signed-in user | `/` overview, cabinet drawing in the sidebar |
-| shipper, admin | `/deposit` (item recognition and compartment suggestion), `/shipments` |
-| admin | `/admin/cabinet` (layout), `/admin/connection` (status and USB provisioning), `/admin/logs`, force-open in the sidebar |
+| shipper, admin | `/deposit` (parcel size and compartment suggestion), `/shipments` |
+| admin | `/admin/cabinet` (layout), `/admin/stats` (statistics), `/admin/connection` (status and USB provisioning), `/admin/logs`, force-open in the sidebar |
 
-Design details (cabinet drawing, recognition, compartment choice, provisioning, languages):
+Design details (cabinet drawing, compartment choice, provisioning, languages):
 [`docs/architecture/web.md`](../docs/architecture/web.md).
 
 The recipient has **no web UI**: the pickup code is emailed after the device confirms the parcel
@@ -64,10 +64,9 @@ src/
   auth/         AuthContext (login/logout/session restore) · RequireRole (route guard)
   hooks/        queries.ts — all TanStack Query hooks and polling intervals
   i18n/         languages.json · locales/<code>.json (every UI string) · core.ts · I18nProvider
-  lib/          cabinet.ts · items.ts · vision.ts · serial.ts · labels.ts (state tones, dates)
+  lib/          cabinet.ts · items.ts · serial.ts · labels.ts (state tones, dates)
   components/   AppShell, CabinetView, CabinetContext, SlotDetail, PageHeader, Icon, Badge, ErrorNote
-  features/     ItemRecognizer
-  pages/        Login, Overview, Deposit, Shipments, CabinetSetup, Connection, AdminLogs
+  pages/        Login, Overview, Deposit, Shipments, CabinetSetup, Stats, Connection, AdminLogs
   App.tsx       routes · main.tsx providers · styles.css
 ```
 
@@ -79,5 +78,3 @@ src/
   endpoint to reconcile `fault` shipments. These would need backend work first.
 - The JWT lives in `localStorage` for simplicity; it lasts one day and there is no refresh endpoint.
 - One configured device (`smart-locker-01`, at most 4 compartments); the UI has no device selector.
-- Item sizes from a photo are typical values for the recognised class, not measurements.
-- Recognition downloads the COCO-SSD weights from Google's model storage the first time (needs internet).
