@@ -84,8 +84,8 @@ tools/stack.sh start backend      # every command also accepts service names
 
 | Service | Address |
 |---|---|
-| `broker` | `127.0.0.1:1883` |
-| `mailpit` | SMTP `127.0.0.1:1025`, inbox <http://127.0.0.1:8025> |
+| `broker` | MQTT `127.0.0.1:1883`, dashboard <http://127.0.0.1:1883> |
+| `mailpit` | SMTP `127.0.0.1:1025`, inbox dashboard <http://127.0.0.1:8025> |
 | `backend` | <http://127.0.0.1:8000> |
 | `web` | <http://localhost:5173> |
 

@@ -40,8 +40,8 @@ Options: `--keep-db` keeps the databases, `--skip-firmware` skips the build. Ser
 
 | Service | Port |
 |---|---|
-| `broker` | 1883 |
-| `mailpit` | 1025 (SMTP), 8025 (inbox) |
+| `broker` | 1883 (MQTT, and an HTTP dashboard on the same port) |
+| `mailpit` | 1025 (SMTP), 8025 (inbox dashboard) |
 | `backend` | 8000 |
 | `web` | 5173 |
 
