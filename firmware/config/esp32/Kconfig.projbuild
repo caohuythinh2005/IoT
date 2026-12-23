@@ -68,10 +68,10 @@ config LOCKER_LOCK_2
     default 5
 config LOCKER_LOCK_3
     int "LOCK_3"
-    default 23
+    default 18
 config LOCKER_LOCK_4
     int "LOCK_4"
-    default 27
+    default 19
 config LOCKER_ROW_1
     int "ROW_1"
     default 13
@@ -80,28 +80,28 @@ config LOCKER_ROW_2
     default 14
 config LOCKER_ROW_3
     int "ROW_3"
-    default 18
+    default 27
 config LOCKER_ROW_4
     int "ROW_4"
-    default 19
+    default 26
 config LOCKER_COL_1
     int "COL_1"
-    default 16
+    default 25
 config LOCKER_COL_2
     int "COL_2"
-    default 17
+    default 33
 config LOCKER_COL_3
     int "COL_3"
-    default 25
+    default 32
 config LOCKER_COL_4
     int "COL_4"
-    default 26
+    default 23
 config LOCKER_SENSOR_LOAD
     int "SENSOR_LOAD"
-    default 32
+    default 16
 config LOCKER_SENSOR_CLOCK
     int "SENSOR_CLOCK"
-    default 33
+    default 17
 config LOCKER_SENSOR_DATA
     int "SENSOR_DATA"
     default 34

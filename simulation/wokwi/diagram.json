@@ -629,7 +629,7 @@
       ]
     ],
     [
-      "esp:D23",
+      "esp:D18",
       "r2:1",
       "green",
       [
@@ -735,7 +735,7 @@
       ]
     ],
     [
-      "esp:D27",
+      "esp:D19",
       "r3:1",
       "green",
       [
@@ -792,7 +792,7 @@
     ],
     [
       "keypad:R3",
-      "esp:D18",
+      "esp:D27",
       "purple",
       [
         "v119",
@@ -803,7 +803,7 @@
     ],
     [
       "keypad:R4",
-      "esp:D19",
+      "esp:D26",
       "purple",
       [
         "v131",
@@ -814,7 +814,7 @@
     ],
     [
       "keypad:C1",
-      "esp:RX2",
+      "esp:D25",
       "magenta",
       [
         "v143",
@@ -825,7 +825,7 @@
     ],
     [
       "keypad:C2",
-      "esp:TX2",
+      "esp:D33",
       "magenta",
       [
         "v155",
@@ -836,7 +836,7 @@
     ],
     [
       "keypad:C3",
-      "esp:D25",
+      "esp:D32",
       "magenta",
       [
         "v167",
@@ -847,7 +847,7 @@
     ],
     [
       "keypad:C4",
-      "esp:D26",
+      "esp:D23",
       "magenta",
       [
         "v179",
@@ -900,7 +900,7 @@
     ],
     [
       "inputs:PL",
-      "esp:D32",
+      "esp:RX2",
       "purple",
       [
         "v-70",
@@ -911,7 +911,7 @@
     ],
     [
       "inputs:CP",
-      "esp:D33",
+      "esp:TX2",
       "cyan",
       [
         "v-84",

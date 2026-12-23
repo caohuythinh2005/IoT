@@ -40,6 +40,12 @@ Run only the backend: `cd backend && .venv/bin/python -B -m unittest discover -s
 `firmware/build.sh pipeline` cleans, builds and tests the core, then builds the ESP32 image, writing a
 JSON report and logs to `firmware/build/validation/`.
 
+## On-board smoke test
+
+`firmware/build.sh smoke` needs a real ESP32 on USB and a 2.4 GHz network; it is not part of
+`./dev.sh test`. It runs the production network code against a temporary broker: Wi-Fi, NTP, MQTT round
+trips, reconnection and last will. See [`firmware/tests/smoke`](../../firmware/tests/smoke/README.md).
+
 ## What automated tests do not cover
 
 Live Wi-Fi and Wokwi networking, TLS and broker ACLs, electrical timing, lock current, brown-out,

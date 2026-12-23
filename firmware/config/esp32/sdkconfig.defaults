@@ -6,3 +6,9 @@ CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="config/esp32/partitions.csv"
 CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
 CONFIG_LOCKER_ACTION_MS=300000
 CONFIG_LWIP_SNTP_UPDATE_DELAY=15000
+CONFIG_LWIP_SNTP_MAX_SERVERS=3
+# SNTP starts once the device has an IP address, so a random extra delay only postpones the clock.
+CONFIG_LWIP_SNTP_STARTUP_DELAY=n
+# Queued messages wait for this poll to end; the default of 1000 ms delays every request and reply.
+CONFIG_MQTT_USE_CUSTOM_CONFIG=y
+CONFIG_MQTT_POLL_READ_TIMEOUT_MS=50

@@ -12,7 +12,7 @@ try {
         & $taskBootstrap -m venv --without-pip backend/.venv
         if($LASTEXITCODE -ne 0){throw 'Virtual environment creation failed'}
       }
-      & $taskBootstrap -m pip --python $taskPython install -r backend/requirements-dev.txt
+      & $taskBootstrap -m pip --python $taskPython install -r backend/requirements-dev.txt -r firmware/tools/requirements.txt
     }
     'host' { & ./simulation/tools/build.ps1 host }
     'firmware' { & ./firmware/tools/build.ps1 firmware }

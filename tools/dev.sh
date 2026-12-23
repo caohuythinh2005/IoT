@@ -3,7 +3,7 @@
 #
 #   tools/dev.sh [setup|host|firmware|wokwi|test|backend|broker|sim|demo]   (default: host)
 #
-#   setup     create backend/.venv and install backend/requirements-dev.txt
+#   setup     create backend/.venv and install the backend and firmware tool requirements
 #   host      build the PC simulator (simulation/)
 #   firmware  build the ESP32 image for the real board (firmware/)
 #   wokwi     build the ESP32 image with the Wokwi profile and stage it for Wokwi (simulation/)
@@ -40,7 +40,8 @@ case "$target" in
       "$bootstrap" -m venv --without-pip backend/.venv \
         || { echo "Virtual environment creation failed (Debian/Ubuntu: sudo apt install python3-venv)" >&2; exit 1; }
     fi
-    "$bootstrap" -m pip --python "$python" install -r backend/requirements-dev.txt
+    "$bootstrap" -m pip --python "$python" install -r backend/requirements-dev.txt \
+      -r firmware/tools/requirements.txt
     ;;
   host)     sh simulation/tools/build.sh host ;;
   firmware) sh firmware/tools/build.sh firmware ;;

@@ -45,13 +45,19 @@ task_python() {
   fi
 }
 pio_project() { set -- --project-dir . --project-conf config/esp32/platformio.ini "$@"; echo "$@"; }
-usage='Usage: sh tools/build.sh [test|firmware|pipeline|flash|monitor] (default: test)'
+usage='Usage: sh tools/build.sh [test|firmware|pipeline|flash|monitor|smoke] (default: test)'
 case "${1:-test}" in
   test) cmake --preset host; cmake --build --preset host; ctest --preset host ;;
   firmware) task_python -B tools/pipeline.py --firmware-only --incremental ;;
   pipeline) task_python -B tools/pipeline.py ;;
   flash) platformio run $(pio_project) -t upload ${PORT:+--upload-port "$PORT"} ;;
   monitor) platformio device monitor -b 115200 ${PORT:+--port "$PORT"} ;;
+  smoke)
+    smoke_port="${PORT:-/dev/ttyUSB0}"
+    mkdir -p build/config
+    platformio run --project-dir tests/smoke -t upload --upload-port "$smoke_port"
+    "$(dirname "$task_root")/backend/.venv/bin/python" -B tests/smoke/run.py --port "$smoke_port"
+    ;;
   -h|--help|help) echo "$usage" ;;
   *) echo "$usage" >&2; exit 2 ;;
 esac

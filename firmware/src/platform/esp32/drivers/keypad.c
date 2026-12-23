@@ -47,6 +47,9 @@ bool esp_keypad_init(void) {
   if (!events)
     return false;
   for (unsigned i = 0; i < 4; i++) {
+    /* GPIO 12-15 start as JTAG pins; until they are switched to GPIO, a row cannot be driven low. */
+    gpio_reset_pin(rows[i]);
+    gpio_reset_pin(cols[i]);
     gpio_set_direction(rows[i], GPIO_MODE_INPUT);
     gpio_set_pull_mode(rows[i], GPIO_FLOATING);
     gpio_set_level(rows[i], 0);

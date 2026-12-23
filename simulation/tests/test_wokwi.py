@@ -1,5 +1,6 @@
 import importlib.util
 import json
+import re
 import struct
 import tempfile
 import tomllib
@@ -23,6 +24,24 @@ class WokwiProjectTests(unittest.TestCase):
         for source, target, *_ in diagram["connections"]:
             for endpoint in (source, target):
                 self.assertIn(endpoint.split(":")[0], ids + ["$serialMonitor"])
+
+    def test_pins_match_firmware_defaults(self):
+        kconfig = (ROOT.parent / "firmware/config/esp32/Kconfig.projbuild").read_text()
+        parts = {f"keypad:{row}{n}": f"{name}_{n}" for row, name in (("R", "ROW"), ("C", "COL")) for n in range(1, 5)}
+        parts |= {f"r{n}:1": f"LOCK_{n + 1}" for n in range(4)}
+        parts |= {"inputs:PL": "SENSOR_LOAD", "inputs:CP": "SENSOR_CLOCK", "inputs:Q7": "SENSOR_DATA",
+                  "lcd:SDA": "LCD_SDA", "lcd:SCL": "LCD_SCL", "buzzer:2": "BUZZER", "status:DIN": "STATUS_LED"}
+        labels = {"RX2": "16", "TX2": "17"}
+        wired = {}
+        for source, target, *_ in json.loads((ROOT / "wokwi/diagram.json").read_text())["connections"]:
+            for part, esp in ((source, target), (target, source)):
+                if part in parts and esp.startswith("esp:"):
+                    pin = esp.removeprefix("esp:")
+                    wired[parts[part]] = int(labels.get(pin, pin.lstrip("D")))
+        defaults = {name: int(re.search(rf"config LOCKER_{name}\n.*\n\s+default (\d+)", kconfig)[1])
+                    for name in parts.values()}
+        self.assertEqual(wired, defaults)
+        self.assertEqual(len(set(defaults.values())), len(defaults), "a GPIO is used twice")
 
 
 class StagingTests(unittest.TestCase):
