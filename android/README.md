@@ -1,14 +1,38 @@
-# Android app (planned)
+# Android app
 
-Plan:
+Kotlin + Jetpack Compose client for shippers and administrators. It follows the web app in [`../web/`](../web):
+same REST API and JWT login, same screens and rules, and the same language files
+(`web/src/i18n/locales/*.json`, packaged into the APK as assets).
 
-- Kotlin + Jetpack Compose; open `android/` in Android Studio.
-- Retrofit/OkHttp against the backend REST API, sharing JWT auth with the web app.
-- Firebase Cloud Messaging for pickup codes and alerts.
-- Shipper: deposit packages, scan order QR codes (CameraX + ML Kit).
-- Recipient: view pickup code and order status.
-- Admin: monitoring, emergency open.
+## Build and run (command line)
 
-The app talks to the backend only over REST: see `backend/API_DOCUMENTATION.md` and the generated
-OpenAPI at `http://127.0.0.1:8000/docs` while the backend runs. Never commit signing keys
-(`*.jks`, `*.keystore`), `local.properties` or a real `google-services.json`.
+Needs `ANDROID_HOME` with platform 36, build-tools 36 and a JDK. Start the backend first (`../stack.sh`).
+
+```bash
+emulator -avd locker -memory 2048     # in another terminal
+./gradlew :app:installDebug
+adb shell am start -n com.smartlocker.app/.MainActivity
+./gradlew :app:testDebugUnitTest      # compartment recommendation and layout validation
+```
+
+Development accounts seeded by the backend: `admin` / `admin123`, `shipper` / `shipper123`.
+
+The default API address is `http://10.0.2.2:8000/api/v1/` (the host, seen from the emulator). For another
+address build with `-PapiBaseUrl=http://<host>:8000/api/v1/`; a real phone also needs the backend listening
+on that network. Plain HTTP is allowed in debug builds only.
+
+## Layout
+
+```text
+app/src/main/java/com/smartlocker/app/
+  MainActivity.kt   session, navigation drawer, bottom bar, cabinet sheet
+  data/             API, models, i18n, and the rules ported from web/src/lib (Logic.kt)
+  ui/               Screens.kt (shipper), Admin.kt, Cabinet.kt, Components.kt
+```
+
+When `web/src/lib` or a web page changes its rules, change `data/Logic.kt` or the matching screen too.
+
+## Not done yet
+
+- USB provisioning (web: Web Serial). Use the web app or `firmware/tools/provision.py`.
+- QR scanning, push notifications, recipient screens: the backend and web do not offer them.
