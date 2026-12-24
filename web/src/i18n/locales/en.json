@@ -143,6 +143,7 @@
     "subtitle": "Completed and cancelled shipments are hidden. Pickup codes are never shown on the web.",
     "search": "Search by email, phone, compartment…",
     "count": "{count} shipments",
+    "sendFailed": "Code not yet sent to the recipient",
     "none": "No shipments."
   },
   "deposit": {
@@ -335,7 +336,10 @@
     "kind": {
       "SLOT_STATE": "Compartment state changed",
       "DEPOSIT_REQUESTED": "Shipper requested a deposit",
-      "DEPOSIT_REFUSED": "Deposit refused (no free compartment)",
+      "DEPOSIT_REFUSED": "Deposit refused",
+      "CODE_SEND_FAILED": "Sending the code failed",
+      "ADMIN_OPEN_ACCEPTED": "Locker accepted force-open",
+      "ADMIN_OPEN_REJECTED": "Locker refused force-open",
       "DEPOSIT_ACCEPTED": "Cabinet accepted the deposit",
       "DEPOSIT_REJECTED": "Cabinet rejected the deposit",
       "CODE_SENT": "Code sent to recipient",

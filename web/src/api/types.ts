@@ -59,6 +59,8 @@ export interface Shipment {
   expires_at: number | null;
   receiver_phone: string | null;
   receiver_email: string | null;
+  /** The code has been ready for 5 minutes and the email still has not gone out. */
+  delivery_overdue: boolean;
 }
 
 export interface DepositRequest {

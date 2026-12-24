@@ -45,15 +45,12 @@ config LOCKER_EVENT_RETRY_MS
 config LOCKER_DEBOUNCE_MS
     int "DEBOUNCE_MS"
     default 40
-config LOCKER_PARCEL_OPEN_MS
-    int "Parcel sensor period while the door is open (ms)"
-    default 3000
-config LOCKER_PARCEL_CLOSED_MS
-    int "Parcel sensor period while the door is shut (ms)"
-    default 20000
-config LOCKER_PARCEL_SETTLE_MS
-    int "Delay after the door shuts before sampling the parcel sensor (ms)"
-    default 500
+config LOCKER_PARCEL_OPEN_STABLE_MS
+    int "Time a parcel reading must hold while the door is open (ms)"
+    default 1000
+config LOCKER_PARCEL_SHUT_STABLE_MS
+    int "Time a parcel reading must hold while the door is shut (ms)"
+    default 2000
 config LOCKER_REOPEN_MS
     int "Period of lock pulses while a parcel is left after pickup (ms)"
     default 10000
@@ -120,6 +117,9 @@ config LOCKER_SENSOR_DATA
 config LOCKER_BUZZER
     int "BUZZER"
     default 15
+config LOCKER_BUZZER_ACTIVE_LOW
+    bool "Buzzer module sounds on a low level (low level trigger)"
+    default y
 config LOCKER_STATUS_LED
     int "STATUS_LED"
     default 2
@@ -132,4 +132,7 @@ config LOCKER_LCD_SCL
 config LOCKER_LCD_ADDRESS
     int "LCD_ADDRESS"
     default 39
+config LOCKER_LCD_MIRROR
+    bool "Copy the LCD to the serial console (development aid, tools/lcd_console.py)"
+    default y
 endmenu

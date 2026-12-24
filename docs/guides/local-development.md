@@ -35,7 +35,7 @@
 | `clean-db` | Wipe `smart_locker.db` and `device.sqlite3` |
 | `firmware` | Only build the Wokwi image |
 
-Options: `--keep-db` keeps the databases, `--skip-firmware` skips the build. Services: `broker`,
+Options: `--clean-db` wipes the databases (they are kept by default), `--skip-firmware` skips the build. Services: `broker`,
 `mailpit`, `backend`, `web`. Logs and PID files are in `.run/` (ignored).
 
 | Service | Port |

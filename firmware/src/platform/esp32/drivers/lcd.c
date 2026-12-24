@@ -73,16 +73,37 @@ void esp_display_volume(unsigned percent) {
   volume_until = (uint64_t)esp_timer_get_time() / 1000 + 3000;
   previous[3][0] = 0; /* force a redraw on the next update */
 }
+#if CONFIG_LOCKER_LCD_MIRROR
+/* Development aid for tools/lcd_console.py: the four rows on the serial console, sent when they
+ * change and once a second so that a console attached later catches up. */
+static void mirror(char lines[PANEL_ROWS][PANEL_COLUMNS + 1], uint64_t now) {
+  static char sent[PANEL_ROWS][PANEL_COLUMNS + 1];
+  static uint64_t sent_at;
+  char rows[PANEL_ROWS][PANEL_COLUMNS + 1] = {0};
+  for (unsigned row = 0; row < PANEL_ROWS; row++)
+    snprintf(rows[row], sizeof(rows[row]), "%-20.20s", lines[row]);
+  if (!memcmp(sent, rows, sizeof(rows)) && now - sent_at < 1000)
+    return;
+  memcpy(sent, rows, sizeof(rows));
+  sent_at = now;
+  printf("@LCD|%s|%s|%s|%s|\n", rows[0], rows[1], rows[2], rows[3]);
+}
+#endif
 void esp_display_update(const locker_app_t *app) {
   static uint64_t last = 0;
   uint64_t now = (uint64_t)esp_timer_get_time() / 1000;
-  if (!enabled || now - last < 150 || !app)
+  if (now - last < 150 || !app)
     return;
   last = now;
   char lines[PANEL_ROWS][PANEL_COLUMNS + 1];
   panel_render(app, lines);
   if (now < volume_until)
     memcpy(lines[3], volume_row, sizeof(volume_row));
+#if CONFIG_LOCKER_LCD_MIRROR
+  mirror(lines, now);
+#endif
+  if (!enabled) /* no LCD answered at start-up */
+    return;
   for (unsigned row = 0; row < PANEL_ROWS; row++)
     line(row, lines[row]);
 }

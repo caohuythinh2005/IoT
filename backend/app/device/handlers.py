@@ -11,6 +11,7 @@ class DeviceGateway:
         self.auth, self.sessions, self.publish = authorization, sessions, publish
         self.allow_demo = allow_demo
         self.device_online = None  # unknown until the first /online message
+        self.admin_commands = {}  # command id -> compartment, until the device answers
 
     def receive(self, topic, payload, retained=False, now=None):
         now = int(time.time()) if now is None else now
@@ -41,6 +42,11 @@ class DeviceGateway:
         self.auth.observe(value, now, retained)
         if changed:
             audit.compartment(self.sessions, value)
+        if kind == "ack" and value.get("id") in self.admin_commands:
+            slot_id = self.admin_commands.pop(value["id"])
+            accepted = value.get("result") == "accepted"
+            events.record(self.sessions, audit.ADMIN_OPEN_ACCEPTED if accepted else audit.ADMIN_OPEN_REJECTED,
+                          f"command={value['id']}" + ("" if accepted else f" · {value.get('result')}"), slot_id=slot_id)
         if first_result:
             accepted = value.get("result") == "accepted"
             events.record(self.sessions, audit.DEPOSIT_ACCEPTED if accepted else audit.DEPOSIT_REJECTED,

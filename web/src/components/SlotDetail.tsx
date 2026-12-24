@@ -1,10 +1,10 @@
 import { useState } from "react";
 import type { Compartment, LockerSlot } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
-import { useForceOpen } from "../hooks/queries";
+import { useCommandResult, useForceOpen } from "../hooks/queries";
 import { formatMm, volumeLitres } from "../lib/cabinet";
 import { useT } from "../i18n";
-import { formatEpoch, lockerTone } from "../lib/labels";
+import { commandTone, formatEpoch, isKnownCommandResult, lockerTone } from "../lib/labels";
 import { Badge } from "./Badge";
 import { ErrorNote } from "./ErrorNote";
 import { Icon } from "./Icon";
@@ -24,6 +24,7 @@ export function SlotDetail({ slotId, slot, compartment, onClose }: {
   const forceOpen = useForceOpen();
   const [asking, setAsking] = useState(false);
   const [reason, setReason] = useState("");
+  const outcome = useCommandResult(forceOpen.data?.command_id).data?.result ?? "unknown_or_pending";
   const status = slot?.status ?? "UNKNOWN";
 
   return (
@@ -65,7 +66,9 @@ export function SlotDetail({ slotId, slot, compartment, onClose }: {
       ))}
       <ErrorNote error={forceOpen.error} />
       {forceOpen.isSuccess && (
-        <p className="hint">{t("slot.sent", { id: forceOpen.data.command_id.slice(0, 8) })}</p>
+        <p className="hint">{t("slot.sent", { id: forceOpen.data.command_id.slice(0, 8) })}{" "}
+          {isKnownCommandResult(outcome)
+            ? <Badge tone={commandTone[outcome]}>{t(`commandResult.${outcome}`)}</Badge> : outcome}</p>
       )}
     </div>
   );

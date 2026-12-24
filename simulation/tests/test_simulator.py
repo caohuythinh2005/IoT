@@ -63,8 +63,9 @@ try:
     assert responses[-1]["decision"] == "granted"
     send({"action":"sensor", "locker":1, "closed":False})
     send({"action":"sensor", "locker":1, "parcel":True})
+    send({"action":"advance", "ms":1000})  # a parcel reading must hold before it counts
     send({"action":"sensor", "locker":1, "closed":True})
-    send({"action":"advance", "ms":500})  # parcel sensor settles after the door shuts
+    send({"action":"advance", "ms":2000})
     assert len(deliveries) == 1
     code = deliveries[0]["code"]
     elapsed += 3000
@@ -80,11 +81,13 @@ try:
     send({"action":"sensor", "locker":1, "closed":False})
     send({"action":"sensor", "locker":1, "parcel":False})
     send({"action":"sensor", "locker":1, "closed":True})
+    send({"action":"advance", "ms":2000})
     elapsed += 3000
     send({"action":"advance", "ms":3000})
+    answered = len(responses)
     for key in code+"#":
         send({"action":"key", "value":key})
-    assert responses[-1]["decision"] == "denied"
+    assert len(responses) == answered  # nothing left to collect: the keypad sends no request
     send({"action":"status"})
     states = [v for v in messages if v["type"] == "telemetry"]
     assert any(v["lockers"][0]["state"] == "OCCUPIED" for v in states)
@@ -92,7 +95,7 @@ try:
     assert states[-1]["lockers"][0]["state"] == "EMPTY"
     assert server.db.execute("SELECT state FROM shipments").fetchone()[0] == "completed"
     assert all("code" not in v and "otp" not in v for v in messages)
-    print("PASS: real C -> server deposit -> server code delivery -> verify -> bound grant -> duplicate -> pickup completion -> reuse denied")
+    print("PASS: real C -> server deposit -> server code delivery -> verify -> bound grant -> duplicate -> pickup completion -> code ignored once empty")
 finally:
     process.stdin.close()
     try:

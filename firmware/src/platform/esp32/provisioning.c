@@ -58,9 +58,8 @@ bool esp_config_load(esp_device_config_t *c) {
   c->application.max_attempts = CONFIG_LOCKER_MAX_ATTEMPTS;
   c->application.telemetry_ms = CONFIG_LOCKER_TELEMETRY_MS;
   c->application.event_retry_ms = CONFIG_LOCKER_EVENT_RETRY_MS;
-  c->application.parcel_open_ms = CONFIG_LOCKER_PARCEL_OPEN_MS;
-  c->application.parcel_closed_ms = CONFIG_LOCKER_PARCEL_CLOSED_MS;
-  c->application.parcel_settle_ms = CONFIG_LOCKER_PARCEL_SETTLE_MS;
+  c->application.parcel_open_ms = CONFIG_LOCKER_PARCEL_OPEN_STABLE_MS;
+  c->application.parcel_shut_ms = CONFIG_LOCKER_PARCEL_SHUT_STABLE_MS;
   c->application.reopen_ms = CONFIG_LOCKER_REOPEN_MS;
   snprintf(c->ssid, sizeof(c->ssid), "%s", CONFIG_LOCKER_WIFI_SSID);
   snprintf(c->password, sizeof(c->password), "%s", CONFIG_LOCKER_WIFI_PASSWORD);

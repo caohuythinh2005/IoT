@@ -33,6 +33,11 @@ void panel_render(const locker_app_t *app, char lines[PANEL_ROWS][PANEL_COLUMNS 
     return;
   }
   app_notice_t notice = locker_app_notice(app);
+  if (notice == APP_NOTICE_NO_PARCEL) {
+    row(lines[1], "No parcel to collect");
+    row(lines[3], "B:Next locker");
+    return;
+  }
   if (notice != APP_NOTICE_NONE) {
     const char *message = "Please try again";
     switch (notice) {
@@ -69,15 +74,18 @@ void panel_render(const locker_app_t *app, char lines[PANEL_ROWS][PANEL_COLUMNS 
   case LOCKER_EMPTY:
     row(lines[1], "Available");
     row(lines[2], demo ? "A:Send  B:Next" : "B:Next locker");
-    row(lines[3], "Pickup: type code");
+    row(lines[3], locker_app_pickup_available(app) ? "Pickup: type code" : "");
     break;
   case LOCKER_DEPOSITING:
   case LOCKER_PICKING_UP:
   case LOCKER_ADMIN_OPEN:
-    /* Shut again but still busy: the parcel sensor does not show the expected result. */
-    bool retry = slot->sensors.door_closed && slot->opened && !slot->settling;
+    /* Shut and waiting on the user: the lock keeps releasing in pulses. */
+    bool relock = slot->state != LOCKER_ADMIN_OPEN && slot->sensors.door_closed && !slot->settling;
     if (slot->sensors.door_closed)
       row(lines[1], !slot->opened                    ? "1. Open the door"
+                    : slot->unstable                 ? "Item sensor unsure"
+                    : slot->settling && slot->state != LOCKER_PICKING_UP &&
+                              slot->raw != slot->before ? "Check item"
                     : slot->settling                 ? "Checking item..."
                     : slot->state == LOCKER_DEPOSITING ? "No item detected"
                                                        : "Parcel left inside");
@@ -87,17 +95,16 @@ void panel_render(const locker_app_t *app, char lines[PANEL_ROWS][PANEL_COLUMNS 
       row(lines[1], "2. Take your parcel");
     else
       row(lines[1], "3. Close the door");
-    /* The parcel sensor is not sampled while a parcel is being collected. */
+    /* The parcel sensor is ignored while a parcel is being collected. */
     if (slot->state == LOCKER_PICKING_UP && !slot->sensors.door_closed)
       row(lines[2], "Then close door");
     else
       row(lines[2], "Door:%s Item:%s", slot->sensors.door_closed ? "SHUT" : "OPEN",
           slot->sensors.parcel_present ? "YES" : "NO");
-    row(lines[3], slot->state == LOCKER_ADMIN_OPEN             ? "Service access"
-                  : retry && slot->state == LOCKER_PICKING_UP ? (slot->pulse ? "Unlocked: open door"
-                                                                            : "Wait for unlock")
-                  : retry                                     ? "Open door again"
-                                                              : "Follow steps above");
+    row(lines[3], slot->state == LOCKER_ADMIN_OPEN ? "Service access"
+                  : !relock                        ? "Follow steps above"
+                  : slot->pulse                    ? "Unlocked: open door"
+                                                   : "Wait for unlock");
     break;
   case LOCKER_OCCUPIED:
     if (slot->pulse) {

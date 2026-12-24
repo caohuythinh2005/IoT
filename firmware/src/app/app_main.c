@@ -10,13 +10,6 @@
 #include "nvs_flash.h"
 #include "driver/uart.h"
 #include "esp_log.h"
-/* With no pickup code typed, keypad * lowers and # raises the buzzer volume. */
-static void adjust_volume(int delta) {
-  int level = (int)esp_board_volume() + delta;
-  level = level < 0 ? 0 : level > 100 ? 100 : level;
-  esp_board_set_volume((unsigned)level);
-  esp_display_volume((unsigned)level);
-}
 void app_main(void) {
   /* Never erase NVS automatically: it contains shipment recovery and undelivered events. */
   if (nvs_flash_init() != ESP_OK) {
@@ -39,10 +32,12 @@ void app_main(void) {
   while (true) {
     locker_app_tick(app);
     char key = esp_keypad_read();
-    if ((key == '*' || key == '#') && locker_app_input_length(app) == 0)
-      adjust_volume(key == '#' ? 10 : -10);
-    else if (key)
+    if (key) {
+      /* Key click. Not while the keypad is blocked: it would cut the lockout alarm short. */
+      if (!locker_app_controller(app)->blocked)
+        ports.hardware.alarm(ports.hardware.context, 60);
       locker_app_key(app, key);
+    }
     esp_display_update(app);
     esp_provision_poll(&config, app);
     vTaskDelay(pdMS_TO_TICKS(5));

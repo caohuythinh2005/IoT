@@ -27,6 +27,5 @@ async def send_otp_email(to_email, otp, slot_id, expires_at):
     await asyncio.to_thread(_send_email_sync, to_email, f"Smart Locker: compartment {slot_id}",
         f"Your parcel is ready. Enter {otp} on the locker keypad. Expires at Unix time {expires_at}.")
 
-async def send_brute_force_alert(attempts, slot_id=None):
-    await asyncio.to_thread(_send_email_sync, settings.ADMIN_EMAIL, "Smart Locker security alert",
-                           f"Pickup authorization blocked after {attempts} failed attempts.")
+async def send_admin_alert(subject, text):
+    await asyncio.to_thread(_send_email_sync, settings.ADMIN_EMAIL, subject, text)

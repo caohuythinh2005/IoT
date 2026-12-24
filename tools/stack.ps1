@@ -17,7 +17,8 @@ param(
   [Parameter(Position = 1, ValueFromRemainingArguments = $true)]
   [string[]]$Services,
 
-  [switch]$NoReset
+  [switch]$NoReset,  # kept for old habits: keeping the data is now the default
+  [switch]$Reset
 )
 
 $ErrorActionPreference = "Continue"
@@ -322,7 +323,7 @@ switch ($Command.ToLower()) {
       }
     }
 
-    if ((-not $isExplicit) -and (-not $NoReset) -and ($Services -notcontains "--no-reset")) {
+    if ($Reset -and (-not $isExplicit)) {
       Write-Host "`n[1/5] Resetting backend databases (keeping user accounts)..." -ForegroundColor Cyan
       Invoke-ResetData @("--yes")
       Write-Host ""

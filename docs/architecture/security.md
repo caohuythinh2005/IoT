@@ -25,7 +25,6 @@ These are acceptable only for local development and must be closed before a depl
 | Seeded `shipper` / `admin` accounts | Known passwords | Remove or change them |
 | `GET /lockers` and `GET /lockers/{id}` need no authentication | Compartment states are public | Require a signed-in user |
 | HTTP without TLS | Tokens and recipient data in clear | Serve behind HTTPS |
-| Brute-force alert to the administrator is not wired | Attacks go unnoticed | Call the existing `send_brute_force_alert` on keypad lockout |
 | No nonce on admin commands beyond ID and deadline | Limited replay window | Add nonce and timestamp checks |
 
 ## Handling secrets

@@ -22,16 +22,15 @@ def deposit_package(req: DepositRequest, shipper=Depends(require_shipper_or_admi
         raise HTTPException(503, "MQTT broker is unavailable")
     auth = mqtt_manager.initialize().auth
     command = None
+    wanted = req.slot_id or 0
     for slot in [req.slot_id] if req.slot_id is not None else configured:
         command = auth.issue_deposit(selected=slot, phone=req.receiver_phone, email=req.receiver_email)
         if command:
             break
     if command is None:
-        events.record(SessionLocal, audit.DEPOSIT_REFUSED, f"{shipper.username}: no free compartment",
-                      slot_id=req.slot_id)
-        raise HTTPException(409,f"Compartment {req.slot_id} is not free in a recent live device snapshot"
-                            if req.slot_id is not None else
-                            "No available compartment in a recent live device snapshot")
+        reason = auth.refusal(wanted)
+        events.record(SessionLocal, audit.DEPOSIT_REFUSED, f"{shipper.username}: {reason}", slot_id=req.slot_id)
+        raise HTTPException(409, reason)
     events.record(SessionLocal, audit.DEPOSIT_REQUESTED,
                   f"{shipper.username} · #{audit.short(command['shipment_id'])}", slot_id=command["locker"])
     audit.shipments(SessionLocal, auth)

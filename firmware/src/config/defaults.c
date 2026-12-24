@@ -13,9 +13,8 @@ void locker_config_defaults(locker_config_t *c) {
   c->telemetry_ms = 5000;
   c->event_retry_ms = 5000;
   c->max_attempts = 3;
-  c->parcel_open_ms = 3000;
-  c->parcel_closed_ms = 20000;
-  c->parcel_settle_ms = 500;
+  c->parcel_open_ms = 1000;
+  c->parcel_shut_ms = 2000;
   c->reopen_ms = 10000;
 }
 bool locker_config_validate(const locker_config_t *c) {
@@ -29,7 +28,7 @@ bool locker_config_validate(const locker_config_t *c) {
          c->action_ms <= 600000 && c->request_timeout_ms >= 1000 && c->request_timeout_ms <= 30000 &&
          c->block_ms >= 1000 && c->alarm_ms <= c->block_ms && c->max_attempts > 0 &&
          c->max_attempts <= 10 && c->telemetry_ms >= 100 && c->event_retry_ms >= 100 &&
-         c->parcel_open_ms >= 100 && c->parcel_open_ms <= 60000 && c->parcel_closed_ms >= 100 &&
-         c->parcel_closed_ms <= 600000 && c->parcel_settle_ms <= 10000 &&
+         c->parcel_open_ms >= 100 && c->parcel_open_ms <= 10000 && c->parcel_shut_ms >= 100 &&
+         c->parcel_shut_ms <= 30000 &&
          c->reopen_ms >= 2 * c->lock_ms && c->reopen_ms <= 60000; /* rests as long as it pulls */
 }

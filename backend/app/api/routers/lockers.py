@@ -27,7 +27,11 @@ def get_locker_by_id(slot_id: int, db: Session = Depends(get_db)):
 def force_open_locker(slot_id: int, req: ForceOpenRequest, db: Session = Depends(get_db), admin_user=Depends(require_admin)):
     if not 1 <= slot_id <= settings.TOTAL_SLOTS:
         raise HTTPException(404, "Compartment not found")
-    command = {"id":uuid.uuid4().hex, "op":"admin_open", "locker":slot_id, "expires_at":mqtt_manager.initialize().auth.device_now()+10}
+    gateway = mqtt_manager.initialize()
+    if not gateway.auth.device_live():
+        raise HTTPException(503, "Tủ đang mất kết nối, chưa gửi lệnh")
+    command = {"id":uuid.uuid4().hex, "op":"admin_open", "locker":slot_id, "expires_at":gateway.auth.device_now()+10}
+    gateway.admin_commands[command["id"]] = slot_id
     try:
         mqtt_manager.publish_command(settings.DEFAULT_DEVICE_ID, command)
     except RuntimeError:

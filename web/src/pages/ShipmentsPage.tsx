@@ -37,7 +37,8 @@ export function ShipmentsPage() {
                 return (
                   <tr key={s.shipment_id} onClick={() => select(s.slot_id)} className="clickable">
                     <td><span className="slot-chip">{s.slot_id}</span></td>
-                    <td><Badge tone={shipmentTone[s.state]}>{t(`shipmentState.${s.state}`)}</Badge>{hint && <div className="hint">{hint}</div>}</td>
+                    <td><Badge tone={shipmentTone[s.state]}>{t(`shipmentState.${s.state}`)}</Badge>{hint && <div className="hint">{hint}</div>}
+                      {s.delivery_overdue && <div><Badge tone="bad">{t("shipments.sendFailed")}</Badge></div>}</td>
                     <td>{s.receiver_email ?? "—"}<div className="hint">{s.receiver_phone ?? ""}</div></td>
                     <td>{formatEpoch(s.expires_at)}</td>
                     <td className="mono">{s.shipment_id.slice(0, 8)}</td>

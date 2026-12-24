@@ -27,13 +27,17 @@ static inline void test_response(locker_mock_t *m,char *out,const char *decision
     "\"locker\":%u,\"shipment_id\":\"%s\",\"expires_at\":%llu}",request_id,decision,id,op,slot,shipment,
     (unsigned long long)(m->utc+m->now/1000+10));cJSON_Delete(r);
 }
+/* Let the sensors as they are now be seen, then held long enough to count. */
+static inline void test_hold(locker_mock_t *m,locker_app_t *a,uint32_t ms) {
+  locker_app_tick(a);locker_mock_advance(m,ms);locker_app_tick(a);
+}
 static inline void test_deposit(locker_mock_t *m,locker_app_t *a,const locker_config_t *cfg) {
   locker_app_key(a,'A');assert(locker_app_verifying(a));
   char reply[513];test_response(m,reply,"granted","deposit",1,"shipment-1","deposit-1");
   test_inject(m,a,reply,LOCKER_RX_AUTH_RESPONSE);assert(m->unlocks[0]==1);
   m->sensors[0].door_closed=false;locker_app_tick(a);
-  m->sensors[0].parcel_present=true;locker_app_tick(a);
-  m->sensors[0].door_closed=true;locker_app_tick(a);
+  m->sensors[0].parcel_present=true;test_hold(m,a,cfg->parcel_open_ms);
+  m->sensors[0].door_closed=true;test_hold(m,a,cfg->parcel_shut_ms);
   locker_mock_advance(m,cfg->lock_ms);locker_app_tick(a);
   assert(locker_app_controller(a)->slots[0].state==LOCKER_OCCUPIED);
 }

@@ -94,7 +94,8 @@ service that is already running is not started twice. `stop` also stops copies
 started by hand, but leaves alone any process that is not from this workspace.
 On Windows, `stack.bat` automatically verifies preconditions (runs `tools\dev.ps1 setup`
 if `backend/.venv` is missing, and runs `npm install` if `web/node_modules` is missing)
-and applies a baseline database reset by default (pass `--no-reset` to retain existing data).
+and keeps existing data (pass `-Reset` for a baseline database reset). `stack.sh` also keeps the
+databases unless given `--clean-db`.
 Logs and pid files are stored in `.run/`, which is git-ignored.
 
 ### `connectivity/mail/mailpit.sh`: email without a real mail server
@@ -143,7 +144,7 @@ Open PowerShell or Command Prompt in the workspace root.
 Start all background services (MQTT broker, Mailpit, FastAPI backend, Vite web) with a single command:
 
 ```powershell
-.\stack.bat           # Auto-checks setup, resets test DB baseline, and starts all services in background
+.\stack.bat           # Auto-checks setup and starts all services in background
 .\stack.bat status    # Check running services, ports, PIDs and URLs
 .\stack.bat logs      # Stream logs (or specify service: .\stack.bat logs backend)
 .\stack.bat stop      # Stop all background services

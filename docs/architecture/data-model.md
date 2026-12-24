@@ -51,6 +51,12 @@ stateDiagram-v2
   ready --> fault: device reports FAULT
   reserved --> fault: device reports FAULT
   opening --> fault: device reports FAULT
+  pending --> cancelled: device never takes up the deposit (30 s)
+  reserved --> ready: grant refused, or unused for 30 s
+  pending --> cancelled: admin opens the compartment
+  ready --> cancelled: admin opens the compartment
+  reserved --> cancelled: admin opens the compartment
+  opening --> cancelled: admin opens the compartment
   completed --> [*]
   cancelled --> [*]
 ```
@@ -62,7 +68,7 @@ stateDiagram-v2
 | `reserved` | Code accepted once; grant sent to the device | No (single use) |
 | `opening` | Device is executing the pickup | No |
 | `completed` | Parcel collected | No |
-| `cancelled` | Deposit command rejected by the device | No |
+| `cancelled` | Deposit command rejected by the device, or an admin opened the compartment | No |
 | `fault` | The compartment reported FAULT during the shipment | No; needs reconciliation |
 
 `GET /packages/active` hides `completed` and `cancelled`; `fault` stays visible. Uncertain cases stay in their state and need

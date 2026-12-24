@@ -40,6 +40,7 @@ class Authorization:
         # request freshness window are expressed in the device's own clock, so a device whose clock
         # is off (for example the Wokwi simulator when it runs slower than real time) still works.
         self.clock_offset = 0
+        self.alerts = []  # (subject, text) emails to the administrator, sent by the MQTT service
         self.lock = threading.Lock()
         self.db = sqlite3.connect(path, check_same_thread=False, timeout=10)
         self.db.executescript("""
@@ -54,6 +55,8 @@ class Authorization:
           CREATE TABLE IF NOT EXISTS access_limits(
             device TEXT PRIMARY KEY, failures INTEGER, blocked_until INTEGER);
           CREATE TABLE IF NOT EXISTS auth_snapshots(device TEXT PRIMARY KEY, payload TEXT);
+          -- When a deposit was asked for, and the last pickup grant, to undo ones the device never acted on.
+          CREATE TABLE IF NOT EXISTS timers(shipment TEXT PRIMARY KEY, created INTEGER, granted INTEGER, grant_id TEXT);
           CREATE TABLE IF NOT EXISTS recipients(shipment TEXT PRIMARY KEY, phone TEXT, email TEXT);
           CREATE TABLE IF NOT EXISTS deliveries(shipment TEXT PRIMARY KEY, payload BLOB, sent INTEGER DEFAULT 0);
           CREATE TABLE IF NOT EXISTS device_events(event_id TEXT PRIMARY KEY, payload TEXT);
@@ -97,6 +100,49 @@ class Authorization:
         """Current time on the device's clock (server time plus the measured offset)."""
         return (int(time.time()) if now is None else now) + self.clock_offset
 
+    UNACTED_SECONDS = 30  # well past the grant lifetime: the device can no longer act on it
+
+    def take_alerts(self):
+        with self.lock:
+            alerts, self.alerts = self.alerts, []
+            return alerts
+
+    def device_live(self, now=None):
+        """True while the device has sent live telemetry recently enough to act on it."""
+        now = int(time.time()) if now is None else now
+        return bool(self.live_at) and 0 <= now-self.live_at <= self.max_age
+
+    def refusal(self, selected=0, now=None):
+        """Why no deposit can be allocated (to the given compartment, or to any), for the shipper."""
+        if not self.device_live(now):
+            return "Tủ đang mất kết nối, hãy thử lại sau"
+        with self.lock:
+            saved = self.db.execute("SELECT payload FROM auth_snapshots WHERE device=?", (self.device,)).fetchone()
+            busy = {row[0] for row in self.db.execute(
+                "SELECT slot FROM shipments WHERE device=? AND state IN ('pending','ready','reserved','opening')", (self.device,))}
+        snapshot = json.loads(saved[0]) if saved else {}
+        if not snapshot.get("healthy"):
+            return "Tủ đang lỗi thiết bị"
+        reasons = []
+        for slot in snapshot.get("lockers", []):
+            number = slot.get("id")
+            if selected and number != selected:
+                continue
+            if number in busy:
+                why = "đang có đơn chưa xong"
+            elif slot.get("state") == "FAULT":
+                why = "đang lỗi, cần quản trị viên xử lý"
+            elif slot.get("state") != "EMPTY":
+                why = "đang bận"
+            elif not slot.get("door_closed"):
+                why = "cửa đang mở"
+            elif slot.get("parcel_present"):
+                why = "đang có vật bên trong"
+            else:
+                why = "đang bận"
+            reasons.append(f"ngăn {number} {why}")
+        return "Không còn ngăn nhận hàng: " + ", ".join(reasons) if reasons else "Không còn ngăn nhận hàng"
+
     def _deposit(self, now, selected=0):
         if not self.live_at or not 0 <= now-self.live_at <= self.max_age:
             return None
@@ -118,6 +164,7 @@ class Authorization:
             shipment, command_id = uuid.uuid4().hex, uuid.uuid4().hex
             self.db.execute("INSERT INTO shipments VALUES(?,?,?,?,?,?,?)",
                             (shipment, self.device, number, "pending", None, 0, command_id))
+            self.db.execute("INSERT INTO timers(shipment,created) VALUES(?,?)", (shipment, now))
             return {"id": command_id, "op": "deposit", "locker": number,
                     "shipment_id": shipment, "expires_at": self.device_now(now) + self.config.grant_seconds}
         return None
@@ -180,6 +227,9 @@ class Authorization:
                     self.db.execute("INSERT OR REPLACE INTO access_limits VALUES(?,?,?)", (self.device, 0, 0))
                     response.update(decision="granted", id=uuid.uuid4().hex, op="pickup", locker=slot,
                                     shipment_id=shipment, expires_at=min(expires, dnow+self.config.grant_seconds))
+                    self.db.execute("INSERT INTO timers(shipment,granted,grant_id) VALUES(?,?,?) ON CONFLICT(shipment) "
+                                    "DO UPDATE SET granted=excluded.granted, grant_id=excluded.grant_id",
+                                    (shipment, now, response["id"]))
                 else:
                     failures += 1
                     blocked = now+self.config.block_seconds if failures >= self.config.max_attempts else 0
@@ -187,6 +237,8 @@ class Authorization:
                     response.update(decision="locked" if blocked else "denied")
                     if blocked:
                         response["retry_after_ms"] = self.config.block_seconds*1000
+                        self.alerts.append(("Smart Locker security alert",
+                                            f"Pickup blocked after {failures} wrong codes."))
             self.db.execute("INSERT INTO access_cache VALUES(?,?,?,?)",
                             (self.device, identifier, fingerprint, json.dumps(response)))
             return response
@@ -197,6 +249,17 @@ class Authorization:
             return
         with self.transaction():
             if message.get("type") == "event":
+                forced = (message.get("event") == "state_changed" and message.get("to") == "FAULT"
+                          and message.get("from") in ("OCCUPIED", "EXPIRED") and message.get("door_closed") is False)
+                unstable = message.get("event") == "sensor_unstable"
+                new = (forced or unstable) and not self.db.execute("SELECT 1 FROM device_events WHERE event_id=?",
+                                                                   (message["event_id"],)).fetchone()
+                if forced and new:
+                    self.alerts.append(("Smart Locker security alert",
+                                        f"Compartment {message.get('locker')} was opened without authorization."))
+                if unstable and new:
+                    self.alerts.append(("Smart Locker sensor warning",
+                                        f"The parcel sensor of compartment {message.get('locker')} does not give a steady reading."))
                 self.db.execute("INSERT OR REPLACE INTO device_events VALUES(?,?)", (message["event_id"], json.dumps(message)))
             if message.get("type") == "command_result":
                 self.db.execute("INSERT OR REPLACE INTO device_results VALUES(?,?)", (message["id"], json.dumps(message)))
@@ -214,15 +277,46 @@ class Authorization:
             elif message.get("type") == "command_result":
                 if message.get("result") != "accepted":
                     self.db.execute("UPDATE shipments SET state='cancelled' WHERE command=? AND state='pending'", (message.get("id"),))
+                    # A refused pickup grant leaves the code usable.
+                    self.db.execute("UPDATE shipments SET state='ready' WHERE state='reserved' AND shipment IN "
+                                    "(SELECT shipment FROM timers WHERE grant_id=?)", (message.get("id"),))
                 return
+            elif message.get("type") == "event" and message.get("event") == "sensor_changed":
+                observations = []
             else:
                 return
+            # An admin opening takes the compartment over once the door really moves: until then the
+            # parcel is untouched. A retained snapshot is old news.
+            if message.get("type") == "telemetry" and not retained:
+                for slot in message.get("lockers", []):
+                    if slot.get("state") == "ADMIN_OPEN" and slot.get("door_closed") is False:
+                        # By slot, so that a shipment the device no longer knows about is released too.
+                        self.db.execute("UPDATE shipments SET state='cancelled' WHERE device=? AND slot=? AND state IN ('pending','ready','reserved','opening','fault')",
+                                        (self.device, slot.get("id")))
+                    # A deposit the device never took up, and a pickup grant it never acted on.
+                    self.db.execute("UPDATE shipments SET state='cancelled' WHERE device=? AND slot=? AND state='pending' AND shipment!=? "
+                                    "AND COALESCE((SELECT created FROM timers t WHERE t.shipment=shipments.shipment),0)<=?",
+                                    (self.device, slot.get("id"), slot.get("shipment_id") or "", now-self.UNACTED_SECONDS))
+                    if slot.get("state") == "OCCUPIED":
+                        self.db.execute("UPDATE shipments SET state='ready' WHERE shipment=? AND state='reserved' "
+                                        "AND COALESCE((SELECT granted FROM timers t WHERE t.shipment=shipments.shipment),0)<=?",
+                                        (slot.get("shipment_id"), now-self.UNACTED_SECONDS))
+            # By shipment id as well: the queued events still arrive if the backend missed the opening.
+            kind, source, target = message.get("event"), message.get("from"), message.get("to")
+            if message.get("type") == "event" and (
+                    (source == "ADMIN_OPEN" and target == "EMPTY") or
+                    (target == "ADMIN_OPEN" and kind in ("state_changed", "sensor_changed") and message.get("door_closed") is False)):
+                self.db.execute("UPDATE shipments SET state='cancelled' WHERE shipment=? AND device=? AND state IN ('pending','ready','reserved','opening','fault')",
+                                (message.get("shipment_id"), self.device))
             for shipment, physical in observations:
                 row = self.db.execute("SELECT state FROM shipments WHERE shipment=? AND device=?", (shipment, self.device)).fetchone()
                 if not row:
                     continue
                 state = row[0]
-                if state == "pending" and physical == "OCCUPIED":
+                # EXPIRED means the parcel was left in after an opening and no code can collect it.
+                if state in ("pending", "ready", "reserved", "opening", "fault") and physical == "EXPIRED":
+                    self.db.execute("UPDATE shipments SET state='cancelled' WHERE shipment=?", (shipment,))
+                elif state == "pending" and physical == "OCCUPIED":
                     for _ in range(32):
                         code = f"{secrets.randbelow(1000000):06d}"
                         active = self.db.execute("SELECT shipment,digest FROM shipments WHERE device=? AND digest IS NOT NULL AND state IN ('ready','reserved','opening')", (self.device,)).fetchall()
@@ -255,8 +349,14 @@ class Authorization:
 
     def packages(self):
         with self.lock:
-            rows = self.db.execute("SELECT s.shipment,s.slot,s.state,s.expires,r.phone,r.email FROM shipments s LEFT JOIN recipients r ON s.shipment=r.shipment WHERE s.device=? ORDER BY s.rowid DESC", (self.device,)).fetchall()
-            return [dict(zip(("shipment_id","slot_id","state","expires_at","receiver_phone","receiver_email"), row)) for row in rows]
+            # delivery_overdue: the code has been ready for 5 minutes and still has not been sent.
+            rows = self.db.execute("SELECT s.shipment,s.slot,s.state,s.expires,r.phone,r.email,"
+                                   "s.state='ready' AND d.sent=0 AND ?>s.expires-?+300 "
+                                   "FROM shipments s LEFT JOIN recipients r ON s.shipment=r.shipment "
+                                   "LEFT JOIN deliveries d ON s.shipment=d.shipment WHERE s.device=? ORDER BY s.rowid DESC",
+                                   (int(time.time()), self.config.code_ttl, self.device)).fetchall()
+            keys = ("shipment_id","slot_id","state","expires_at","receiver_phone","receiver_email","delivery_overdue")
+            return [dict(zip(keys, row), delivery_overdue=bool(row[-1])) for row in rows]
 
     def history(self, since):
         """State changes since `since` (epoch seconds), oldest first: (shipment, slot, state, at)."""

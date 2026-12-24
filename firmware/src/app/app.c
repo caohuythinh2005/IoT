@@ -104,6 +104,27 @@ static bool changes(locker_app_t *a, const locker_controller_t *before, const ch
   }
   return changed;
 }
+#define REMIND_AFTER_MS 60000 /* door left open during an operation */
+#define REMIND_EVERY_MS 10000
+/* Buzzer warnings: a door forced open on a stored parcel, and a door left open. */
+static void warnings(locker_app_t *a, const locker_controller_t *before, uint64_t t) {
+  for (unsigned i = 0; i < LOCKER_COUNT; i++) {
+    const locker_slot_t *s = &a->controller.slots[i];
+    locker_state_t was = before->slots[i].state;
+    if ((was == LOCKER_OCCUPIED || was == LOCKER_EXPIRED) && s->state == LOCKER_FAULT &&
+        !s->sensors.door_closed)
+      a->ports.hardware.alarm(a->ports.hardware.context, a->config.alarm_ms);
+    if (s->unstable && !before->slots[i].unstable) /* tell the administrator */
+      event(a, "sensor_unstable", i + 1, s->state, "", s->shipment_id);
+    bool busy = s->state == LOCKER_DEPOSITING || s->state == LOCKER_PICKING_UP ||
+                s->state == LOCKER_ADMIN_OPEN;
+    if (busy && !s->sensors.door_closed && t - s->action_at >= REMIND_AFTER_MS &&
+        t - a->reminded_at >= REMIND_EVERY_MS) {
+      a->ports.hardware.alarm(a->ports.hardware.context, 1000);
+      a->reminded_at = t;
+    }
+  }
+}
 static void outputs(locker_app_t *a) {
   if (!a->healthy) {
     a->ports.hardware.all_off(a->ports.hardware.context);
@@ -361,6 +382,11 @@ void locker_app_tick(locker_app_t *a) {
       a->request_sent = t;
     }
   }
+  /* A half-typed code is dropped once there is nothing left to collect. */
+  if (a->input_length && !locker_app_pickup_available(a)) {
+    a->input_length = 0;
+    memset(a->input, 0, sizeof(a->input));
+  }
   locker_controller_t before = a->controller;
   if (a->healthy) {
     for (unsigned i = 0; i < LOCKER_COUNT; i++) {
@@ -373,6 +399,7 @@ void locker_app_tick(locker_app_t *a) {
     }
     if (a->healthy) {
       locker_controller_tick(&a->controller, &a->config, t);
+      warnings(a, &before, t);
       changes(a, &before, "");
       if (a->dirty)
         commit(a);
@@ -438,6 +465,14 @@ void locker_app_key(locker_app_t *a, char key) {
   }
   if (!a->healthy || a->controller.blocked)
     return;
+  if (((key >= '0' && key <= '9') || key == '#') && !locker_app_pickup_available(a)) {
+    a->input_length = 0;
+    memset(a->input, 0, sizeof(a->input));
+    /* Only an empty compartment's screen needs telling: the others keep their own instructions. */
+    if (a->controller.slots[a->selected].state == LOCKER_EMPTY)
+      a->notice = APP_NOTICE_NO_PARCEL;
+    return;
+  }
   locker_controller_t before = a->controller;
   if (key == '*') {
     a->input_length = 0;
@@ -488,6 +523,12 @@ uint64_t locker_app_block_remaining(const locker_app_t *a) {
 }
 bool locker_app_verifying(const locker_app_t *a) {
   return a && a->verifying;
+}
+bool locker_app_pickup_available(const locker_app_t *a) {
+  for (unsigned i = 0; a && i < LOCKER_COUNT; i++)
+    if (a->controller.slots[i].state == LOCKER_OCCUPIED)
+      return true;
+  return false;
 }
 bool locker_app_demo_enabled(const locker_app_t *a) {
   return a && a->config.demo_mode;

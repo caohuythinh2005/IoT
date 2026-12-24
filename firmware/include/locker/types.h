@@ -27,9 +27,17 @@ typedef struct {
   bool opened, pulse;
   char shipment_id[49];
   uint64_t action_at, stored_at, pulse_at;
-  /* Parcel sensor sampling, see locker_controller_observe. */
-  bool sampled, settling;
-  uint64_t parcel_at;
+  /* Parcel sensor filter, see locker_controller_observe. sensors.parcel_present is the filtered
+   * value; raw is the latest reading and raw_at when it last changed. */
+  bool sampled, raw;
+  uint64_t raw_at;
+  bool settling;  /* the door has shut and the parcel value is not yet confirmed */
+  bool unstable;  /* still not confirmed long after the door shut */
+  bool before;    /* filtered value at the moment the door shut */
+  uint64_t shut_at;
+  locker_state_t prior; /* where ADMIN_OPEN returns to if the door is never opened */
 } locker_slot_t;
+#define LOCKER_PARCEL_CONFLICT_MS 5000   /* extra wait when shutting the door changed the reading */
+#define LOCKER_PARCEL_UNSTABLE_MS 10000  /* shut this long and still not steady: report it */
 const char *locker_state_name(locker_state_t state);
 #endif

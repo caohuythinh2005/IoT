@@ -11,7 +11,7 @@ from app.db.session import SessionLocal
 from app.device import audit, events
 from app.device.authorization import Authorization, AuthConfig
 from app.device.handlers import DeviceGateway
-from app.services.email_service import send_otp_email
+from app.services.email_service import send_admin_alert, send_otp_email
 
 logger = logging.getLogger(__name__)
 
@@ -109,20 +109,42 @@ class MQTTManager:
         self.publish(f"locker/{device_id}/command", command)
 
     async def deliver_notifications(self):
+        retry, alerts = {}, []  # shipment -> (failures, next attempt); unsent admin alerts
+        clock = asyncio.get_running_loop().time
+        alerts_at = 0
         while True:
             try:
                 for item in self.gateway.auth.take_notifications():
                     if not item["email"] and not settings.DEVICE_DEMO_DEPOSIT:
                         continue
-                    await send_otp_email(item["email"] or "local-demo", item["code"], item["slot_id"], str(item["expires_at"]))
-                    self.gateway.auth.delivered(item["shipment_id"])
+                    shipment = item["shipment_id"]
+                    failures, next_at = retry.get(shipment, (0, 0))
+                    if clock() < next_at:
+                        continue
+                    try:
+                        await send_otp_email(item["email"] or "local-demo", item["code"], item["slot_id"], str(item["expires_at"]))
+                    except Exception:
+                        logger.error("Recipient delivery failed; will retry")
+                        if not failures:
+                            events.record(SessionLocal, audit.CODE_SEND_FAILED, f"#{audit.short(shipment)}",
+                                          slot_id=item["slot_id"])
+                        retry[shipment] = (failures+1, clock()+min(2 << min(failures, 6), 120))
+                        continue
+                    retry.pop(shipment, None)
+                    self.gateway.auth.delivered(shipment)
                     events.record(SessionLocal, audit.CODE_SENT,
-                                  f"#{audit.short(item['shipment_id'])} → {item['email'] or 'local-demo'}",
+                                  f"#{audit.short(shipment)} → {item['email'] or 'local-demo'}",
                                   slot_id=item["slot_id"])
+                alerts += self.gateway.auth.take_alerts()
+                if alerts and clock() >= alerts_at:
+                    alerts_at = clock()+30  # spaces out retries; a sent alert resets it
+                    await send_admin_alert(*alerts[0])
+                    alerts.pop(0)
+                    alerts_at = 0
             except asyncio.CancelledError:
                 raise
             except Exception:
-                logger.error("Recipient delivery failed; will retry")
+                logger.error("Email delivery failed; will retry")
             await asyncio.sleep(2)
 
 

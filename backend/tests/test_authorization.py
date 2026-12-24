@@ -69,6 +69,80 @@ class AuthorizationTests(unittest.TestCase):
         self.assertEqual(first, self.auth.handle(request, self.now))
         self.assertEqual(self.auth.handle(self.request(notice["code"], "r2"), self.now)["decision"], "denied")
 
+    def state_of(self, shipment):
+        return self.auth.db.execute("SELECT state FROM shipments WHERE shipment=?", (shipment,)).fetchone()[0]
+
+    def test_admin_open_releases_the_compartment(self):
+        notice = self.ready()
+        data = snapshot()
+        data["lockers"][0].update(state="ADMIN_OPEN", shipment_id=notice["shipment_id"])
+        self.auth.observe(data, self.now)
+        self.assertEqual(self.state_of(notice["shipment_id"]), "ready")  # door not moved yet
+        data["lockers"][0]["door_closed"] = False
+        self.auth.observe(data, self.now)
+        self.assertEqual(self.state_of(notice["shipment_id"]), "cancelled")
+        self.assertEqual(self.auth.handle(self.request(notice["code"]), self.now)["decision"], "denied")
+        self.auth.observe(snapshot(), self.now)
+        self.assertEqual(self.auth.issue_deposit(selected=1, now=self.now)["locker"], 1)
+
+    def test_admin_open_releases_a_shipment_the_device_forgot(self):
+        self.auth.observe(snapshot(), self.now)
+        command = self.auth.issue_deposit(selected=1, now=self.now)
+        data = snapshot()
+        data["lockers"][0].update(state="ADMIN_OPEN", door_closed=False)
+        self.auth.observe(data, self.now, retained=True)
+        self.assertEqual(self.state_of(command["shipment_id"]), "pending")
+        self.auth.observe(data, self.now)
+        self.assertEqual(self.state_of(command["shipment_id"]), "cancelled")
+
+    def test_queued_admin_open_event_cancels_its_shipment(self):
+        for target in ("ADMIN_OPEN", "EXPIRED"):
+            notice = self.ready()
+            self.auth.observe({"schema_version":4,"type":"event","device_id":DEVICE,"event":"state_changed",
+                               "event_id":f"{DEVICE}:{target}","to":target,"door_closed":False,
+                               "shipment_id":notice["shipment_id"]}, self.now)
+            self.assertEqual(self.state_of(notice["shipment_id"]), "cancelled")
+            self.auth.delivered(notice["shipment_id"])
+
+    def test_deposit_the_device_never_took_up_is_released(self):
+        self.auth.observe(snapshot(), self.now)
+        command = self.auth.issue_deposit(selected=1, now=self.now)
+        self.auth.observe(snapshot(), self.now+29)
+        self.assertEqual(self.state_of(command["shipment_id"]), "pending")
+        self.auth.observe(snapshot(), self.now+30)
+        self.assertEqual(self.state_of(command["shipment_id"]), "cancelled")
+
+    def test_unused_or_refused_grant_leaves_the_code_usable(self):
+        notice = self.ready()
+        occupied = snapshot()
+        occupied["lockers"][0].update(state="OCCUPIED", parcel_present=True, shipment_id=notice["shipment_id"])
+        grant = self.auth.handle(self.request(notice["code"], "g1"), self.now)
+        self.auth.observe({"schema_version":4,"type":"command_result","device_id":DEVICE,"id":grant["id"],
+                           "result":"rejected"}, self.now)
+        self.assertEqual(self.state_of(notice["shipment_id"]), "ready")
+        self.auth.handle(self.request(notice["code"], "g2"), self.now)
+        self.auth.observe(occupied, self.now+29)
+        self.assertEqual(self.state_of(notice["shipment_id"]), "reserved")
+        self.auth.observe(occupied, self.now+30)
+        self.assertEqual(self.state_of(notice["shipment_id"]), "ready")
+
+    def test_admin_alerts_for_lockout_and_forced_door(self):
+        for i in range(3):
+            self.auth.handle(self.request("000000", f"bad{i}"), self.now)
+        forced = {"schema_version":4,"type":"event","device_id":DEVICE,"event":"state_changed","event_id":f"{DEVICE}:9",
+                  "from":"OCCUPIED","to":"FAULT","door_closed":False,"locker":1,"shipment_id":""}
+        self.auth.observe(forced, self.now)
+        self.auth.observe(forced, self.now)  # a redelivery is not a second break-in
+        self.assertEqual(len(self.auth.take_alerts()), 2)
+        self.assertEqual(self.auth.take_alerts(), [])
+
+    def test_refusal_names_the_reason(self):
+        self.assertIn("mất kết nối", self.auth.refusal(now=self.now))
+        data = snapshot()
+        data["lockers"][0]["state"] = "FAULT"
+        self.auth.observe(data, self.now)
+        self.assertIn("ngăn 1 đang lỗi", self.auth.refusal(1, self.now))
+
     def test_device_clock_offset_is_compensated(self):
         behind = 40  # the device clock is 40 s behind the server
         self.auth.observe(dict(snapshot(), timestamp=self.now-behind), self.now)

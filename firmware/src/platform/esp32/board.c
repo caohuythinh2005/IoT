@@ -122,6 +122,12 @@ static void set_status(void *ctx, unsigned i, locker_state_t state) {
 }
 static void alarm_on(void *ctx, uint32_t duration) {
   (void)ctx;
+  /* A short beep (key click, reminder) never cuts a longer alarm short. */
+  static uint64_t until;
+  uint64_t end = mono(NULL) + duration;
+  if (end < until)
+    return;
+  until = end;
   ledc_set_duty(LEDC_LOW_SPEED_MODE, LEDC_CHANNEL_0, volume_percent * BUZZER_MAX_DUTY / 100);
   ledc_update_duty(LEDC_LOW_SPEED_MODE, LEDC_CHANNEL_0);
   esp_timer_stop(alarm_timer);
@@ -171,6 +177,9 @@ bool esp_board_init(locker_hardware_t *port) {
                               .channel = LEDC_CHANNEL_0,
                               .timer_sel = LEDC_TIMER_0,
                               .duty = 0};
+#if CONFIG_LOCKER_BUZZER_ACTIVE_LOW
+  lc.flags.output_invert = 1; /* rest high, also after ledc_stop() */
+#endif
   if (ledc_timer_config(&lt) != ESP_OK || ledc_channel_config(&lc) != ESP_OK)
     return false;
   esp_timer_create_args_t args = {.callback = alarm_cutoff, .name = "alarm-cutoff"};

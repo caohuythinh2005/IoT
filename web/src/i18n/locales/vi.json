@@ -143,6 +143,7 @@
     "subtitle": "Đơn đã hoàn tất hoặc đã hủy không hiển thị. Mã lấy hàng không bao giờ hiện trên web.",
     "search": "Tìm theo email, số điện thoại, ngăn…",
     "count": "{count} đơn",
+    "sendFailed": "Chưa gửi được mã cho người nhận",
     "none": "Không có đơn nào."
   },
   "deposit": {
@@ -335,7 +336,10 @@
     "kind": {
       "SLOT_STATE": "Ngăn đổi trạng thái",
       "DEPOSIT_REQUESTED": "Shipper yêu cầu gửi hàng",
-      "DEPOSIT_REFUSED": "Từ chối gửi hàng (hết ngăn)",
+      "DEPOSIT_REFUSED": "Từ chối gửi hàng",
+      "CODE_SEND_FAILED": "Gửi mã cho người nhận bị lỗi",
+      "ADMIN_OPEN_ACCEPTED": "Tủ nhận lệnh mở cưỡng bức",
+      "ADMIN_OPEN_REJECTED": "Tủ từ chối lệnh mở cưỡng bức",
       "DEPOSIT_ACCEPTED": "Tủ nhận lệnh gửi hàng",
       "DEPOSIT_REJECTED": "Tủ từ chối lệnh gửi hàng",
       "CODE_SENT": "Đã gửi mã cho người nhận",

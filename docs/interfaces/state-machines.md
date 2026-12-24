@@ -15,6 +15,7 @@ stateDiagram-v2
   EMPTY --> ADMIN_OPEN: admin_open
   OCCUPIED --> ADMIN_OPEN: admin_open
   EXPIRED --> ADMIN_OPEN: admin_open
+  FAULT --> ADMIN_OPEN: admin_open
   ADMIN_OPEN --> EMPTY: door opened and closed, no parcel
   ADMIN_OPEN --> EXPIRED: door opened and closed, parcel present
   DEPOSITING --> FAULT: action window elapsed
@@ -42,15 +43,22 @@ Rules:
 
 - Only one lock pulse runs at a time across all compartments.
 - A door operation (`DEPOSITING`, `PICKING_UP`, `ADMIN_OPEN`) that does not complete within
-  `LOCKER_ACTION_MS` becomes `FAULT` (60 s default, 300 s in the ESP32 build).
+  `LOCKER_ACTION_MS` becomes `FAULT` (60 s default, 300 s in the ESP32 build). An `ADMIN_OPEN` whose
+  door never moved returns to the state it came from instead.
+- While `DEPOSITING` or `PICKING_UP` with the door shut, the lock releases again every
+  `LOCKER_REOPEN_MS`. With the door left open for 60 s the buzzer reminds every 10 s; a door forced
+  open in `OCCUPIED` or `EXPIRED` sounds the alarm.
+- The keypad takes a code only while some compartment is `OCCUPIED`.
 - Invariants are checked on every tick: an `EMPTY` compartment must be closed and empty; an `OCCUPIED`
   or `EXPIRED` compartment must be closed.
 - `reset_empty` only succeeds when the door is closed and no parcel is detected.
-- The door is read continuously; the parcel sensor is sampled every `LOCKER_PARCEL_OPEN_MS` (3 s)
-  while the door is open and every `LOCKER_PARCEL_CLOSED_MS` (20 s) while it is shut, plus once
-  `LOCKER_PARCEL_SETTLE_MS` (0.5 s) after the door shuts. An operation completes on that fresh sample;
-  if it does not show the expected result, the compartment stays busy until a later sample does, the
-  door is opened again, or the action window ends.
+- Door and parcel sensors are read continuously. A new parcel value counts only after holding for
+  `LOCKER_PARCEL_OPEN_STABLE_MS` (1 s) with the door open or `LOCKER_PARCEL_SHUT_STABLE_MS` (2 s) with
+  it shut; shorter dropouts are ignored. An operation completes on the confirmed value.
+- If shutting the door changes what was seen during a deposit or admin open, 5 s more are required
+  (`Check item`). Until confirmed, the lock is not released and nothing is decided. After 10 s without a
+  steady value the panel shows `Item sensor unsure` and a `sensor_unstable` event emails the
+  administrator.
 - The parcel sensor is ignored in `OCCUPIED` and `EXPIRED` (an opened door is still a fault at once)
   and during pickup until the door is shut again, where it only checks that nothing was left.
 - If something was left, the compartment stays `PICKING_UP` and the lock releases for `LOCKER_LOCK_MS`

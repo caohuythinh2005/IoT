@@ -14,7 +14,8 @@ typedef enum {
   APP_NOTICE_NO_SPACE,
   APP_NOTICE_RESET_FAILED,
   APP_NOTICE_SERVER_UNAVAILABLE,
-  APP_NOTICE_CLOCK_UNSET
+  APP_NOTICE_CLOCK_UNSET,
+  APP_NOTICE_NO_PARCEL
 } app_notice_t;
 typedef struct {
   locker_hardware_t hardware;
@@ -30,6 +31,8 @@ bool locker_app_healthy(const locker_app_t *app);
 const locker_controller_t *locker_app_controller(const locker_app_t *app);
 unsigned locker_app_selected(const locker_app_t *app);
 unsigned locker_app_input_length(const locker_app_t *app);
+/* True while some compartment holds a parcel locked in; only then does the keypad take a code. */
+bool locker_app_pickup_available(const locker_app_t *app);
 unsigned locker_app_pending_events(const locker_app_t *app);
 uint64_t locker_app_block_remaining(const locker_app_t *app);
 bool locker_app_demo_enabled(const locker_app_t *app);

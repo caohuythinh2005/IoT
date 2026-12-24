@@ -12,7 +12,7 @@ struct locker_app {
   edge_saved_t saved;
   bool healthy, dirty, armed[LOCKER_COUNT], alarm_started, online;
   unsigned selected, input_length;
-  uint64_t last_telemetry, last_event;
+  uint64_t last_telemetry, last_event, reminded_at;
   app_notice_t notice;
   uint64_t notice_at;
   char input[7], json[LOCKER_JSON_CAPACITY];

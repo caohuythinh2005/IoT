@@ -7,16 +7,16 @@
 #   web       Vite dev server             http://localhost:5173
 #
 # Usage: tools/stack.sh [start|stop|restart|clean-db|status|logs|firmware] [service ...]      (default: start)
-#   start     [service ...]   stop, clean old databases, build the Wokwi image and launch services
+#   start     [service ...]   stop, build the Wokwi image and launch services
 #   stop      [service ...]   stop them (also stops copies of ours started some other way)
-#   restart   [service ...]   stop, clean old databases, build the Wokwi image, then start
+#   restart   [service ...]   stop, build the Wokwi image, then start
 #   clean-db                  wipe backend SQLite databases (smart_locker.db, device.sqlite3)
 #   firmware                  build the ESP32 image with the Wokwi profile and stage it (simulation/build/wokwi)
 #   status                    show what is running
 #   logs      [service]       follow a service's log (all of them if none is given)
 #
 # Options:
-#   --keep-db                 do not wipe databases on start or restart
+#   --clean-db                wipe the databases on start or restart (they are kept by default)
 #   --skip-firmware           skip building the Wokwi image
 #
 # Logs and pid files live in .run/ (git-ignored). Start Wokwi yourself from VS Code afterwards.
@@ -197,7 +197,7 @@ status() {
 cmd=""
 build_fw=0
 skip_fw=0
-clean_db=1
+clean_db=0 # keep the databases: they hold the parcels now in the cabinet
 raw_services=()
 
 for arg in "$@"; do
