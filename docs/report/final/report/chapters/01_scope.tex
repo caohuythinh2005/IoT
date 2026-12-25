@@ -67,3 +67,28 @@ So với đề xuất ban đầu, nhóm điều chỉnh bốn yêu cầu. NFR1 t
 server qua Internet. NFR2 trước là báo quản trị viên trong 5\,s, nay là 1 phút vì cảnh báo đi qua email. NFR3 trước là nguồn dự phòng 3 giờ, nay chuyển sang hướng phát triển vì
 chưa lắp UPS. NFR5 trước là 7 ngày và 50 lần nhập mã, nay giảm xuống mức trên vì thời gian thử nghiệm có hạn.
 Mức độ đáp ứng từng yêu cầu được trình bày ở Mục~\ref{sec:compliance}.
+
+\section{Yêu cầu bảo mật}
+\label{sec:security-req}
+
+NFR2 và NFR4 được chi tiết hóa thành 7 yêu cầu bảo mật cho toàn hệ thống. Biện pháp và cách kiểm chứng từng yêu cầu nằm ở
+Mục~\ref{sec:security}.
+
+\begin{table}[H]
+    \centering
+    \caption{Yêu cầu bảo mật}
+    \label{tab:security-req}
+    \begin{tabularx}{\linewidth}{@{}l P{3.4cm} Y P{4.2cm}@{}}
+        \toprule
+        Mã & Yêu cầu & Nội dung & Nguy cơ cần chặn \\
+        \midrule
+        BM1 & Mã khó đoán & 6 số ngẫu nhiên; sai 3 lần thì khóa 120\,s & Thử lần lượt các mã tại tủ \\\rowline
+        BM2 & Không lộ mã & Không lưu mã ở dạng đọc được, không hiện trên web & Lộ cơ sở dữ liệu \\\rowline
+        BM3 & Mã dùng một lần & Mỗi mã chỉ mở tủ một lần, hết hạn sau 24 giờ & Dùng lại mã cũ \\\rowline
+        BM4 & Chống phát lại lệnh & Mỗi lệnh mở chỉ chạy một lần và có thời hạn & Gửi lại lệnh cũ để mở tủ \\\rowline
+        BM5 & Mã hóa đường truyền & Mọi kết nối qua Internet đều dùng TLS & Nghe lén, sửa bản tin \\\rowline
+        BM6 & Xác thực, phân quyền & Phải đăng nhập; chỉ quản trị viên được mở khẩn cấp và xem nhật ký & Người lạ điều khiển tủ \\\rowline
+        BM7 & Cảnh báo xâm nhập & Báo quản trị viên khi bị dò mã hoặc cạy cửa & Phá tủ mà không ai biết \\
+        \bottomrule
+    \end{tabularx}
+\end{table}

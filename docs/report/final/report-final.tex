@@ -1,4 +1,4 @@
-% Build with LuaLaTeX (three passes) from docs/report/
+% Build with LuaLaTeX (three passes) from docs/report/final/
 \RequirePackage{fix-cm}
 \documentclass[a4paper,10pt]{report}
 \usepackage{fontspec}
@@ -18,7 +18,7 @@
 \usepackage{hyperref}
 \newcommand{\diagramfont}{\sffamily\footnotesize}
 \newcommand{\diagramlabel}{\sffamily\scriptsize}
-\input{config/diagram-styles}
+\input{../common/config/diagram-styles}
 \input{report/course_info}
 \hypersetup{hidelinks,bookmarksnumbered=true,pdftitle={Hệ thống tủ đồ thông minh - Báo cáo bài tập lớn},pdfauthor={\StudentAuthors}}
 \setlength{\parindent}{0pt}
@@ -55,7 +55,9 @@
 \input{report/titlepage}
 \pagenumbering{roman}
 \input{report/preface}
-\tableofcontents
+{\setlength{\parskip}{0pt}\tableofcontents
+\listoffigures
+\let\clearpage\relax\listoftables}
 \clearpage
 \pagenumbering{arabic}
 \input{report/chapters/01_scope}

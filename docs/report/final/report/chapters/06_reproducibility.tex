@@ -1,5 +1,27 @@
 \chapter{Tái lập và kết luận}
 
+\section{Cấu trúc mã nguồn}
+
+\begin{table}[H]
+\centering
+\caption{Các thư mục chính trong mã nguồn}
+\begin{tabularx}{\linewidth}{@{}l Y@{}}
+\toprule
+Thư mục & Nội dung \\
+\midrule
+\Path{firmware/} & Firmware C11 cho ESP32 và test \\\rowline
+\Path{simulation/} & Trình mô phỏng PC, dự án Wokwi, cầu nối MQTT \\\rowline
+\Path{backend/} & Backend FastAPI và test \\\rowline
+\Path{web/} & Giao diện web React \\\rowline
+\Path{android/} & Ứng dụng Android \\\rowline
+\Path{connectivity/} & Cấu hình broker, Mailpit và đặc tả giao thức MQTT \\\rowline
+\Path{hardware/} & Bản vẽ tủ, danh sách cắt và linh kiện \\\rowline
+\Path{docs/} & Tài liệu kỹ thuật, báo cáo và slide giữa kỳ, cuối kỳ \\\rowline
+\Path{tools/} & Script chạy, kiểm thử và chẩn đoán \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
 \section{Tái lập kết quả}
 \begin{enumerate}
   \item Lấy mã nguồn tại \url{https://github.com/caohuythinh2005/IoT}, nhánh \texttt{main}.
@@ -43,7 +65,7 @@ vụ một tủ.
 
 \begin{itemize}
     \item Chưa có nguồn dự phòng: mất điện thì tủ ngừng hoạt động.
-    \item Độ trễ mở khóa mới đo một lần, sát mục tiêu 3\,s. Đợt thử độ tin cậy mới kéo dài 8 giờ với 30 lượt, đếm bằng tay.
+    \item Độ trễ mở khóa mới đo một lần, sát mục tiêu 3\,s.
     \item Tủ cần mạng để kiểm tra mã. Mất Internet thì người nhận không lấy được hàng.
     \item Cơ sở dữ liệu ở xa từng làm web cập nhật chậm khi backend chạy trên laptop. Trong 4 lần chạy trên cloud, nhóm không gặp lại
           hiện tượng này, nhưng chưa thử với nhiều bản tin đến cùng lúc.

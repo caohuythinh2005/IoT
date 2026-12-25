@@ -1,0 +1,405 @@
+\chapter{Thiết kế chi tiết}
+
+\section{Quy trình gửi và lấy hàng}
+
+\begin{figure}[H]
+    \centering
+    \resizebox{\linewidth}{!}{\input{figures/quy-trinh-final}}
+    \caption{Trình tự gửi hàng và lấy hàng}
+    \label{fig:seq}
+\end{figure}
+
+Hai điểm quan trọng trong Hình~\ref{fig:seq}:
+
+\begin{itemize}
+    \item Mã chỉ được sinh ở bước 5, sau khi tủ báo đã có hàng và cửa đã đóng. Shipper bấm gửi nhưng không bỏ
+          hàng vào thì người nhận không nhận được mã.
+    \item Đơn chỉ hoàn tất ở bước 10, khi ngăn trống và cửa đã đóng. Việc khóa mở chưa đủ để kết luận người nhận
+          đã lấy hàng.
+\end{itemize}
+
+\section{Phần cứng}
+
+\begin{table}[H]
+    \centering
+    \caption{Linh kiện của tủ thật 1 ngăn}
+    \begin{tabularx}{\linewidth}{@{}P{3.4cm} P{5cm} Y@{}}
+        \toprule
+        Khối & Linh kiện & Ghi chú \\
+        \midrule
+        Điều khiển & ESP32 DevKit V1, WROOM-32 & Có sẵn Wi-Fi 2,4\,GHz \\\rowline
+        Cảm biến cửa & Công tắc từ MC-38 & Đứt dây thì báo cửa mở \\\rowline
+        Cảm biến hàng & Hồng ngoại FC-51 & Cấp 3,3\,V, mức thấp khi có vật \\\rowline
+        Đọc cảm biến & 74HC165 & Một IC đọc 8 tín hiệu, đủ cho 4 ngăn \cite{hc165} \\\rowline
+        Khóa & Khóa chốt 12\,V, module MOSFET & Có diode 1N4007 chống xung ngược \cite{diode} \\\rowline
+        Nhập liệu & Bàn phím màng 4$\times$4 & Quét 5\,ms một lần \\\rowline
+        Hiển thị, báo hiệu & LCD 20$\times$4 I$^2$C, LED WS2812, còi thụ động & LCD ở địa chỉ 0x27 \cite{hd44780,ws2812} \\\rowline
+        Nguồn & Adapter 12\,V, LM2596 & Khóa dùng 12\,V, phần còn lại dùng 5\,V và 3,3\,V \cite{lm2596} \\\rowline
+        Vỏ tủ & Formex 5\,mm & Kích thước ngoài 400$\times$400$\times$400\,mm \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \begin{minipage}[t]{.48\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{assets/locker-open.jpg}\\[3pt]
+        {\small (a) Ngăn đang mở, bên trong có hàng}
+    \end{minipage}\hfill
+    \begin{minipage}[t]{.48\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{assets/locker-keypad.jpg}\\[3pt]
+        {\small (b) Màn hình chờ nhập mã và bàn phím}
+    \end{minipage}
+    \caption{Tủ thật 1 ngăn, ảnh cắt từ video ngày 25/12/2026}
+    \label{fig:cabinet}
+\end{figure}
+
+Hình~\ref{fig:cabinet} là tủ thật. Ngăn chứa hàng ở bên trái, cảm biến hồng ngoại đặt ở sàn ngăn. Bảng điều khiển ở bên phải
+gồm màn hình LCD, bàn phím và mạch ESP32 ở phía dưới.
+
+\subsection*{Thiết kế vỏ tủ}
+
+Nhóm làm một công cụ web để thiết kế vỏ tủ \cite{formex}. Khi nhập kích thước, công cụ dựng mô hình 3D, tính danh sách tấm cần cắt và
+gợi ý vị trí lắp linh kiện (Hình~\ref{fig:cabinet3d}).
+
+\begin{figure}[H]
+    \centering
+    \begin{minipage}[b]{.36\linewidth}
+        \centering
+        \includegraphics[height=4.6cm]{assets/cabinet-3d.png}\\[3pt]
+        {\small (a) Tủ đã lắp}
+    \end{minipage}\hspace{.04\linewidth}
+    \begin{minipage}[b]{.5\linewidth}
+        \centering
+        \includegraphics[height=4.6cm]{assets/cabinet-panels.png}\\[3pt]
+        {\small (b) Các tấm tách rời}
+    \end{minipage}
+    \caption{Mô hình 3D của tủ 1 ngăn. Ắc quy trong khoang điện là phương án thiết kế, chưa lắp trên tủ thật}
+    \label{fig:cabinet3d}
+\end{figure}
+
+Tủ chia thành hai phần: ngăn chứa hàng có lòng 195$\times$390$\times$390\,mm (rộng, cao, sâu) và cột điều khiển rộng 190\,mm.
+Phía dưới cột điều khiển là khoang điện cao 145\,mm.
+
+\begin{table}[H]
+    \centering
+    \caption{Danh sách tấm Formex 5\,mm theo thiết kế, kích thước làm tròn 10\,mm}
+    \label{tab:panels}
+    \begin{tabularx}{\linewidth}{@{}c P{3.6cm} P{2.9cm} c Y@{}}
+        \toprule
+        Mã & Chi tiết & Dài $\times$ rộng (mm) & Số lượng & Ghi chú \\
+        \midrule
+        A & Hông tủ & 400 $\times$ 400 & 2 & Cao và sâu hết thân tủ \\\rowline
+        B & Nóc tủ & 400 $\times$ 390 & 1 & Kẹp giữa hai hông \\\rowline
+        C & Đáy tủ & 400 $\times$ 390 & 1 & Kẹp giữa hai hông \\\rowline
+        D & Vách đứng chính & 390 $\times$ 390 & 1 & Tách cột điều khiển, lùi 5\,mm làm gờ chặn cửa \\\rowline
+        E & Đợt khoang điện & 390 $\times$ 190 & 1 & Lùi 5\,mm làm gờ chặn cửa \\\rowline
+        F & Mặt bảng điều khiển & 240 $\times$ 190 & 1 & Khoét lỗ LCD, LED và khe cáp bàn phím \\\rowline
+        G & Cửa khoang điện & 180 $\times$ 140 & 1 & Khe 5\,mm hai bên, 2,5\,mm trên dưới \\\rowline
+        H & Cửa ngăn & 380 $\times$ 190 & 1 & Khe 2,5\,mm hai bên, 5\,mm trên dưới \\\rowline
+        I & Tấm hậu & 390 $\times$ 390 & 1 & Lọt giữa hai hông, nóc và đáy \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+Tổng cộng có 10 tấm, dùng khoảng 1,2\,m$^2$, tức 39\% của một tấm Formex khổ 1220$\times$2440\,mm. Phần thân dày 5\,mm không đủ để bắt
+vít vào cạnh tấm nên thiết kế dùng keo và ke góc.
+
+\subsection*{Vị trí lắp linh kiện}
+
+\begin{table}[H]
+    \centering
+    \caption{Vị trí lắp và gia công theo thiết kế \cite{formex}}
+    \label{tab:placement}
+    \begin{tabularx}{\linewidth}{@{}P{3.6cm} P{5.2cm} Y@{}}
+        \toprule
+        Linh kiện & Vị trí & Gia công, lưu ý \\
+        \midrule
+        ESP32 & Khoang điện, trên tấm hậu & 4 cọc đồng M3, cách tấm hậu khoảng 8\,mm \\\rowline
+        LM2596 & Khoang điện, trên tấm hậu & Chỉnh đúng 5\,V bằng đồng hồ trước khi nối ESP32 và LCD \\\rowline
+        MOSFET, mạch chuyển mức, 74HC165 & Khoang điện, trên tấm hậu & Mỗi khóa một module MOSFET \\\rowline
+        Adapter 12\,V & Ngoài tủ, cắm vào jack DC ở tấm hậu & Lỗ $\varnothing$8\,mm trên tấm hậu \\\rowline
+        LCD 20$\times$4 & Mặt bảng điều khiển, phía trên & Khoét lỗ 97$\times$40\,mm, bắt 4 vít M3 \\\rowline
+        Bàn phím 4$\times$4 & Mặt bảng điều khiển, dưới LCD & Dán mặt trước, xẻ khe 20$\times$3\,mm luồn cáp \\\rowline
+        LED WS2812 & Mặt bảng điều khiển, dưới bàn phím & Lỗ $\varnothing$8\,mm \\\rowline
+        Còi & Mặt sau của bảng điều khiển & Vài lỗ $\varnothing$2\,mm để thoát tiếng \\\rowline
+        Khóa chốt 12\,V & Vách phải của ngăn, ngang giữa cửa & Lưỡi chốt móc vào ke chặn sau cửa \\\rowline
+        MC-38 & Dưới nóc ngăn, sát mép cửa & Nửa nam châm dán sau cửa, khe dưới 10\,mm \\\rowline
+        Cảm biến hồng ngoại & Giữa nóc ngăn, chiếu xuống & Tủ thật dùng FC-51 đặt ở sàn ngăn \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+Dây khóa và cảm biến đi qua lỗ $\varnothing$20\,mm ở vách đứng chính, sát tấm hậu. Dây từ bảng điều khiển đi xuống khoang điện qua
+khe 40$\times$20\,mm ở mép sau của đợt.
+
+\subsection*{Đấu mạch}
+
+\begin{figure}[H]
+    \centering
+    \resizebox{\linewidth}{!}{\input{figures/dau-mach-final}}
+    \caption{Sơ đồ đấu mạch của tủ 1 ngăn. Số trên đường nối là chân GPIO của ESP32, mọi GND nối chung}
+    \label{fig:wiring}
+\end{figure}
+
+\begin{table}[H]
+    \centering
+    \caption{Phân bổ chân ESP32 cho tủ 1 ngăn}
+    \begin{tabular}{l l}
+        \toprule
+        Chức năng & GPIO \\
+        \midrule
+        Khóa ngăn 1 & 4 \\\rowline
+        Bàn phím, hàng 1--4 & 13, 14, 27, 26 \\\rowline
+        Bàn phím, cột 1--4 & 25, 33, 32, 23 \\\rowline
+        74HC165: nạp, xung nhịp, dữ liệu & 16, 17, 34 \\\rowline
+        LCD: SDA, SCL & 21, 22 \\\rowline
+        LED trạng thái, còi & 2, 15 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+Chân GPIO của ESP32 không chịu được 5\,V. Vì vậy 74HC165 và FC-51 được cấp 3,3\,V, còn đường I$^2$C của LCD được
+thiết kế đi qua mạch chuyển mức.
+
+Khi lắp mạch (Hình~\ref{fig:wiring}), nhóm chú ý các điểm sau:
+
+\begin{itemize}
+    \item \textbf{Tách nguồn:} đường 12\,V chỉ đi tới LM2596 và module MOSFET, không đưa lên breadboard.
+    \item \textbf{Khóa:} diode 1N4007 mắc song song với cuộn khóa, vạch quay về cực dương.
+    \item \textbf{Cảm biến cửa:} MC-38 nối giữa ngõ A của 74HC165 và 3,3\,V, có điện trở 10\,k$\Omega$ kéo xuống GND. Khi đứt dây,
+          tủ hiểu là cửa đang mở.
+    \item \textbf{Cảm biến hàng:} ngõ ra của FC-51 nối thẳng vào ngõ B, mức thấp nghĩa là có hàng.
+    \item \textbf{Chiều tín hiệu:} dữ liệu lấy ở chân 7 (ngõ ra đảo) của 74HC165, nhờ vậy không cần thêm transistor đảo.
+    \item \textbf{Ngõ không dùng:} các ngõ C đến H dành cho ngăn 2--4 được nối cố định vào GND hoặc 3,3\,V, không thả nổi.
+\end{itemize}
+
+Hai cảm biến bổ sung cho nhau: công tắc từ không biết trong ngăn có hàng hay không, cảm biến hồng ngoại không biết
+cửa đã đóng hay chưa. Hệ thống chỉ kết luận khi có đủ cả hai thông tin.
+
+\section{Firmware}
+
+Firmware viết bằng C11 trên ESP-IDF 5.3. Phần lõi không gọi trực tiếp thư viện của ESP32 mà đi qua các giao diện
+phần cứng. Nhờ vậy cùng một mã nguồn chạy được trên tủ thật, trên mô phỏng Wokwi \cite{wokwi} và trên PC để kiểm thử.
+
+\begin{figure}[H]
+    \centering
+    \resizebox{0.95\linewidth}{!}{\input{figures/trang-thai-final}}
+    \caption{Các chuyển trạng thái chính của một ngăn}
+    \label{fig:state}
+\end{figure}
+
+\begin{table}[H]
+    \centering
+    \caption{Các phần của firmware}
+    \begin{tabularx}{\linewidth}{@{}l Y@{}}
+        \toprule
+        Thư mục trong \Path{firmware/src} & Nhiệm vụ \\
+        \midrule
+        \Path{app} & Vòng lặp chính, điều phối các phần còn lại, lưu và khôi phục trạng thái \\\rowline
+        \Path{locker} & Máy trạng thái của ngăn, điều khiển khóa, xử lý cảm biến \\\rowline
+        \Path{panel} & Nội dung màn hình LCD, quét và chống rung bàn phím \\\rowline
+        \Path{protocol} & Đọc và tạo bản tin JSON, từ chối bản tin sai định dạng \\\rowline
+        \Path{edge} & Hàng đợi sự kiện chưa gửi và bản tin trạng thái \\\rowline
+        \Path{config} & Giá trị cấu hình mặc định \\\rowline
+        \Path{platform} & Phần riêng của ESP32 và phần cứng giả lập trên PC \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+Mỗi ngăn là một máy trạng thái gồm 7 trạng thái (Hình~\ref{fig:state}). Các cơ chế an toàn chính:
+
+\begin{itemize}
+    \item \textbf{Khóa:} mỗi lần mở cấp điện 3\,s, có bộ định thời phần cứng độc lập để ngắt. Mỗi lúc chỉ một khóa có điện.
+    \item \textbf{Ghi trước khi mở:} kết quả lệnh được lưu vào bộ nhớ trước khi mở khóa. Nếu cùng một lệnh đến lần hai,
+          tủ trả lại kết quả cũ mà không mở nữa.
+    \item \textbf{Lọc nhiễu cảm biến:} giá trị cảm biến hàng chỉ được công nhận khi ổn định 1\,s lúc cửa mở hoặc 2\,s
+          lúc cửa đóng. Sau 10\,s vẫn không ổn định, tủ gửi cảnh báo.
+    \item \textbf{Mất kết nối:} sự kiện được xếp hàng, tối đa 32 sự kiện, và gửi lại đến khi backend xác nhận.
+\end{itemize}
+
+\section{Giao tiếp MQTT}
+
+Các topic có dạng \texttt{locker/<mã tủ>/<kênh>}, nội dung là JSON \cite{json} theo định dạng phiên bản 4 của nhóm.
+Tủ dùng thư viện ESP-MQTT \cite{espmqtt}, backend dùng Paho \cite{paho}, cả hai chạy MQTT 3.1.1.
+
+\begin{table}[H]
+    \centering
+    \caption{Các kênh MQTT}
+    \begin{tabularx}{\linewidth}{@{}l l Y@{}}
+        \toprule
+        Kênh & Chiều & Nội dung \\
+        \midrule
+        \texttt{state} & Tủ $\to$ backend & Trạng thái đầy đủ, 5\,s một lần \\\rowline
+        \texttt{events} & Tủ $\to$ backend & Sự kiện, gửi lại đến khi được xác nhận \\\rowline
+        \texttt{event\_ack} & Backend $\to$ tủ & Xác nhận đã lưu sự kiện \\\rowline
+        \texttt{auth\_request} & Tủ $\to$ backend & Mã người nhận vừa nhập \\\rowline
+        \texttt{auth\_response} & Backend $\to$ tủ & Cho phép, từ chối hoặc khóa bàn phím \\\rowline
+        \texttt{command} & Backend $\to$ tủ & Lệnh gửi hàng, mở khẩn cấp, đặt lại \\\rowline
+        \texttt{ack} & Tủ $\to$ backend & Kết quả thực hiện lệnh \\\rowline
+        \texttt{online} & Tủ $\to$ backend & Trực tuyến hoặc mất kết nối (Last Will) \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+Ví dụ yêu cầu lấy hàng do tủ gửi lên:
+
+{\small
+\begin{verbatim}
+{"schema_version": 4, "type": "access_request",
+ "device_id": "smart-locker-01",
+ "request_id": "0123456789abcdef0123456789abcdef",
+ "operation": "pickup", "code": "123456",
+ "expires_at": 1900000010}
+\end{verbatim}}
+
+Mỗi yêu cầu và lệnh có mã riêng cùng thời hạn tối đa 30\,s, nên bản tin cũ bị gửi lại không thể mở tủ.
+
+\section{Backend và cơ sở dữ liệu}
+
+Backend viết bằng Python FastAPI, chia thành các tầng: nhận yêu cầu HTTP, xử lý nghiệp vụ, truy cập dữ liệu và
+giao tiếp với tủ.
+
+\begin{table}[H]
+    \centering
+    \caption{Các bảng dữ liệu chính}
+    \begin{tabularx}{\linewidth}{@{}l Y@{}}
+        \toprule
+        Bảng & Nội dung \\
+        \midrule
+        \texttt{users} & Tài khoản, mật khẩu đã băm, vai trò \\\rowline
+        \texttt{locker\_slots} & Trạng thái mới nhất của từng ngăn \\\rowline
+        \texttt{system\_logs} & Nhật ký hoạt động và kết nối \\\rowline
+        \texttt{shipments} & Đơn hàng, mã đã băm, hạn dùng, trạng thái \\\rowline
+        \texttt{recipients} & Số điện thoại và email người nhận \\\rowline
+        \texttt{deliveries} & Email gửi mã đang chờ, nội dung được mã hóa \\\rowline
+        \texttt{access\_limits} & Số lần nhập sai và thời điểm hết khóa \\\rowline
+        \texttt{shipment\_history} & Lịch sử trạng thái đơn, dùng cho thống kê \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+Một đơn hàng bình thường đi qua các trạng thái: \texttt{pending} (chờ bỏ hàng), \texttt{ready} (đã có mã),
+\texttt{reserved} (nhập đúng mã), \texttt{opening} (đang lấy) và \texttt{completed} (hoàn tất). Đơn chuyển sang
+\texttt{cancelled} khi tủ từ chối lệnh, khi quá 30\,s tủ chưa thực hiện, hoặc khi quản trị viên mở ngăn.
+
+\subsection*{Nhiều backend cùng phục vụ một tủ}
+
+Trong quá trình phát triển, mỗi thành viên chạy backend trên máy mình nhưng cả nhóm chỉ có một tủ. Khi mỗi máy dùng
+SQLite riêng, máy này từ chối mã do máy kia cấp. Nhóm giải quyết như sau:
+
+\begin{itemize}
+    \item Các backend dùng chung một cơ sở dữ liệu PostgreSQL trên Aiven.
+    \item Tính năng shared subscription của EMQX giao mỗi yêu cầu cho đúng một backend.
+    \item Khóa trong cơ sở dữ liệu bảo đảm mỗi thời điểm chỉ một backend ghi.
+    \item Mỗi email gửi mã được một backend nhận việc. Nếu backend đó dừng giữa chừng, backend khác làm thay sau 60\,s.
+\end{itemize}
+
+Nhờ vậy, bản chạy trên Google Cloud Run và bản chạy trên máy của thành viên dùng được cùng một tủ.
+
+Cách khóa dùng advisory lock của PostgreSQL \cite{pg}. SQLite vẫn là lựa chọn mặc định khi phát triển và chạy test.
+
+\subsection*{REST API}
+
+Web và Android chỉ làm việc với backend qua REST API, địa chỉ gốc là \Path{/api/v1}. Trừ đăng nhập, các chức năng trong
+bảng dưới đều cần token JWT có hạn 1 ngày.
+
+\begin{table}[H]
+    \centering
+    \caption{Các REST API chính}
+    \begin{tabularx}{\linewidth}{@{}l l Y@{}}
+        \toprule
+        API & Quyền & Chức năng \\
+        \midrule
+        \texttt{POST /auth/login} & Không cần & Đăng nhập, nhận token \\\rowline
+        \texttt{GET /auth/me} & Đã đăng nhập & Thông tin tài khoản đang dùng \\\rowline
+        \texttt{GET /lockers} & Đã đăng nhập & Trạng thái các ngăn \\\rowline
+        \texttt{POST /packages/deposit} & Shipper, admin & Tạo đơn và mở ngăn để gửi hàng \\\rowline
+        \texttt{GET /packages/active} & Shipper, admin & Các đơn đang xử lý \\\rowline
+        \texttt{GET /packages/\{id\}} & Shipper, admin & Theo dõi một đơn đến khi hoàn tất \\\rowline
+        \texttt{GET /packages/commands/\{id\}} & Shipper, admin & Kết quả lệnh đã gửi xuống tủ \\\rowline
+        \texttt{GET /cabinet} & Đã đăng nhập & Đọc bố trí ngăn của tủ \\\rowline
+        \texttt{PUT /cabinet} & Admin & Sửa bố trí ngăn của tủ \\\rowline
+        \texttt{POST /lockers/\{id\}/force-open} & Admin & Mở khẩn cấp \\\rowline
+        \texttt{GET /admin/connection} & Admin & Kết nối giữa backend, broker và tủ \\\rowline
+        \texttt{GET /admin/stats}, \texttt{/admin/logs} & Admin & Thống kê và nhật ký \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+Ví dụ, \texttt{POST /packages/deposit} nhận số điện thoại, email người nhận và số ngăn (có thể bỏ trống). Backend trả lời ngay
+với mã 202 vì tủ chưa mở, kèm mã đơn và mã lệnh để ứng dụng hỏi tiếp kết quả:
+
+{\small
+\begin{verbatim}
+POST /api/v1/packages/deposit
+{"receiver_phone": "0900000000", "receiver_email": "nguoinhan@example.com",
+ "slot_id": 1}
+
+202 Accepted
+{"message": "Deposit requested; waiting for the device", "slot_id": 1,
+ "shipment_id": "...", "command_id": "...", "state": "pending"}
+\end{verbatim}}
+
+Yêu cầu bị từ chối với mã 409 khi không còn ngăn trống hoặc tủ mất kết nối, 422 khi dữ liệu sai và 503 khi mất kết nối tới broker.
+
+\section{Giao diện người dùng}
+
+Web viết bằng React và TypeScript, hỗ trợ tiếng Việt và tiếng Anh. Shipper có các trang tổng quan, gửi hàng và đơn
+đang xử lý. Quản trị viên có thêm cấu hình tủ, thống kê, kết nối thiết bị và nhật ký.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{assets/web-deposit.png}
+    \caption{Trang gửi hàng: hệ thống đề xuất ngăn theo kích thước kiện}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{assets/web-overview.png}
+    \caption{Trang tổng quan của quản trị viên}
+\end{figure}
+
+Ứng dụng Android viết bằng Kotlin và Jetpack Compose. Ứng dụng dùng chung REST API và có cùng chức năng với web, trừ phần
+nạp cấu hình qua USB. Hình~\ref{fig:android} là lần gửi hàng lúc 11:44 ngày 25/12/2026 với tủ thật, chụp trên máy ảo Android.
+
+\begin{figure}[H]
+    \centering
+    \setlength{\fboxsep}{0pt}
+    \fcolorbox{gray}{white}{\includegraphics[width=.21\linewidth]{assets/android-overview.png}}\hfill
+    \fcolorbox{gray}{white}{\includegraphics[width=.21\linewidth]{assets/android-parcel.png}}\hfill
+    \fcolorbox{gray}{white}{\includegraphics[width=.21\linewidth]{assets/android-code-sent.png}}\hfill
+    \fcolorbox{gray}{white}{\includegraphics[width=.21\linewidth]{assets/android-done.png}}
+    \caption{Ứng dụng Android, từ trái sang: tổng quan, chọn kiện, đã gửi mã, đơn hoàn tất}
+    \label{fig:android}
+\end{figure}
+
+\section{Bảo mật}
+\label{sec:security}
+
+Bảng~\ref{tab:security} nêu biện pháp và cách kiểm chứng cho từng yêu cầu ở Bảng~\ref{tab:security-req}.
+
+\begin{table}[H]
+    \centering
+    \caption{Biện pháp bảo mật và kiểm chứng}
+    \label{tab:security}
+    \begin{tabularx}{\linewidth}{@{}l P{2.7cm} Y P{4.6cm}@{}}
+        \toprule
+        Mã & Yêu cầu & Biện pháp & Kiểm chứng \\
+        \midrule
+        BM1 & Mã khó đoán & Sinh bằng bộ số ngẫu nhiên an toàn; sai 3 lần thì khóa 120\,s ở cả tủ và backend & Tủ thật khóa bàn phím sau 3 mã sai \\\rowline
+        BM2 & Không lộ mã & Cơ sở dữ liệu chỉ lưu HMAC-SHA256, khóa để ở ngoài; email chờ gửi được mã hóa và xóa sau khi gửi & Test tự động: cơ sở dữ liệu không chứa mã gốc \\\rowline
+        BM3 & Mã dùng một lần & Mã bị khóa trong một giao dịch khi được chấp nhận; hết hạn sau 24 giờ & Test tự động: nhập lại hoặc nhập mã hết hạn đều bị từ chối \\\rowline
+        BM4 & Chống phát lại lệnh & Lệnh có mã riêng, thời hạn tối đa 30\,s; tủ lưu các lệnh đã chạy vào flash & Test tự động: gửi lại lệnh cũ, tủ không mở, kể cả sau khi khởi động lại \\\rowline
+        BM5 & Mã hóa đường truyền & MQTT qua TLS, tủ kiểm tra chứng chỉ của broker; REST API qua HTTPS; PostgreSQL và Gmail qua TLS & Đang chạy trên tủ thật và cloud \\\rowline
+        BM6 & Xác thực, phân quyền & Broker yêu cầu tài khoản; mật khẩu băm PBKDF2-HMAC-SHA256 100.000 vòng, salt ngẫu nhiên; token JWT hạn 1 ngày; hai vai trò shipper và quản trị viên & Gọi thử API: thiếu token trả 401, shipper gọi API của quản trị viên trả 403 \\\rowline
+        BM7 & Cảnh báo xâm nhập & Tủ gửi sự kiện, backend gửi email cho quản trị viên & Dò mã: đã nhận email thật. Cạy cửa: test tự động \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+Các thuật toán theo chuẩn của IETF: HMAC \cite{hmac}, PBKDF2 \cite{pbkdf} và JWT \cite{jwt}. Có $10^6$ mã khả dĩ và mỗi 120\,s chỉ thử được 3 mã. Trong 24 giờ hiệu lực, kẻ gian thử được tối đa khoảng
+$3 \times 720 = 2160$ mã, tương đương xác suất trúng khoảng 0,2\% với một đơn đang chờ. Mỗi lần khóa bàn phím đều
+gửi cảnh báo cho quản trị viên nên có thể can thiệp sớm.

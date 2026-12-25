@@ -36,21 +36,21 @@ Bảng~\ref{tab:tech} tóm tắt các công nghệ chính và lý do lựa chọ
 \toprule
 Thành phần & Lựa chọn & Lý do \\
 \midrule
-Mạng & Wi-Fi 2,4\,GHz & Có sẵn trên ESP32; tủ đặt cố định, có điện lưới. BLE cần thêm gateway để ra Internet,
-LoRaWAN cần module riêng và ở Class A phải chờ cửa sổ nhận mới nhận được lệnh \\\rowline
+Mạng & Wi-Fi 2,4\,GHz & Có sẵn trên ESP32 \cite{esp32}; tủ đặt cố định, có điện lưới. BLE cần thêm gateway để ra Internet,
+LoRaWAN cần module riêng và ở Class A phải chờ cửa sổ nhận mới nhận được lệnh \cite{lorawan} \\\rowline
 Truyền tin & MQTT trên TLS & Server đẩy lệnh xuống tủ ngay, trong khi với HTTP tủ phải hỏi liên tục; có Last Will
 để biết tủ mất kết nối \cite{mqtt} \\\rowline
 Broker & EMQX Serverless & Đặt trên cloud nên tủ và backend không cần chung mạng; có sẵn TLS, tài khoản và shared
-subscription \cite{emqx} \\\rowline
+subscription \cite{emqx,emqxcloud} \\\rowline
 Firmware & C11, ESP-IDF 5.3 & Lõi tách khỏi phần cứng nên kiểm thử được trên PC \cite{idf} \\\rowline
-Backend & Python, FastAPI, REST API, JWT & Tự kiểm tra dữ liệu đầu vào và sinh tài liệu API \cite{fastapi} \\\rowline
+Backend & Python, FastAPI, REST API, JWT & Tự kiểm tra dữ liệu đầu vào và sinh tài liệu API \cite{fastapi,sqlalchemy,jwt} \\\rowline
 Triển khai & Docker, Google Cloud Run & Có sẵn HTTPS, web và Android dùng được từ mạng bất kỳ; luôn giữ một phiên bản chạy để duy
-trì kết nối MQTT \cite{cloudrun} \\\rowline
+trì kết nối MQTT \cite{docker,cloudrun} \\\rowline
 Cơ sở dữ liệu & PostgreSQL, SQLite & PostgreSQL khi nhiều backend dùng chung dữ liệu; SQLite là mặc định khi phát
-triển \\\rowline
-Gửi mã & Gmail SMTP & Người nhận chỉ cần có email, không cần cài ứng dụng \\\rowline
-Web & React, TypeScript, Vite & Mở bằng trình duyệt, không cần cài đặt \\\rowline
-Android & Kotlin, Jetpack Compose, Retrofit & Dùng chung REST API và file ngôn ngữ với web nên nghiệp vụ chỉ viết một lần ở backend \\
+triển \cite{aiven,psycopg,sqlite} \\\rowline
+Gửi mã & Gmail SMTP & Người nhận chỉ cần có email, không cần cài ứng dụng \cite{gmail,starttls} \\\rowline
+Web & React, TypeScript, Vite & Mở bằng trình duyệt, không cần cài đặt \cite{react,ts,vite,query} \\\rowline
+Android & Kotlin, Jetpack Compose, Retrofit & Dùng chung REST API và file ngôn ngữ với web nên nghiệp vụ chỉ viết một lần ở backend \cite{kotlin,compose,retrofit} \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -74,8 +74,8 @@ Gửi email & Gmail SMTP & 587, STARTTLS \\
 \end{tabularx}
 \end{table}
 
-Backend được đóng gói thành image Docker. Mật khẩu và khóa nằm trong Secret Manager, không nằm trong image hay mã nguồn.
-Khi phát triển, toàn bộ hệ thống chạy được trên một máy với broker cục bộ, SQLite và hộp thư giả lập Mailpit.
+Backend được đóng gói thành image Docker. Mật khẩu và khóa nằm trong Secret Manager \cite{secret}, không nằm trong image hay mã nguồn.
+Khi phát triển, toàn bộ hệ thống chạy được trên một máy với broker cục bộ, SQLite và hộp thư giả lập Mailpit \cite{mailpit}.
 
 \section{Chi phí}
 

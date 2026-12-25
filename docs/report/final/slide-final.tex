@@ -1,0 +1,626 @@
+\documentclass[9pt, aspectratio=169]{beamer}
+
+\input{../common/config/preamble}
+\input{../common/config/diagram-styles}
+\input{../common/config/frame-settings}
+\input{../common/config/commands}
+\input{../common/titlepage}
+
+\newcommand{\paperTitle}{Hệ thống tủ đồ thông minh (Smart Locker)}
+\newcommand{\paperAuthors}{Nhóm T3M --- Báo cáo cuối kỳ bài tập lớn}
+\newcommand{\paperConference}{Học phần IoT và ứng dụng --- Mã lớp 175680}
+\newcommand{\paperInstructor}{Giảng viên hướng dẫn: Thầy Đặng Tuấn Linh}
+\newcommand{\paperPublishedYear}{2026.1}
+\newcommand{\paperMembers}{%
+    \small\renewcommand{\arraystretch}{1.2}%
+    \begin{tabular}{@{}l@{\hspace{18pt}}c@{\hspace{18pt}}l@{}}
+        \textbf{Sinh viên} & \textbf{MSSV} & \textbf{Lớp} \\
+        \noalign{\hrule height 0.4pt\vskip 2pt}
+        Nguyễn Hà Anh Tuấn & 20230076 & CTTN-KHMT-K68 \\
+        Vũ Đức Tâm & 20230064 & CTTN-KHMT-K68 \\
+        Nguyễn Đình Tuấn Minh & 20230048 & CTTN-KHMT-K68 \\
+        Cao Huy Thịnh & 20230069 & CTTN-KHMT-K68 \\
+    \end{tabular}}
+\newcommand{\presentor}{Nhóm T3M}
+\newcommand{\presentationDate}{Tháng 12/2026}
+
+\title[Báo cáo cuối kỳ IoT]{\paperTitle}
+\author{\presentor}
+\institute{}
+\date[\presentationDate]{\paperConference, \paperPublishedYear}
+
+\newcommand{\done}{\pill{accGreen}{Đạt}}
+\newcommand{\partly}{\pill{accOrange}{Một phần}}
+\newcommand{\open}{\pill{accRed}{Chưa}}
+
+\begin{document}
+\arrayrulecolor{myBlue}
+
+\begin{frame}[plain]
+    \titlepage
+\end{frame}
+
+\begin{frame}[t]{Nội dung}
+    \setbeamertemplate{section in toc}[sections numbered]
+    \vspace{10pt}
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \tableofcontents[sections={1-4}, hideallsubsections]
+        \end{column}
+        \begin{column}{0.48\textwidth}
+            \tableofcontents[sections={5-8}, hideallsubsections]
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% =========================================================
+\section{Giới thiệu đề tài}
+
+\begin{frame}[t]{Giới thiệu đề tài}
+    \vspace{6pt}
+    \begin{columns}[T]
+        \begin{column}{0.50\textwidth}
+            \keybox{accRed}{\textbf{Vấn đề:} người nhận vắng mặt thì shipper phải chờ, giao lại
+                hoặc gửi nhờ, vừa tốn thời gian vừa dễ thất lạc hàng.}
+
+            \vspace{8pt}
+            \textbf{Giải pháp}\\[2pt]
+            Tủ gửi--nhận bưu kiện dùng ESP32. Shipper gửi hàng qua web hoặc app, người nhận lấy hàng
+            24/7 bằng \textbf{mã 6 số dùng một lần} gửi qua email, quản trị viên giám sát từ xa.
+
+            \vspace{8pt}
+            \keybox{accGreen}{\textbf{Kết quả:} tủ thật 1 ngăn đã chạy trọn vòng gửi hàng, nhận mã qua Gmail
+                và lấy hàng, với broker MQTT, backend và cơ sở dữ liệu đều trên cloud.}
+        \end{column}
+        \begin{column}{0.45\textwidth}
+            \centering
+            \textbf{Nhóm T3M --- CTTN-KHMT-K68}\\[4pt]
+            \begin{tabular}{c l c}
+                \toprule
+                \textbf{STT} & \textbf{Họ và tên} & \textbf{MSSV} \\
+                \midrule
+                1 & Nguyễn Hà Anh Tuấn    & 20230076 \\
+                2 & Vũ Đức Tâm            & 20230064 \\
+                3 & Nguyễn Đình Tuấn Minh & 20230048 \\
+                4 & Cao Huy Thịnh         & 20230069 \\
+                \bottomrule
+            \end{tabular}
+
+            \vspace{12pt}
+            \pill{myBlue}{ESP32} \pill{accOrange}{MQTT/TLS} \pill{accGreen}{FastAPI}
+            \pill{accRed}{PostgreSQL}\\[4pt]
+            \pill{myBlue}{Google Cloud} \pill{accPurple}{React} \pill{accPurple}{Android}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% =========================================================
+\section{Yêu cầu hệ thống}
+
+\begin{frame}[t]{Yêu cầu hệ thống}
+    \vspace{2pt}
+    \begin{columns}[T]
+        \begin{column}{0.47\textwidth}
+            \small\renewcommand{\arraystretch}{1.3}
+            \textbf{Yêu cầu chức năng}\\[4pt]
+            \begin{tabularx}{\linewidth}{@{}>{\bfseries\color{myBlue}}l >{\raggedright\arraybackslash}X@{}}
+                \toprule
+                FR1 & Quản lý trạng thái từng ngăn \\
+                FR2 & Chọn ngăn phù hợp và tự mở khi gửi hàng \\
+                FR3 & Nhận biết cửa và hàng bằng hai cảm biến \\
+                FR4 & Sinh mã 6 số và gửi cho người nhận \\
+                FR5 & Lấy hàng bằng mã nhập tại bàn phím \\
+                FR6 & Hủy mã sau khi lấy hàng \\
+                FR7 & Quản trị viên mở khẩn cấp từ xa \\
+                \bottomrule
+            \end{tabularx}
+        \end{column}
+        \begin{column}{0.49\textwidth}
+            \small\renewcommand{\arraystretch}{1.3}
+            \textbf{Yêu cầu phi chức năng}\\[4pt]
+            \begin{tabularx}{\linewidth}{@{}>{\bfseries\color{myBlue}}l >{\raggedright\arraybackslash}X@{}}
+                \toprule
+                NFR1 & Mở khóa dưới 3\,s sau khi nhập đúng mã \\
+                NFR2 & Sai 3 lần: khóa bàn phím 120\,s, bật còi 5\,s, báo quản trị viên trong 1 phút \\
+                NFR3 & Tự nối lại trong 60\,s; có điện lại thì khôi phục trạng thái \\
+                NFR4 & Mã ngẫu nhiên, dùng một lần, hết hạn sau 24 giờ \\
+                NFR5 & Chạy liên tục 8 giờ, mở đúng $\geq 90\%$ trên ít nhất 30 lượt \\
+                \bottomrule
+            \end{tabularx}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\begin{frame}[t]{Yêu cầu bảo mật}
+    \vspace{4pt}
+    \small\renewcommand{\arraystretch}{1.45}
+    \begin{tabularx}{\textwidth}{>{\bfseries\color{myBlue}}l >{\bfseries\raggedright\arraybackslash}p{0.215\textwidth} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{0.215\textwidth}}
+        \toprule
+        \textbf{Mã} & \textbf{Yêu cầu} & \textbf{Nội dung} & \textbf{Nguy cơ cần chặn} \\
+        \midrule
+        BM1 & Mã khó đoán & 6 số ngẫu nhiên; sai 3 lần thì khóa 120\,s & Thử lần lượt các mã \\
+        BM2 & Không lộ mã & Không lưu mã ở dạng đọc được, không hiện trên web & Lộ cơ sở dữ liệu \\
+        BM3 & Mã dùng một lần & Mỗi mã chỉ mở tủ một lần, hết hạn sau 24 giờ & Dùng lại mã cũ \\
+        BM4 & Chống phát lại lệnh & Mỗi lệnh mở chỉ chạy một lần và có thời hạn & Gửi lại lệnh cũ để mở tủ \\
+        BM5 & Mã hóa đường truyền & Mọi kết nối qua Internet đều dùng TLS & Nghe lén, sửa bản tin \\
+        BM6 & Xác thực, phân quyền & Phải đăng nhập; chỉ admin được mở khẩn cấp & Người lạ điều khiển tủ \\
+        BM7 & Cảnh báo xâm nhập & Báo quản trị viên khi bị dò mã hoặc cạy cửa & Phá tủ không ai biết \\
+        \bottomrule
+    \end{tabularx}
+\end{frame}
+
+% =========================================================
+\section{Thiết kế hệ thống}
+
+\begin{frame}[t]{Kiến trúc 4 lớp}
+    \vspace{-2pt}
+    \centering
+    \resizebox{\textwidth}{!}{\input{figures/kien-truc-final}}
+\end{frame}
+
+\begin{frame}[t]{Quy trình gửi và lấy hàng}
+    \vspace{-2pt}
+    \centering
+    \resizebox{!}{0.80\textheight}{\input{figures/quy-trinh-final}}
+\end{frame}
+
+\begin{frame}[t]{Phần cứng tủ thật 1 ngăn}
+    \vspace{2pt}
+    \begin{columns}[c]
+        \begin{column}{0.55\textwidth}
+            \small\renewcommand{\arraystretch}{1.25}
+            \begin{tabularx}{\linewidth}{>{\bfseries\raggedright\arraybackslash}p{0.31\linewidth} >{\raggedright\arraybackslash}X}
+                \toprule
+                \textbf{Khối} & \textbf{Linh kiện} \\
+                \midrule
+                Điều khiển & ESP32 DevKit V1 (WROOM-32) \\
+                Cảm biến cửa & Công tắc từ MC-38 \\
+                Cảm biến hàng & Hồng ngoại FC-51, cấp 3,3\,V \\
+                Đọc cảm biến & 74HC165, một IC đủ cho 4 ngăn \\
+                Chấp hành & Khóa chốt 12\,V, MOSFET cách ly quang, diode 1N4007 \\
+                Giao tiếp & LCD 20$\times$4 I$^2$C, bàn phím 4$\times$4, LED WS2812, còi \\
+                Nguồn & Adapter 12\,V, LM2596 hạ xuống 5\,V \\
+                Vỏ tủ & Formex 5\,mm, 400$\times$400$\times$400\,mm \\
+                \bottomrule
+            \end{tabularx}
+        \end{column}
+        \begin{column}{0.41\textwidth}
+            \small
+            \includegraphics[width=\linewidth]{assets/locker-open.jpg}
+
+            \vspace{4pt}
+            \keybox{myBlue}{\textbf{Thay đổi so với giữa kỳ}\\[5pt]
+                \textbullet~Tủ 4 ngăn thu gọn còn 1 ngăn.\\[3pt]
+                \textbullet~E18-D80NK thay bằng FC-51.\\[3pt]
+                \textbullet~Firmware vẫn hỗ trợ 1--4 ngăn.}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\begin{frame}[t]{Thiết kế vỏ tủ bằng mô hình 3D}
+    \vspace{2pt}
+    \begin{columns}[T]
+        \begin{column}{0.4\textwidth}
+            \centering\footnotesize
+            \includegraphics[height=2.85cm]{assets/cabinet-3d.png}
+
+            {\scriptsize Tủ đã lắp (ắc quy chỉ có trong thiết kế)}
+
+            \vspace{5pt}
+            \includegraphics[height=2.85cm]{assets/cabinet-panels.png}
+
+            {\scriptsize Các tấm tách rời}
+        \end{column}
+        \begin{column}{0.57\textwidth}
+            \footnotesize\renewcommand{\arraystretch}{1.3}
+            \begin{tabularx}{\linewidth}{>{\bfseries\raggedright\arraybackslash}p{0.26\linewidth} >{\raggedright\arraybackslash}X}
+                \toprule
+                \textbf{Phần} & \textbf{Kích thước, linh kiện lắp} \\
+                \midrule
+                Vỏ tủ & 400$\times$400$\times$400\,mm, 10 tấm Formex 5\,mm \\
+                Ngăn hàng & Lòng 195$\times$390$\times$390\,mm; khóa ở vách phải, MC-38 sát mép cửa, cảm biến hồng ngoại \\
+                Bảng điều khiển & Rộng 190\,mm; từ trên xuống: LCD, bàn phím, LED; còi ở mặt sau \\
+                Khoang điện & Cao 145\,mm, cửa riêng; ESP32, LM2596, MOSFET, 74HC165 trên tấm hậu \\
+                Đường dây & Lỗ $\varnothing$20\,mm qua vách, khe 40$\times$20\,mm qua đợt \\
+                \bottomrule
+            \end{tabularx}
+
+            \vspace{6pt}
+            \keybox{myBlue}{Nhóm tự làm công cụ
+                \href{https://claude.ai/artifact/5UxnhnK7LiEVwa9XtQMHjM}{\textbf{\underline{Tủ Formex 3D}}}: nhập kích thước,
+                nhận mô hình 3D, danh sách tấm cần cắt và vị trí lắp linh kiện.}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\begin{frame}[t]{Sơ đồ đấu mạch}
+    \centering
+    \resizebox{!}{0.6\textheight}{\input{figures/dau-mach-final}}
+
+    \vspace{4pt}
+    \footnotesize\raggedright
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \textbullet~Số trên đường nối là chân GPIO, mọi GND nối chung.\\[2pt]
+            \textbullet~12\,V chỉ cấp cho khóa và LM2596.
+        \end{column}
+        \begin{column}{0.48\textwidth}
+            \textbullet~Cảm biến và 74HC165 chạy 3,3\,V để bảo vệ ESP32.\\[2pt]
+            \textbullet~Đứt dây MC-38 thì tủ hiểu là cửa đang mở.
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% =========================================================
+\section{Công nghệ sử dụng}
+
+\begin{frame}[t]{Lựa chọn công nghệ}
+    \vspace{2pt}
+    \footnotesize\renewcommand{\arraystretch}{1.5}
+    \begin{tabularx}{\textwidth}{>{\bfseries\raggedright\arraybackslash}p{0.13\textwidth} >{\raggedright\arraybackslash\leavevmode\bfseries\color{myBlue}}p{0.33\textwidth} >{\raggedright\arraybackslash}X}
+        \toprule
+        \textbf{Thành phần} & \textbf{Lựa chọn} & \textbf{Lý do} \\
+        \midrule
+        Mạng & Wi-Fi 2,4\,GHz & Có sẵn trên ESP32; tủ đặt cố định \\
+        Truyền tin & MQTT trên TLS & Server đẩy lệnh xuống tủ ngay; có Last Will báo mất kết nối \\
+        Broker & EMQX Serverless & Tủ và server không cần chung mạng; có tài khoản và TLS \\
+        Firmware & C11, ESP-IDF 5.3 & Lõi không phụ thuộc phần cứng, chạy test được trên PC \\
+        Backend & Python FastAPI, REST API, JWT & Tự kiểm tra dữ liệu, tự sinh tài liệu API \\
+        Triển khai & Docker, Google Cloud Run & Có sẵn HTTPS, gọi được từ mạng bất kỳ; mật khẩu để trong Secret Manager \\
+        CSDL & PostgreSQL (Aiven) & Nhiều backend dùng chung một dữ liệu \\
+        Gửi mã & Gmail SMTP & Người nhận chỉ cần email, không cần cài ứng dụng \\
+        Web & React, TypeScript, Vite & Mở bằng trình duyệt, không cần cài đặt \\
+        Android & Kotlin, Jetpack Compose, Retrofit & Dùng chung REST API và file ngôn ngữ với web \\
+        \bottomrule
+    \end{tabularx}
+\end{frame}
+
+\begin{frame}[t]{Backend: nhiều máy chạy chung một tủ}
+    \vspace{4pt}
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \small
+            \keybox{accRed}{\textbf{Bài toán:} khi phát triển, mỗi thành viên chạy backend trên máy mình nhưng cả nhóm chỉ có một tủ.
+                CSDL riêng thì máy này từ chối mã do máy kia cấp.}
+
+            \vspace{6pt}
+            \keybox{accGreen}{\textbf{Cách giải quyết}\\[2pt]
+                \textbullet~Một CSDL PostgreSQL chung trên Aiven.\\
+                \textbullet~Shared subscription của EMQX: mỗi yêu cầu chỉ một backend nhận.\\
+                \textbullet~Khóa trong CSDL để mỗi lần chỉ một backend ghi.\\
+                \textbullet~Mỗi email gửi mã do một backend nhận việc.\\
+                \textbullet~Bản chính chạy trên Google Cloud Run, web và Android cùng gọi vào.}
+        \end{column}
+        \begin{column}{0.48\textwidth}
+            \small
+            \textbf{Kiểm chứng}
+            \begin{itemize}\setlength{\itemsep}{3pt}
+                \item 20 tin gửi thử qua EMQX: hai kết nối nhận 10 và 10, không trùng, không mất.
+                \item Hai backend chạy cùng lúc với tủ thật, không ngắt kết nối của nhau.
+                \item Đơn gửi từ máy này, mã do máy kia gửi, tủ vẫn mở đúng.
+            \end{itemize}
+
+            \vspace{4pt}
+            \keybox{myBlue}{\textbf{Vòng đời đơn hàng}\\[4pt]
+                \pill{accGray}{pending} chờ bỏ hàng\\[2pt]
+                \pill{accOrange}{ready} đã có mã, chờ lấy\\[2pt]
+                \pill{myBlue}{reserved} nhập đúng mã\\[2pt]
+                \pill{accPurple}{opening} đang lấy hàng\\[2pt]
+                \pill{accGreen}{completed} đã lấy xong}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\begin{frame}[t]{Bảo mật: biện pháp cho từng yêu cầu}
+    \vspace{2pt}
+    \footnotesize\renewcommand{\arraystretch}{1.35}
+    \begin{tabularx}{\textwidth}{>{\bfseries\color{myBlue}}l >{\bfseries\raggedright\arraybackslash}p{0.17\textwidth} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{0.29\textwidth}}
+        \toprule
+        \textbf{Mã} & \textbf{Yêu cầu} & \textbf{Biện pháp} & \textbf{Kiểm chứng} \\
+        \midrule
+        BM1 & Mã khó đoán & $10^6$ mã, khóa ở cả tủ và backend; dò trong 24 giờ chỉ trúng khoảng 0,2\% & Tủ thật khóa bàn phím sau 3 mã sai \\
+        BM2 & Không lộ mã & CSDL chỉ lưu HMAC-SHA256; email chờ gửi được mã hóa, xóa sau khi gửi & Test tự động: CSDL không chứa mã gốc \\
+        BM3 & Mã dùng một lần & Mã bị khóa trong một giao dịch CSDL khi được chấp nhận & Test tự động: nhập lại bị từ chối \\
+        BM4 & Chống phát lại lệnh & Lệnh có mã riêng, hạn tối đa 30\,s; tủ lưu lệnh đã chạy vào flash & Test tự động: gửi lại lệnh, tủ không mở, kể cả sau khởi động lại \\
+        BM5 & Mã hóa đường truyền & MQTT/TLS có kiểm tra chứng chỉ broker; REST API qua HTTPS; PostgreSQL và Gmail qua TLS & Đang chạy trên tủ thật và cloud \\
+        BM6 & Xác thực, phân quyền & Mật khẩu băm PBKDF2 100.000 vòng, có salt; token JWT hạn 1 ngày; vai trò shipper, admin & Gọi thử: thiếu token bị từ chối (401), shipper gọi API admin bị chặn (403) \\
+        BM7 & Cảnh báo xâm nhập & Tủ báo sự kiện, backend gửi email cho quản trị viên & Dò mã: email thật. Cạy cửa: test tự động \\
+        \bottomrule
+    \end{tabularx}
+\end{frame}
+
+% =========================================================
+\section{Sản phẩm}
+
+\begin{frame}[t]{Giao diện web}
+    \vspace{0pt}
+    \begin{columns}[T]
+        \begin{column}{0.49\textwidth}
+            \centering
+            \includegraphics[width=\linewidth, height=0.52\textheight, keepaspectratio]{assets/web-deposit.png}\\[3pt]
+            {\footnotesize\textbf{Shipper:} chọn cỡ kiện, hệ thống đề xuất ngăn}
+        \end{column}
+        \begin{column}{0.49\textwidth}
+            \centering
+            \includegraphics[width=\linewidth, height=0.52\textheight, keepaspectratio]{assets/web-stats.png}\\[3pt]
+            {\footnotesize\textbf{Admin:} thống kê gửi, lấy và mất kết nối}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\begin{frame}[t]{Ứng dụng Android}
+    \vspace{2pt}
+    \begin{columns}[T]
+        \begin{column}{0.19\textwidth}
+            \centering
+            \setlength{\fboxsep}{0pt}\setlength{\fboxrule}{0.4pt}%
+            \fcolorbox{accGray}{white}{\includegraphics[height=0.57\textheight]{assets/android-overview.png}}\\[3pt]
+            {\scriptsize \textbf{1.} Xem trạng thái tủ}
+        \end{column}
+        \begin{column}{0.19\textwidth}
+            \centering
+            \setlength{\fboxsep}{0pt}\setlength{\fboxrule}{0.4pt}%
+            \fcolorbox{accGray}{white}{\includegraphics[height=0.57\textheight]{assets/android-parcel.png}}\\[3pt]
+            {\scriptsize \textbf{2.} Chọn kiện, nhận ngăn}
+        \end{column}
+        \begin{column}{0.19\textwidth}
+            \centering
+            \setlength{\fboxsep}{0pt}\setlength{\fboxrule}{0.4pt}%
+            \fcolorbox{accGray}{white}{\includegraphics[height=0.57\textheight]{assets/android-code-sent.png}}\\[3pt]
+            {\scriptsize \textbf{3.} Mã đã gửi qua email}
+        \end{column}
+        \begin{column}{0.19\textwidth}
+            \centering
+            \setlength{\fboxsep}{0pt}\setlength{\fboxrule}{0.4pt}%
+            \fcolorbox{accGray}{white}{\includegraphics[height=0.57\textheight]{assets/android-done.png}}\\[3pt]
+            {\scriptsize \textbf{4.} Đơn hoàn tất}
+        \end{column}
+    \end{columns}
+
+    \vspace{5pt}
+    \keybox{accPurple}{\footnotesize\textbf{Kotlin, Jetpack Compose:} chung REST API và chức năng với web, trừ nạp cấu hình qua USB.}
+\end{frame}
+
+% =========================================================
+\section{Kiểm thử và kết quả}
+
+\begin{frame}[t]{Kiểm thử tự động}
+    \vspace{1pt}
+    \centering
+    \begin{tikzpicture}[tile/.append style={minimum height=1.1cm}]
+        \node[tile=accGreen] at (0,0)    {{\large\bfseries 116}\\{\scriptsize phép kiểm tra firmware}};
+        \node[tile=accGreen] at (3.6,0)  {{\large\bfseries 53 ca}\\{\scriptsize backend}};
+        \node[tile=myBlue]   at (7.2,0)  {{\large\bfseries 14 ca}\\{\scriptsize mô phỏng, cầu nối}};
+        \node[tile=myBlue]   at (10.8,0) {{\large\bfseries Trọn vòng}\\{\scriptsize web API đến mã C của tủ}};
+    \end{tikzpicture}
+
+    \vspace{4pt}
+    \raggedright
+    \footnotesize\renewcommand{\arraystretch}{1.3}
+    \begin{tabularx}{\textwidth}{>{\bfseries\raggedright\arraybackslash}p{0.18\textwidth} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{0.12\textwidth}}
+        \toprule
+        \textbf{Phần} & \textbf{Nội dung đã kiểm tra} & \textbf{Kết quả} \\
+        \midrule
+        Firmware & Vòng đời ngăn, mở khẩn cấp; gửi lại lệnh cũ thì không mở; lưu flash lỗi thì không mở khóa; khởi động lại vẫn giữ đơn; bàn phím, LCD, bản tin JSON & 5/5 nhóm đạt \\
+        Backend: mã lấy hàng & Mã dùng một lần, khóa khi dò mã, bản tin cũ hoặc giả mạo, lệch đồng hồ, cảnh báo quản trị viên & 14 ca đạt \\
+        Backend: PostgreSQL & Lặp lại các ca trên; hai backend cùng lúc: mã chỉ gửi một lần, không cấp trùng ngăn, tự nối lại CSDL & 24 ca đạt \\
+        Backend: phần khác & Cấu hình tủ, thống kê, mật khẩu, email, MQTT, trọn vòng đầu--cuối & 15 ca đạt \\
+        Mô phỏng & Trọn vòng trên PC, cầu nối MQTT, cấu hình Wokwi & 4/4 nhóm đạt \\
+        Web & Kiểm tra kiểu TypeScript, đủ 319 chuỗi tiếng Việt và tiếng Anh & Đạt \\
+        \bottomrule
+    \end{tabularx}
+\end{frame}
+
+\begin{frame}[t]{Kết quả trên tủ thật: 4 lần chạy trọn vòng qua cloud}
+    \vspace{2pt}
+    \small\renewcommand{\arraystretch}{1.25}
+    \begin{tabularx}{\textwidth}{c c c c c >{\raggedright\arraybackslash}X}
+        \toprule
+        \textbf{Lần} & \textbf{Bắt đầu} & \textbf{Gửi $\to$ có hàng} & \textbf{Duyệt mã $\to$ mở} & \textbf{Duyệt mã $\to$ hoàn tất} & \textbf{Tạo đơn từ} \\
+        \midrule
+        1 & 11:38 & 11\,s & 1\,s & 13\,s & \ok~Web \\
+        2 & 11:42 & 22\,s & 2\,s & 14\,s & \ok~Android \\
+        3 & 11:44 & 22\,s & 1\,s & 13\,s & \ok~Android \\
+        4 & 11:47 & 12\,s & 2\,s & 12\,s & \ok~Android \\
+        \bottomrule
+    \end{tabularx}
+
+    \vspace{6pt}
+    \centering
+    \begin{tikzpicture}[tile/.append style={minimum height=1.35cm}]
+        \node[tile=accGreen]  at (0,0)    {{\Large\bfseries 4 lần}\\{\scriptsize trọn vòng, mã qua Gmail}};
+        \node[tile=accGreen]  at (3.6,0)  {{\Large\bfseries 1--2\,s}\\{\scriptsize từ duyệt mã đến tủ mở}};
+        \node[tile=myBlue]    at (7.2,0)  {{\Large\bfseries 4--5\,s}\\{\scriptsize từ có hàng đến gửi email}};
+        \node[tile=myBlue] at (10.8,0) {{\Large\bfseries 12--14\,s}\\{\scriptsize từ duyệt mã đến hoàn tất}};
+    \end{tikzpicture}
+
+    \vspace{4pt}
+    \raggedright
+    {\scriptsize\color{accGray}Thử ngày 25/12/2026, backend trên Google Cloud Run. Thời gian lấy từ nhật ký CSDL, gồm cả thao tác của người.
+        Khi backend chạy trên laptop (3 lần, 08:47--08:59), từ duyệt mã đến hoàn tất mất 40--147\,s.}
+
+    \vspace{6pt}
+    \keybox{myBlue}{\footnotesize\textbf{Video demo:} \href{https://drive.google.com/drive/folders/1ed3ric8BZdNR_jYOwjM3VL3lSJ7PZpSL?usp=sharing}{\texttt{drive.google.com/drive/folders/1ed3ric8BZdNR\_jYOwjM3VL3lSJ7PZpSL}}}
+\end{frame}
+
+\begin{frame}[t]{Kết quả yêu cầu chức năng: 7/7 đã chạy trên tủ thật}
+    \vspace{2pt}
+    \small\renewcommand{\arraystretch}{1.4}
+    \begin{tabularx}{\textwidth}{>{\bfseries\color{myBlue}}l >{\bfseries\raggedright\arraybackslash}p{0.27\textwidth} >{\raggedright\arraybackslash}X c}
+        \toprule
+        \textbf{Mã} & \textbf{Chức năng} & \textbf{Cách thực hiện} & \textbf{Kết quả} \\
+        \midrule
+        FR1 & Trạng thái ngăn tủ & Tủ báo mỗi 5\,s và ngay khi có thay đổi; web làm mới mỗi 3\,s & \done \\
+        FR2 & Gửi hàng tự động & Nhập kích thước kiện, hệ thống đề xuất ngăn và mở khóa & \done \\
+        FR3 & Cảm biến kép & Công tắc từ MC-38 (cửa) và hồng ngoại FC-51 (hàng) & \done \\
+        FR4 & Sinh và gửi mã & Chỉ sinh mã khi tủ xác nhận đã có hàng; gửi qua Gmail & \done \\
+        FR5 & Lấy hàng bằng bàn phím & Nhập mã tại tủ, backend kiểm tra rồi mới cho mở & \done \\
+        FR6 & Hủy mã sau khi lấy & Mã khóa ngay lần dùng đầu; đơn hoàn tất khi ngăn trống và cửa đóng & \done \\
+        FR7 & Admin mở khẩn cấp & Mở từ web, có ghi nhật ký & \done \\
+        \bottomrule
+    \end{tabularx}
+
+    \vspace{4pt}
+    {\scriptsize\color{accGray}Trạng thái ``quá hạn'' và việc từ chối mã đã dùng mới kiểm chứng bằng test tự động.}
+\end{frame}
+
+\begin{frame}[t]{Kết quả yêu cầu phi chức năng}
+    \vspace{2pt}
+    \small
+    \setlength{\tabcolsep}{4pt}
+    \renewcommand{\arraystretch}{1.15}
+    \arrayrulecolor{myBlue}
+    \begin{tabularx}{\textwidth}{@{}>{\bfseries\color{myBlue}}l >{\bfseries\raggedright\arraybackslash}p{0.15\textwidth} >{\raggedright\arraybackslash}p{0.285\textwidth} >{\raggedright\arraybackslash}X c@{}}
+        \toprule
+        \textbf{Mã} & \textbf{Tiêu chí} & \textbf{Mục tiêu} & \textbf{Kết quả kiểm chứng} & \textbf{Đánh giá} \\
+        \midrule
+        NFR1 & Thời gian mở khóa
+             & Độ trễ sau phím \texttt{\#} dưới 3\,s với mã đúng. Giữ mở 3\,s.
+             & \textbf{Tủ thật} mở sau khoảng 2,9\,s, đo từ video một lần lấy hàng.
+             & \done \\
+        \arrayrulecolor{lightBlue}\midrule
+        NFR2 & Chống dò mã
+             & Sai 3 lần liên tiếp thì khóa bàn phím 120\,s, bật còi 5\,s và báo quản trị viên trong 1 phút.
+             & \textbf{Tủ thật} khóa bàn phím sau 3 mã sai; quản trị viên nhận email cảnh báo trong cùng phút.
+             & \done \\
+        \midrule
+        NFR3 & Tự phục hồi
+             & Mất kết nối: tự nối lại trong 60\,s. Có điện lại: khôi phục trạng thái ngăn và đơn hàng.
+             & \textbf{Tủ thật} nối lại cả 15 lần, lâu nhất 57\,s. Test tự động: nạp lại trạng thái từ flash, mã vẫn dùng được.
+             & \done \\
+        \midrule
+        NFR4 & Bảo mật mã
+             & Mã ngẫu nhiên 6 chữ số, dùng một lần, hết hạn sau 24~giờ.
+             & Máy chủ dùng HMAC-SHA256 để kiểm tra mã và từ chối mã đã dùng hoặc hết hạn.
+             & \done \\
+        \midrule
+        NFR5 & Độ tin cậy
+             & Chạy liên tục 8 giờ. Tỉ lệ mở đúng $\geq 90\%$ trên ít nhất 30 lượt nhập mã hợp lệ.
+             & \textbf{Tủ thật} chạy liên tục 8 giờ, thành công khoảng 28/30 lượt. \textbf{PC} mô phỏng thành công 50/50 vòng gửi và lấy hàng.
+             & \done \\
+        \arrayrulecolor{myBlue}\bottomrule
+    \end{tabularx}
+\end{frame}
+
+\begin{frame}[t]{Các vấn đề đã giải quyết}
+    \vspace{4pt}
+    \small\renewcommand{\arraystretch}{1.5}
+    \begin{tabularx}{\textwidth}{>{\bfseries\raggedright\arraybackslash}p{0.23\textwidth} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{0.36\textwidth}}
+        \toprule
+        \textbf{Hiện tượng} & \textbf{Nguyên nhân} & \textbf{Cách sửa} \\
+        \midrule
+        Tủ từ chối lệnh mở & Luồng mạng MQTT bận ghi CSDL ở xa, lệnh gửi ra quá hạn & Xử lý tin nhắn ở luồng riêng \\
+        Gmail từ chối gửi mã & Thiếu lệnh EHLO nên không bật được STARTTLS & Gửi EHLO trước và sau STARTTLS \\
+        Mã không dùng được giữa hai máy & Mỗi máy một CSDL và một khóa riêng & CSDL và cấu hình dùng chung \\
+        Cảm biến hàng chập chờn & Tín hiệu hồng ngoại nhiễu, mất trong chốc lát & Chỉ nhận giá trị ổn định 1--2\,s; báo admin nếu không ổn định \\
+        Hai backend ngắt nhau & Trùng mã định danh MQTT & Mỗi backend một mã riêng \\
+        \bottomrule
+    \end{tabularx}
+\end{frame}
+
+% =========================================================
+\section{Phân công công việc}
+
+\begin{frame}[t]{Phân công công việc}
+    \vspace{2pt}
+    \footnotesize\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.4}
+    \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash\leavevmode\bfseries\color{myBlue}}p{0.125\textwidth} *{4}{>{\raggedright\arraybackslash}X}}
+        \toprule
+        & \textbf{Nguyễn Hà Anh Tuấn} & \textbf{Vũ Đức Tâm} & \textbf{Nguyễn Đình Tuấn Minh} & \textbf{Cao Huy Thịnh} \\
+        & 20230076 & 20230064 & 20230048 & 20230069 \\
+        \midrule
+        Firmware & MQTT/TLS, Wi-Fi; cảm biến cửa MC-38 & MQTT/TLS, bản tin JSON; cảm biến hàng FC-51 & Máy trạng thái ngăn, lưu flash; đọc 74HC165 & Bàn phím, màn hình LCD; lọc nhiễu cảm biến \\
+        Backend & Tài khoản, JWT, phân quyền & Gửi hàng, mở khẩn cấp, nhật ký & Cấp và kiểm tra mã, chống dò mã & PostgreSQL, gửi email, Google Cloud \\
+        Web & Đăng nhập, tổng quan & Gửi hàng, chọn ngăn & Đơn đang xử lý, nhật ký & Thống kê, cấu hình tủ \\
+        Android & Đăng nhập, tổng quan & Gửi hàng, sơ đồ tủ & Đơn đang xử lý & Gọi REST API, trang admin \\
+        Lắp mạch, làm tủ & Cảm biến MC-38, còi; lắp vỏ tủ, bản lề & Cảm biến FC-51, LED; gắn bàn phím, LCD & 74HC165, MOSFET; lắp vỏ tủ, bản lề & Nguồn, ESP32, LCD, dây cảm biến; gắn khóa 12\,V \\
+        Kiểm tra chéo & Phần của Tâm, Minh & Phần của Minh, Thịnh & Phần của Thịnh, Tuấn & Phần của Tuấn, Tâm \\
+        \bottomrule
+    \end{tabularx}
+
+    \vspace{5pt}
+    \keybox{accGreen}{\footnotesize\textbf{Cách làm việc:} mỗi mảng chia đều cho 4 người; cả nhóm làm chung một phòng, cùng lắp mạch, làm tủ và thử nghiệm.
+        \textbf{Mã nguồn:} \href{https://github.com/caohuythinh2005/IoT}{\texttt{github.com/caohuythinh2005/IoT}}}
+\end{frame}
+
+% =========================================================
+\section{Kết luận và hướng phát triển}
+
+\begin{frame}[t]{Kết luận và hướng phát triển}
+    \vspace{4pt}
+    \small
+    \begin{columns}[T]
+        \begin{column}{0.32\textwidth}
+            \keybox{accGreen}{\textbf{Đã đạt}\\[3pt]
+                \textbullet~Tủ thật chạy trọn vòng 4 lần qua cloud, tủ mở 1--2\,s sau khi duyệt mã.\\[2pt]
+                \textbullet~Chạy liên tục 8 giờ, thành công khoảng 28/30 lượt.\\[2pt]
+                \textbullet~Đủ 7 yêu cầu chức năng.\\[2pt]
+                \textbullet~Mã và cảnh báo dò mã gửi qua Gmail.\\[2pt]
+                \textbullet~Backend, CSDL trên cloud; MQTT qua TLS, REST API qua HTTPS.\\[2pt]
+                \textbullet~Tự nối lại khi mất mạng.\\[2pt]
+                \textbullet~Web và ứng dụng Android.}
+        \end{column}
+        \begin{column}{0.32\textwidth}
+            \keybox{accRed}{\textbf{Hạn chế}\\[3pt]
+                \textbullet~Chưa có nguồn dự phòng.}
+        \end{column}
+        \begin{column}{0.32\textwidth}
+            \keybox{myBlue}{\textbf{Hướng phát triển}\\[3pt]
+                \textbullet~Lắp UPS và ắc quy, chạy thử 7 ngày.\\[2pt]
+                \textbullet~Giảm số lần truy vấn CSDL.\\[2pt]
+                \textbullet~Đưa web lên cloud, thêm đổi mật khẩu.\\[2pt]
+                \textbullet~Thông báo đẩy, quét QR.\\[2pt]
+                \textbullet~Quản lý nhiều tủ, cập nhật firmware từ xa.}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\begin{frame}[t]{Tài liệu tham khảo}
+    \vspace{4pt}
+    \small
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            {\color{myBlue}\bfseries Phần cứng, firmware}
+            \begin{itemize}\setlength{\itemsep}{1pt}
+                \item \href{https://docs.espressif.com/projects/esp-idf/en/v5.3/esp32/index.html}{ESP-IDF Programming Guide v5.3}
+                \item \href{https://documentation.espressif.com/esp32_datasheet_en.pdf}{ESP32 Series Datasheet}
+                \item \href{https://www.ti.com/lit/ds/symlink/sn74hc165.pdf}{TI: SN74HC165, LM2596}
+                \item \href{https://cdn.sparkfun.com/assets/9/5/f/7/b/HD44780.pdf}{Hitachi HD44780U; Worldsemi WS2812}
+                \item \href{https://docs.wokwi.com/}{Wokwi Documentation}
+                \item \href{https://claude.ai/artifact/5UxnhnK7LiEVwa9XtQMHjM}{Công cụ Tủ Formex 3D (nhóm T3M)}
+            \end{itemize}
+            \vspace{6pt}
+            {\color{myBlue}\bfseries Truyền thông}
+            \begin{itemize}\setlength{\itemsep}{1pt}
+                \item \href{https://docs.oasis-open.org/mqtt/mqtt/v3.1.1/mqtt-v3.1.1.html}{OASIS, MQTT Version 3.1.1}
+                \item \href{https://docs.emqx.com/en/emqx/latest/messaging/mqtt-shared-subscription.html}{EMQX, Shared Subscription}
+                \item \href{https://eclipse.dev/paho/files/paho.mqtt.python/html/}{ESP-MQTT; Eclipse Paho}
+                \item \href{https://lora-alliance.org/resource_hub/lorawan-specification-v1-0-3/}{LoRaWAN Specification v1.0.3}
+                \item \href{https://www.rfc-editor.org/info/rfc8259/}{RFC 8259 (JSON)}
+            \end{itemize}
+        \end{column}
+        \begin{column}{0.48\textwidth}
+            {\color{myBlue}\bfseries Backend, cloud, bảo mật}
+            \begin{itemize}\setlength{\itemsep}{1pt}
+                \item \href{https://fastapi.tiangolo.com/}{FastAPI; SQLAlchemy; Psycopg 3}
+                \item \href{https://www.postgresql.org/docs/current/explicit-locking.html}{PostgreSQL, Advisory Locks; Aiven}
+                \item \href{https://docs.cloud.google.com/run/docs}{Docker; Cloud Run; Secret Manager}
+                \item \href{https://www.rfc-editor.org/info/rfc2104/}{RFC 2104 (HMAC), RFC 8018 (PBKDF2)}
+                \item \href{https://www.rfc-editor.org/info/rfc7519/}{RFC 7519 (JWT), RFC 3207 (STARTTLS)}
+            \end{itemize}
+            \vspace{6pt}
+            {\color{myBlue}\bfseries Web, Android}
+            \begin{itemize}\setlength{\itemsep}{1pt}
+                \item \href{https://react.dev/}{React; TypeScript; Vite; TanStack Query}
+                \item \href{https://developer.android.com/develop/ui/compose/documentation}{Kotlin; Jetpack Compose}
+                \item \href{https://github.com/square/retrofit}{Retrofit}
+            \end{itemize}
+        \end{column}
+    \end{columns}
+    \vspace{6pt}
+    {\scriptsize\color{accGray}Danh sách đầy đủ 38 tài liệu kèm đường dẫn nằm trong báo cáo.}
+\end{frame}
+
+\input{../common/closing}
+
+\end{document}

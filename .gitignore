@@ -41,13 +41,13 @@ docs/how-it-works*
 .run/
 web/.npm-cache/
 # LaTeX build outputs
-docs/report/*.aux
-docs/report/*.log
-docs/report/*.nav
-docs/report/*.out
-docs/report/*.snm
-docs/report/*.toc
-docs/report/*.synctex.gz
+docs/report/**/*.aux
+docs/report/**/*.log
+docs/report/**/*.nav
+docs/report/**/*.out
+docs/report/**/*.snm
+docs/report/**/*.toc
+docs/report/**/*.synctex.gz
 
 # Android
 android/.gradle/

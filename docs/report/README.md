@@ -1,54 +1,43 @@
-# Báo cáo và slide – Hệ thống tủ đồ thông minh (Nhóm T3M)
+# Report and slides
 
-| File | Nội dung |
+LaTeX sources and PDFs of the course reports of team T3M (written in Vietnamese).
+
+| Directory | Content |
 |---|---|
-| `report-final.tex` / `.pdf` | **Báo cáo cuối kỳ** |
-| `slide-final.tex` / `.pdf` | **Slide cuối kỳ** (19 slide) |
-| `main.tex` / `.pdf` | Slide giữa kỳ, giữ nguyên để đối chiếu |
+| [`final/`](final/) | Final report and slides, December 2026 |
+| [`midterm/`](midterm/) | Midterm slides, November 2026, kept as presented |
+| [`common/`](common/) | Beamer settings, title page and closing slide used by both decks |
 
-Biên dịch bản cuối kỳ (chạy 3 lần để cập nhật mục lục):
+## Final
+
+| File | Content |
+|---|---|
+| [`final/report-final.pdf`](final/report-final.pdf) | Report, built from `report-final.tex` |
+| [`final/NhomT3M_Slide.pdf`](final/NhomT3M_Slide.pdf) | Slides, built from `slide-final.tex` |
+| `final/report/` | Course information, preface, references and one file per chapter |
+| `final/figures/`, `final/assets/` | Diagrams shared by the report and the slides; photos and screenshots |
+
+Build from `docs/report/final/`, three passes each to update the table of contents. The report needs
+LuaLaTeX and the TeX Gyre fonts.
 
 ```bash
-pdflatex slide-final.tex
+pdflatex -jobname=NhomT3M_Slide slide-final.tex
 lualatex report-final.tex
 ```
 
-- **Ảnh tủ thật:** đặt ảnh tại `assets/tu-that.jpg` rồi biên dịch lại, ảnh tự hiện ở phần phần cứng.
-- **Học phần, mã lớp, giảng viên, hệ:** khai báo trong `report/course_info.tex` (báo cáo) và đầu file `slide-final.tex` (slide).
-- Nội dung báo cáo nằm trong `report/chapters/`, mỗi chương một file; cần LuaLaTeX và font TeX Gyre.
-- Hai bản dùng chung sơ đồ `figures/*-final.tex` và kiểu vẽ `config/diagram-styles.tex`.
-- Số liệu thử nghiệm lấy từ bảng `shipment_history` và `system_logs` ngày 25/12/2026, riêng đợt thử 8 giờ, 28/30 lượt do nhóm đếm bằng tay.
+- Course, class and instructor: `final/report/course_info.tex` (report) and the top of `final/slide-final.tex` (slides).
+- Test results come from the `shipment_history` and `system_logs` tables on 25 December 2026. The 8-hour run
+  (28 of 30) was counted by hand.
 
-# Slide giữa kỳ
+## Midterm
 
-Slide Beamer dựng từ template LaTeX ở thư mục cha, trả lời đủ 8 ý trong `checklist.docx` (16 slide).
+| File | Content |
+|---|---|
+| [`midterm/main.pdf`](midterm/main.pdf) | Slides, built from `main.tex` with one file per topic in `slides/` |
+| [`midterm/slide_T3M.pdf`](midterm/slide_T3M.pdf) | Earlier 16-page version |
+| [`midterm/kich-ban-thuyet-trinh.md`](midterm/kich-ban-thuyet-trinh.md) | Speaker notes |
+| [`midterm/checklist.docx`](midterm/checklist.docx) | Course checklist the slides answer |
+| `midterm/figures/` | Diagrams and the Python scripts that draw them |
 
-| Slide | Nội dung | Ý checklist |
-|---|---|---|
-| 1–2 | Trang tiêu đề, mục lục | – |
-| 3 | Tên đề tài, nhóm, thành viên | Ý 1 |
-| 4 | Vấn đề thực tế, đối tượng người dùng | Ý 2 |
-| 5–6 | 7 yêu cầu chức năng, 5 yêu cầu phi chức năng | Ý 3 |
-| 7 | Sơ đồ kiến trúc 4 lớp + giao thức từng chặng | Ý 4 |
-| 8–9 | Linh kiện 4 ngăn (2.257.900đ); demo 1 ngăn (1.140.100đ), lợi ích | Ý 5 |
-| 10–11 | Wi-Fi vs BLE vs LoRaWAN; CSDL, Backend, Web | Ý 6 |
-| 12–13 | Luồng dữ liệu đầu–cuối, khó khăn | Ý 7 |
-| 14 | Phân công, repository, vấn đề lớn nhất | Ý 8 |
-| 15 | Kế hoạch sắp tới & hướng phát triển (phần cứng, bảo mật, backend, Android) | – |
-| 16 | Cảm ơn / Hỏi đáp | – |
-
-## Biên dịch
-
-```bash
-pdflatex main.tex
-pdflatex main.tex   # lần 2 để cập nhật mục lục
-```
-
-Dùng pdfLaTeX + gói `vntex` (T5) cho tiếng Việt. Trên Overleaf: upload cả thư mục, chọn compiler pdfLaTeX.
-
-## Cấu trúc
-
-- `main.tex` – file chính
-- `config/` – preamble (đã chỉnh cho tiếng Việt), cài đặt khung slide của template
-- `slides/` – mỗi file ứng với một ý trong checklist
-- `assets/` – ảnh nền tiêu đề, sơ đồ kiến trúc 4 lớp (trích từ checklist.docx)
+Build from `docs/report/midterm/` with `pdflatex main.tex`, two passes. Both decks use pdfLaTeX with the `vntex`
+package. On Overleaf, upload the whole `docs/report/` directory because the decks read `../common/`.
