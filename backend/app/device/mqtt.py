@@ -2,8 +2,10 @@
 import asyncio
 import json
 import logging
+import queue
 import secrets
 import threading
+import time
 from pathlib import Path
 import paho.mqtt.client as mqtt
 from app.core.config import settings
@@ -46,6 +48,9 @@ class MQTTManager:
         # Log one failure per outage, not one per reconnect attempt.
         self.link_failed, self.stopping = False, False
         self._initialize_lock = threading.Lock()
+        # Paho sends and receives on one thread. A slow database must not hold up outgoing commands,
+        # which the device refuses after a few seconds, so messages are processed on another thread.
+        self._inbox, self._worker = queue.SimpleQueue(), None
 
     def initialize(self):
         with self._initialize_lock:
@@ -71,6 +76,8 @@ class MQTTManager:
 
     def start(self):
         self.initialize()
+        self._worker = threading.Thread(target=self._process_messages, name="device-messages", daemon=True)
+        self._worker.start()
         self.client.connect_async(settings.MQTT_BROKER_HOST, settings.MQTT_BROKER_PORT, settings.MQTT_KEEPALIVE)
         self.client.loop_start()
         self.delivery_task = asyncio.create_task(self.deliver_notifications())
@@ -81,6 +88,9 @@ class MQTTManager:
             self.delivery_task.cancel()
         self.client.disconnect()
         self.client.loop_stop()
+        if self._worker:
+            self._inbox.put(None)
+            self._worker.join(10)
 
     def _on_connect(self, client, userdata, flags, reason, properties=None):
         if reason == 0:
@@ -106,10 +116,16 @@ class MQTTManager:
         self._link_failure(events.BROKER_DISCONNECTED, str(reason))
 
     def _on_message(self, client, userdata, message):
-        try:
-            self.initialize().receive(message.topic, message.payload, message.retain)
-        except Exception:
-            logger.error("Device message rejected or processing failed; no event ACK sent")
+        self._inbox.put((message.topic, message.payload, message.retain, int(time.time())))
+
+    def _process_messages(self):
+        """Handles messages in order, using their arrival time as the current time."""
+        while (item := self._inbox.get()) is not None:
+            topic, payload, retained, arrived = item
+            try:
+                self.initialize().receive(topic, payload, retained, arrived)
+            except Exception:
+                logger.exception("Device message rejected or processing failed; no event ACK sent")
 
     def publish(self, topic, payload):
         if not self.client.is_connected():
