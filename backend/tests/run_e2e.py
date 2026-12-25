@@ -146,7 +146,9 @@ try:
         wait(lambda: len(notices)==1,"recipient code after physical deposit")
         inject({"action":"advance","ms":3000})
         inject({"action":"status"})
-        wait(lambda: api.get("/api/v1/lockers/1").json()["status"]=="OCCUPIED", "API twin occupied")
+        assert api.get("/api/v1/lockers").status_code in (401, 403)
+        assert api.get("/api/v1/lockers/1").status_code in (401, 403)
+        wait(lambda: api.get("/api/v1/lockers/1",headers=headers).json()["status"]=="OCCUPIED", "API twin occupied")
         assert api.post("/api/v1/packages/verify-otp", json={"otp":notices[0]["code"]}).status_code==409
         for key in notices[0]["code"]+"#":
             inject({"action":"key","value":key})
@@ -162,7 +164,7 @@ try:
         wait(lambda: mqtt_manager.gateway.auth.packages()[0]["state"]=="completed", "physical completion")
         inject({"action":"advance","ms":3000})
         inject({"action":"status"})
-        wait(lambda: api.get("/api/v1/lockers/1").json()["status"]=="EMPTY", "API twin empty")
+        wait(lambda: api.get("/api/v1/lockers/1",headers=headers).json()["status"]=="EMPTY", "API twin empty")
         for key in notices[0]["code"]+"#":
             inject({"action":"key","value":key})
         time.sleep(1)  # long enough for a request to reach the backend, had one been sent

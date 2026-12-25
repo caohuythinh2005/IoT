@@ -14,6 +14,9 @@ npm run dev              # http://localhost:5173
 npm run i18n:check       # every language file has the same keys (also run by build/typecheck)
 ```
 
+To use a backend that already runs elsewhere, start only the web app with `tools/web.sh <API base URL>`; without the
+argument it reads `VITE_API_BASE_URL` from `web/.env.local`.
+
 ## Languages
 
 All UI text is in `src/i18n/locales/<code>.json` with semantic keys (`nav.shipments`). Add a language by

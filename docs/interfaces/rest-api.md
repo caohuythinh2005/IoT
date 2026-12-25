@@ -22,8 +22,8 @@ Errors: `401` for a missing, invalid or expired token; `403` for a role that is 
 |---|---|---|---|---|
 | POST | `/auth/login` | — | 200 | Sign in |
 | GET | `/auth/me` | any | 200 | Current account |
-| GET | `/lockers` | — ¹ | 200 | Latest observed state of every compartment |
-| GET | `/lockers/{slot_id}` | — ¹ | 200 | Latest observed state of one compartment |
+| GET | `/lockers` | any | 200 | Latest observed state of every compartment |
+| GET | `/lockers/{slot_id}` | any | 200 | Latest observed state of one compartment |
 | POST | `/lockers/{slot_id}/force-open` | admin | 202 | Send an `admin_open` command |
 | POST | `/packages/deposit` | shipper, admin | 202 | Request a deposit |
 | GET | `/packages/active` | shipper, admin | 200 | Shipments not completed or cancelled |
@@ -37,8 +37,6 @@ Errors: `401` for a missing, invalid or expired token; `403` for a role that is 
 | POST | `/packages/verify-otp` | — | 409 | Deprecated: pickup happens only at the keypad |
 | POST | `/admin/alarm` | admin | 501 | Deprecated: not supported by the firmware |
 | POST | `/admin/reset-lockout` | admin | 501 | Deprecated: wait for the lockout to expire |
-
-¹ Currently unauthenticated; see [security gaps](../architecture/security.md#gaps-before-production).
 
 ## Requests and responses
 

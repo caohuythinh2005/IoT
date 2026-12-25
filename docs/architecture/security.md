@@ -23,7 +23,6 @@ These are acceptable only for local development and must be closed before a depl
 | Anonymous broker, plaintext MQTT on 1883 | Anyone on the network can read and publish device topics | Broker accounts per device, topic ACLs, TLS on 8883 (`MQTT_TLS=true`, `MQTT_CA_FILE`) |
 | Default `SECRET_KEY` in `core/config.py` | Anyone can forge JWTs | Set a random secret through the environment |
 | Seeded `shipper` / `admin` accounts | Known passwords | Remove or change them |
-| `GET /lockers` and `GET /lockers/{id}` need no authentication | Compartment states are public | Require a signed-in user |
 | HTTP without TLS | Tokens and recipient data in clear | Serve behind HTTPS |
 | No nonce on admin commands beyond ID and deadline | Limited replay window | Add nonce and timestamp checks |
 

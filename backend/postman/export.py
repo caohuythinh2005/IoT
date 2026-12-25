@@ -27,7 +27,7 @@ def request(name, method, path, body=None, token=True, script=None):
 
 request("Login (local demo shipper)", "POST", "/auth/login", {"username":"shipper","password":"shipper123"}, False,
         ["pm.test('Logged in', () => pm.response.to.have.status(200));", "pm.collectionVariables.set('token', pm.response.json().access_token);"])
-request("Observed compartments", "GET", "/lockers", token=False)
+request("Observed compartments", "GET", "/lockers")
 request("Request deposit (requires live device)", "POST", "/packages/deposit",
         {"receiver_phone":"0987654321","receiver_email":"recipient@example.com"}, script=[
         "pm.test('Pending deposit', () => pm.response.to.have.status(202));",

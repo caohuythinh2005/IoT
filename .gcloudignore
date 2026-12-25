@@ -1,0 +1,11 @@
+# Upload only what the image needs, so that secrets and large files never leave this computer.
+/*
+!/Dockerfile
+!/backend/
+/backend/*
+!/backend/app/
+!/backend/requirements.txt
+!/config/
+/config/*
+!/config/cabinet.json
+__pycache__/

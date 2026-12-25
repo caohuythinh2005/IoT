@@ -6,18 +6,18 @@ import uuid
 from app.db.session import get_db
 from app.db.models import LockerSlot, SystemLog
 from app.schemas.schemas import LockerSlotResponse, ForceOpenRequest
-from app.api.deps import require_admin
+from app.api.deps import get_current_user, require_admin
 from app.services.mqtt_service import mqtt_manager
 from app.core.config import settings
 
 router = APIRouter(prefix="/lockers", tags=["Lockers (Digital Twin)"])
 
 @router.get("", response_model=List[LockerSlotResponse])
-def get_all_lockers(db: Session = Depends(get_db)):
+def get_all_lockers(db: Session = Depends(get_db), user=Depends(get_current_user)):
     return db.query(LockerSlot).order_by(LockerSlot.slot_id).all()
 
 @router.get("/{slot_id}", response_model=LockerSlotResponse)
-def get_locker_by_id(slot_id: int, db: Session = Depends(get_db)):
+def get_locker_by_id(slot_id: int, db: Session = Depends(get_db), user=Depends(get_current_user)):
     slot = db.get(LockerSlot, slot_id)
     if not slot:
         raise HTTPException(404, "Compartment not found")
