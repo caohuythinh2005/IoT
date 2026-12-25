@@ -18,6 +18,7 @@
 # Options:
 #   --clean-db                wipe the databases on start or restart (they are kept by default)
 #   --skip-firmware           skip building the Wokwi image
+#   --lan                     open the API (not the web app) to phones and computers on the local network
 #
 # Logs and pid files live in .run/ (git-ignored). Start Wokwi yourself from VS Code afterwards.
 set -uo pipefail
@@ -205,6 +206,9 @@ for arg in "$@"; do
     --skip-firmware|--no-firmware)
       skip_fw=1
       ;;
+    --lan)
+      export BACKEND_HOST=0.0.0.0
+      ;;
     --keep-db|--no-clean|--no-clean-db)
       clean_db=0
       ;;
@@ -277,7 +281,7 @@ case "$cmd" in
   logs)    files=(); for s in "${services[@]}"; do [ -f "$run/$s.log" ] && files+=("$run/$s.log"); done
            [ ${#files[@]} -gt 0 ] || { echo "No logs yet in $run" >&2; exit 1; }
            exec tail -n 30 -F "${files[@]}" ;;
-  -h|--help|help) sed -n '2,20p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' ;;
+  -h|--help|help) sed -n '2,25p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' ;;
   *)       echo "Usage: tools/stack.sh [start|stop|restart|clean-db|status|logs|firmware] [service ...]" >&2; exit 2 ;;
 esac
 exit $rc

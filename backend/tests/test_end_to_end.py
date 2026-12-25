@@ -13,7 +13,7 @@ class EndToEndTests(unittest.TestCase):
         scratch = root/"build/tests"
         scratch.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(dir=scratch) as temporary:
-            env = dict(os.environ, DATABASE_URL="sqlite:///"+(Path(temporary)/"api.db").as_posix(),
+            env = dict(os.environ, SHARED_ENV_FILE="", DATABASE_URL="sqlite:///"+(Path(temporary)/"api.db").as_posix(),
                        DEVICE_DB=str(Path(temporary)/"device.sqlite3"),
                        DEVICE_KEY_FILE=str(Path(temporary)/"device.key"),
                        DEFAULT_DEVICE_ID="smart-locker-01", MQTT_BROKER_HOST="127.0.0.1",

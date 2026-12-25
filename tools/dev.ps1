@@ -28,7 +28,14 @@ try {
     }
     'backend' {
       Push-Location backend
-      try { & $taskPython -m uvicorn app.main:app --host 127.0.0.1 --port 8000 } finally { Pop-Location }
+      try {
+        $taskHost = if($env:BACKEND_HOST){$env:BACKEND_HOST}else{'127.0.0.1'}
+        if($taskHost -ne '127.0.0.1'){
+          & $taskPython -m app.manage check-network
+          if($LASTEXITCODE -ne 0){throw 'The API is not safe to open to the network'}
+        }
+        & $taskPython -m uvicorn app.main:app --host $taskHost --port 8000
+      } finally { Pop-Location }
     }
     'broker' { & $taskPython connectivity/broker/local_broker.py }
     'sim' {

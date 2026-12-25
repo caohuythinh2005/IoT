@@ -18,10 +18,12 @@ param(
   [string[]]$Services,
 
   [switch]$NoReset,  # kept for old habits: keeping the data is now the default
-  [switch]$Reset
+  [switch]$Reset,
+  [switch]$Lan  # open the API to phones and computers on the local network
 )
 
 $ErrorActionPreference = "Continue"
+if ($Lan) { $env:BACKEND_HOST = "0.0.0.0" }
 $taskRoot = Split-Path -Parent $PSScriptRoot
 $run = Join-Path $taskRoot ".run"
 $ALL = @("broker", "mailpit", "backend", "web")

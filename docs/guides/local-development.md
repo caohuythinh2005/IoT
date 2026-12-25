@@ -35,7 +35,8 @@
 | `clean-db` | Wipe `smart_locker.db` and `device.sqlite3` |
 | `firmware` | Only build the Wokwi image |
 
-Options: `--clean-db` wipes the databases (they are kept by default), `--skip-firmware` skips the build. Services: `broker`,
+Options: `--clean-db` wipes the databases (they are kept by default), `--skip-firmware` skips the build, `--lan`
+opens the API to the local network ([phones](#phones-on-the-same-wi-fi)). Services: `broker`,
 `mailpit`, `backend`, `web`. Logs and PID files are in `.run/` (ignored).
 
 | Service | Port |
@@ -44,6 +45,25 @@ Options: `--clean-db` wipes the databases (they are kept by default), `--skip-fi
 | `mailpit` | 1025 (SMTP), 8025 (inbox dashboard) |
 | `backend` | 8000 |
 | `web` | 5173 |
+
+## Phones on the same Wi-Fi
+
+1. Replace the default passwords. The API refuses to open to the network before that:
+
+   ```bash
+   cd backend
+   .venv/bin/python -m app.manage set-password admin
+   .venv/bin/python -m app.manage set-password shipper
+   ```
+
+2. Start the backend with `./stack.sh start --lan --skip-firmware backend` (Windows:
+   `tools/stack.ps1 start backend -Lan`). It needs its own `SECRET_KEY` too. Without `--lan` it listens on
+   this computer only.
+3. Open `http://<computer address>:8000/` in the phone's browser; it shows `"status":"online"`.
+4. Build the Android app for that address, see [`android/README.md`](../../android/README.md). Reserve the
+   address in the router, because the app keeps it.
+
+The connection is plain HTTP: use it only on a network you trust.
 
 ## Typical loops
 

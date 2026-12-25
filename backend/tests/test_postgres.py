@@ -2,11 +2,14 @@
 
 Runs only when TEST_POSTGRES_URL is set. Every test works in a new schema that is dropped afterwards.
 """
+import base64
 import os
 import secrets
+import tempfile
 import threading
 import time
 import unittest
+from pathlib import Path
 from unittest import mock
 
 from pydantic import ValidationError
@@ -26,6 +29,21 @@ class SharedModeSettingsTests(unittest.TestCase):
         value = Settings(_env_file=None, DATABASE_URL="postgres://u:p@db.example:5432/x?sslmode=require")
         self.assertEqual(value.ledger_target, "postgresql://u:p@db.example:5432/x?sslmode=require")
         self.assertEqual(Settings(_env_file=None, DATABASE_URL="sqlite:///./a.db").ledger_target, "data/device.sqlite3")
+
+    def test_shared_file_wins_and_holds_connection_parts_and_key(self):
+        with tempfile.TemporaryDirectory() as folder:
+            own, shared = Path(folder)/".env", Path(folder)/"shared"
+            own.write_text("MQTT_BROKER_HOST=127.0.0.1\nADMIN_EMAIL=me@example.com\n")
+            shared.write_text("DB_HOST=db.example\nDB_PORT=20102\nDB_USER=u\nDB_PASSWORD=p@/#1\nMQTT_BROKER_HOST=broker.example\n"
+                              "MQTT_SHARED_GROUP=lockers\nDEVICE_KEY="+base64.b64encode(KEY).decode()+"\n")
+            with mock.patch.dict(os.environ, clear=True):
+                value = Settings(_env_file=(own, shared))
+        self.assertEqual(value.ledger_target, "postgresql://u:p%40%2F%231@db.example:20102/defaultdb?sslmode=require")
+        self.assertEqual((value.MQTT_BROKER_HOST, value.ADMIN_EMAIL), ("broker.example", "me@example.com"))
+        with mock.patch.object(settings, "DEVICE_KEY", value.DEVICE_KEY):
+            self.assertEqual(device_mqtt.device_key(), KEY)
+        with self.assertRaises(ValidationError):
+            Settings(_env_file=None, DEVICE_KEY="c2hvcnQ=")
 
     def test_shared_group_needs_postgres(self):
         with self.assertRaises(ValidationError):
@@ -118,7 +136,7 @@ class TwoBackendTests(PostgresCase, unittest.TestCase):
         self.assertIsNone(self.auth.take_admin_command("c1"))
 
     def test_a_different_key_is_refused(self):
-        with self.assertRaisesRegex(RuntimeError, "device.key"):
+        with self.assertRaisesRegex(RuntimeError, "DEVICE_KEY"):
             Authorization(self.path, b"another-key-material-of-32-bytes!")
 
     def test_reconnects_after_the_server_drops_the_connection(self):

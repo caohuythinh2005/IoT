@@ -19,7 +19,7 @@ Development accounts seeded by the backend: `admin` / `admin123`, `shipper` / `s
 
 The default API address is `http://10.0.2.2:8000/api/v1/` (the host, seen from the emulator). For another
 address build with `-PapiBaseUrl=http://<host>:8000/api/v1/`; a real phone also needs the backend listening
-on that network. Plain HTTP is allowed in debug builds only.
+on that network ([how](../docs/guides/local-development.md#phones-on-the-same-wi-fi)). Plain HTTP is allowed in debug builds only.
 
 ## Layout
 

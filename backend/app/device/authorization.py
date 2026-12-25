@@ -54,8 +54,8 @@ class Authorization:
         saved = self.db.execute("SELECT fingerprint FROM ledger_key WHERE id=1").fetchone()[0]
         if not hmac.compare_digest(saved, fingerprint):
             self.db.close()
-            raise RuntimeError("DEVICE_KEY_FILE differs from the key this database was created with; "
-                               "copy device.key from the first backend")
+            raise RuntimeError("The device key differs from the one this database was created with; "
+                               "use the DEVICE_KEY of the first backend")
 
     @contextmanager
     def transaction(self):

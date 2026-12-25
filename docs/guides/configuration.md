@@ -2,7 +2,9 @@
 
 ## Backend
 
-Settings are read from environment variables and `backend/.env` (see `backend/.env.example`);
+Settings are read from environment variables, then `.env.shared.local` in the project root (optional and
+git-ignored, see [several backends](#several-backends-on-one-database)), then `backend/.env` (see
+`backend/.env.example`);
 defaults are in `backend/app/core/config.py`. Restart the backend after a change.
 
 ### General
@@ -10,6 +12,7 @@ defaults are in `backend/app/core/config.py`. Restart the backend after a change
 | Variable | Default | Meaning |
 |---|---|---|
 | `DATABASE_URL` | `sqlite:///./smart_locker.db` | Application database. A `postgresql://` (or `postgres://`) URL also holds the device ledger, so one database serves everything |
+| `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_SSLMODE` | empty, `5432`, `defaultdb`, empty, empty, `require` | PostgreSQL connection in separate parts. `DB_HOST` replaces `DATABASE_URL` |
 | `SECRET_KEY` | development value | JWT signing key. **Must** be replaced outside development |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | `1440` | Token lifetime (1 day) |
 
@@ -24,21 +27,26 @@ defaults are in `backend/app/core/config.py`. Restart the backend after a change
 | `MQTT_TLS` / `MQTT_CA_FILE` | `false` / empty | TLS to the broker and its CA certificate |
 | `MQTT_KEEPALIVE` | `60` | Seconds |
 | `DEVICE_DB` / `DEVICE_KEY_FILE` | `data/device.sqlite3` / `data/device.key` | Device ledger (unused with PostgreSQL) and its HMAC key |
+| `DEVICE_KEY` | empty | The HMAC key itself in base64, used instead of the file |
 | `MQTT_SHARED_GROUP` | empty | Set the same name on every backend that shares one PostgreSQL database, see [several backends](#several-backends-on-one-database) |
 | `DEVICE_SNAPSHOT_MAX_AGE` | `60` | Seconds a telemetry snapshot stays usable for allocating a compartment |
 | `DEVICE_DEMO_DEPOSIT` | `false` | Accept keypad `A` deposits from a device in demo mode |
 
 ### Several backends on one database
 
-Several computers can run the backend for the same locker when all of them have:
+Several computers can run the backend for the same locker when all of them have the same
+`.env.shared.local` in the project root. Send the file over a private channel only. It holds:
 
-1. the same PostgreSQL `DATABASE_URL`;
-2. the same `MQTT_SHARED_GROUP`, for example `lockers`. Each backend then gets its own MQTT client ID, and
+1. the PostgreSQL connection (`DB_HOST` and the other `DB_` settings);
+2. the broker connection and `MQTT_SHARED_GROUP`, for example `lockers`. Each backend then gets its own MQTT client ID, and
    the broker hands every request and event to only one of them. The broker must support shared
    subscriptions (EMQX, HiveMQ and Mosquitto do; the development broker in `connectivity/broker/` does not);
-3. the same `device.key`. Copy it from the first backend over a private channel. A backend with a different
-   key refuses to start, because it could not check the pickup codes of the others;
-4. the same `SECRET_KEY`, `locker_count` and email settings.
+3. `DEVICE_KEY`, the content of the first backend's `device.key` in base64. A backend with a different key
+   refuses to start, because it could not check the pickup codes of the others;
+4. `SECRET_KEY` and the email settings.
+
+The `locker_count` in `config/cabinet.json` must be the same too. Remove or rename the file to work with a
+local database and broker again.
 
 A backend without `MQTT_SHARED_GROUP`, or an older version, must not run at the same time.
 
