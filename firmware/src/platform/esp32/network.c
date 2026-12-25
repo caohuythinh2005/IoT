@@ -4,6 +4,7 @@
 #include "freertos/queue.h"
 #include "esp_event.h"
 #include "esp_log.h"
+#include "esp_timer.h"
 #include "esp_wifi.h"
 #include "esp_netif.h"
 #include "esp_crt_bundle.h"
@@ -63,6 +64,20 @@ static locker_link_status_t get_status(void *ctx) {
   if (value.wifi && esp_wifi_sta_get_ap_info(&ap) == ESP_OK)
     value.rssi = ap.rssi;
   return value;
+}
+#define WIFI_RETRY_US (10 * 1000 * 1000)
+/* Retrying on the disconnect event alone stops for good if one attempt ends without an event, so
+ * ask again for as long as there is no address. */
+static void wifi_retry(void *ctx) {
+  (void)ctx;
+  portENTER_CRITICAL(&mutex);
+  bool online = status.wifi;
+  portEXIT_CRITICAL(&mutex);
+  wifi_ap_record_t ap;
+  if (online || esp_wifi_sta_get_ap_info(&ap) == ESP_OK) /* associated: waiting for an address */
+    return;
+  esp_err_t error = esp_wifi_connect();
+  ESP_LOGW("network", "No Wi-Fi for a while, connecting again: %s", esp_err_to_name(error));
 }
 static void wifi_event(void *ctx, esp_event_base_t base, int32_t id, void *data) {
   (void)ctx;
@@ -195,5 +210,10 @@ bool esp_network_init(const esp_device_config_t *c, locker_transport_t *port) {
   esp_sntp_setservername(0, "time.google.com");
   esp_sntp_setservername(1, "time.cloudflare.com");
   esp_sntp_setservername(2, "pool.ntp.org");
-  return esp_wifi_start() == ESP_OK;
+  if (esp_wifi_start() != ESP_OK)
+    return false;
+  const esp_timer_create_args_t retry = {.callback = wifi_retry, .name = "wifi_retry"};
+  esp_timer_handle_t timer;
+  return esp_timer_create(&retry, &timer) == ESP_OK &&
+         esp_timer_start_periodic(timer, WIFI_RETRY_US) == ESP_OK;
 }
