@@ -43,7 +43,9 @@ backend/postman/           Postman collection and exported OpenAPI
 | `backend/smart_locker.db` | SQLAlchemy ORM | Accounts, digital twin of compartments, device registry, system logs |
 | `backend/data/device.sqlite3` with `data/device.key` | `sqlite3` with SQL | Shipments, code digests, recipients, delivery outbox, rate limits, processed events and results |
 
-Details: [data model](data-model.md). Rationale: [decision 0002](decisions/0002-sqlite-two-databases.md).
+With a PostgreSQL `DATABASE_URL` both sets of tables live in that one database, and several backends can
+share it. Details: [data model](data-model.md). Rationale: [decision 0002](decisions/0002-sqlite-two-databases.md)
+and [decision 0007](decisions/0007-optional-postgresql.md).
 
 ## Incoming device messages
 

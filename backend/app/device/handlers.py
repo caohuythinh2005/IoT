@@ -11,7 +11,6 @@ class DeviceGateway:
         self.auth, self.sessions, self.publish = authorization, sessions, publish
         self.allow_demo = allow_demo
         self.device_online = None  # unknown until the first /online message
-        self.admin_commands = {}  # command id -> compartment, until the device answers
 
     def receive(self, topic, payload, retained=False, now=None):
         now = int(time.time()) if now is None else now
@@ -21,7 +20,10 @@ class DeviceGateway:
             if value is False:
                 self.auth.live_at = 0
             # A retained status only seeds the state: it is old news, not a new outage.
-            if self.device_online is not None and value != self.device_online or self.device_online is None and not retained:
+            changed = self.auth.set_online(value)
+            outage_or_return = value != self.device_online if self.device_online is not None else not retained
+            # With several backends, only the one that stores the change logs it.
+            if outage_or_return and (changed or not self.auth.db.shared):
                 events.record(self.sessions, events.DEVICE_ONLINE if value else events.DEVICE_OFFLINE, self.auth.device)
             self.device_online = bool(value)
             return
@@ -42,8 +44,8 @@ class DeviceGateway:
         self.auth.observe(value, now, retained)
         if changed:
             audit.compartment(self.sessions, value)
-        if kind == "ack" and value.get("id") in self.admin_commands:
-            slot_id = self.admin_commands.pop(value["id"])
+        slot_id = self.auth.take_admin_command(value["id"]) if kind == "ack" else None
+        if slot_id is not None:
             accepted = value.get("result") == "accepted"
             events.record(self.sessions, audit.ADMIN_OPEN_ACCEPTED if accepted else audit.ADMIN_OPEN_REJECTED,
                           f"command={value['id']}" + ("" if accepted else f" · {value.get('result')}"), slot_id=slot_id)

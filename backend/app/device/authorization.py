@@ -6,13 +6,13 @@ import hmac
 import json
 import re
 import secrets
-import sqlite3
 import threading
 import time
 import uuid
 import base64
 from cryptography.fernet import Fernet
 from app.core.config import settings
+from app.device.ledger import open_ledger
 
 
 @dataclass(frozen=True)
@@ -42,50 +42,25 @@ class Authorization:
         self.clock_offset = 0
         self.alerts = []  # (subject, text) emails to the administrator, sent by the MQTT service
         self.lock = threading.Lock()
-        self.db = sqlite3.connect(path, check_same_thread=False, timeout=10)
-        self.db.executescript("""
-          CREATE TABLE IF NOT EXISTS shipments(
-            shipment TEXT PRIMARY KEY, device TEXT, slot INTEGER, state TEXT,
-            digest TEXT, expires INTEGER, command TEXT);
-          CREATE UNIQUE INDEX IF NOT EXISTS occupied_slot ON shipments(device,slot)
-            WHERE state IN ('pending','ready','reserved','opening');
-          CREATE TABLE IF NOT EXISTS access_cache(
-            device TEXT, request TEXT, fingerprint TEXT, response TEXT,
-            PRIMARY KEY(device,request));
-          CREATE TABLE IF NOT EXISTS access_limits(
-            device TEXT PRIMARY KEY, failures INTEGER, blocked_until INTEGER);
-          CREATE TABLE IF NOT EXISTS auth_snapshots(device TEXT PRIMARY KEY, payload TEXT);
-          -- When a deposit was asked for, and the last pickup grant, to undo ones the device never acted on.
-          CREATE TABLE IF NOT EXISTS timers(shipment TEXT PRIMARY KEY, created INTEGER, granted INTEGER, grant_id TEXT);
-          CREATE TABLE IF NOT EXISTS recipients(shipment TEXT PRIMARY KEY, phone TEXT, email TEXT);
-          CREATE TABLE IF NOT EXISTS deliveries(shipment TEXT PRIMARY KEY, payload BLOB, sent INTEGER DEFAULT 0);
-          CREATE TABLE IF NOT EXISTS device_events(event_id TEXT PRIMARY KEY, payload TEXT);
-          CREATE TABLE IF NOT EXISTS device_results(command TEXT PRIMARY KEY, payload TEXT);
-          -- Append-only state history for statistics. Triggers keep it out of the authorization logic.
-          CREATE TABLE IF NOT EXISTS shipment_history(shipment TEXT, device TEXT, slot INTEGER, state TEXT, at INTEGER);
-          CREATE INDEX IF NOT EXISTS shipment_history_at ON shipment_history(at);
-          CREATE TRIGGER IF NOT EXISTS shipment_history_insert AFTER INSERT ON shipments BEGIN
-            INSERT INTO shipment_history VALUES(new.shipment, new.device, new.slot, new.state,
-              CAST(strftime('%s','now') AS INTEGER));
-          END;
-          CREATE TRIGGER IF NOT EXISTS shipment_history_update AFTER UPDATE OF state ON shipments
-            WHEN old.state IS NOT new.state BEGIN
-            INSERT INTO shipment_history VALUES(new.shipment, new.device, new.slot, new.state,
-              CAST(strftime('%s','now') AS INTEGER));
-          END;
-        """)
-        # How far the state history has been copied to the admin log. A ledger that predates the
-        # log starts from its latest row instead of replaying old shipments.
-        self.db.executescript("""
-          CREATE TABLE IF NOT EXISTS log_cursor(id INTEGER PRIMARY KEY, position INTEGER);
-          INSERT OR IGNORE INTO log_cursor SELECT 1, COALESCE(MAX(rowid),0) FROM shipment_history;
-        """)
-        self.db.commit()
+        self.owner = uuid.uuid4().hex  # this backend, when several share one ledger
+        self.db = open_ledger(path)
+        if self.db.shared:
+            self._check_key()
+
+    def _check_key(self):
+        """Pickup codes are only valid with the key they were made with, so every backend needs the same one."""
+        fingerprint = hmac.new(self.key, b"ledger-key", hashlib.sha256).hexdigest()
+        self.db.execute("INSERT INTO ledger_key VALUES(1,?) ON CONFLICT(id) DO NOTHING", (fingerprint,))
+        saved = self.db.execute("SELECT fingerprint FROM ledger_key WHERE id=1").fetchone()[0]
+        if not hmac.compare_digest(saved, fingerprint):
+            self.db.close()
+            raise RuntimeError("DEVICE_KEY_FILE differs from the key this database was created with; "
+                               "copy device.key from the first backend")
 
     @contextmanager
     def transaction(self):
         with self.lock:
-            self.db.execute("BEGIN IMMEDIATE")
+            self.db.begin()
             try:
                 yield
                 self.db.commit()
@@ -100,6 +75,9 @@ class Authorization:
         """Current time on the device's clock (server time plus the measured offset)."""
         return (int(time.time()) if now is None else now) + self.clock_offset
 
+    SAVE_LIMIT = ("INSERT INTO access_limits VALUES(?,?,?) ON CONFLICT(device) "
+                  "DO UPDATE SET failures=excluded.failures, blocked_until=excluded.blocked_until")
+    CLAIM_SECONDS = 60  # another backend takes over an unsent code after this long
     UNACTED_SECONDS = 30  # well past the grant lifetime: the device can no longer act on it
 
     def take_alerts(self):
@@ -224,7 +202,7 @@ class Authorization:
                 if match:
                     shipment, slot, _, _ = match
                     self.db.execute("UPDATE shipments SET state='reserved' WHERE shipment=? AND state='ready'", (shipment,))
-                    self.db.execute("INSERT OR REPLACE INTO access_limits VALUES(?,?,?)", (self.device, 0, 0))
+                    self.db.execute(self.SAVE_LIMIT, (self.device, 0, 0))
                     response.update(decision="granted", id=uuid.uuid4().hex, op="pickup", locker=slot,
                                     shipment_id=shipment, expires_at=min(expires, dnow+self.config.grant_seconds))
                     self.db.execute("INSERT INTO timers(shipment,granted,grant_id) VALUES(?,?,?) ON CONFLICT(shipment) "
@@ -233,7 +211,7 @@ class Authorization:
                 else:
                     failures += 1
                     blocked = now+self.config.block_seconds if failures >= self.config.max_attempts else 0
-                    self.db.execute("INSERT OR REPLACE INTO access_limits VALUES(?,?,?)", (self.device, failures, blocked))
+                    self.db.execute(self.SAVE_LIMIT, (self.device, failures, blocked))
                     response.update(decision="locked" if blocked else "denied")
                     if blocked:
                         response["retry_after_ms"] = self.config.block_seconds*1000
@@ -260,9 +238,9 @@ class Authorization:
                 if unstable and new:
                     self.alerts.append(("Smart Locker sensor warning",
                                         f"The parcel sensor of compartment {message.get('locker')} does not give a steady reading."))
-                self.db.execute("INSERT OR REPLACE INTO device_events VALUES(?,?)", (message["event_id"], json.dumps(message)))
+                self.db.execute("INSERT INTO device_events VALUES(?,?) ON CONFLICT(event_id) DO UPDATE SET payload=excluded.payload", (message["event_id"], json.dumps(message)))
             if message.get("type") == "command_result":
-                self.db.execute("INSERT OR REPLACE INTO device_results VALUES(?,?)", (message["id"], json.dumps(message)))
+                self.db.execute("INSERT INTO device_results VALUES(?,?) ON CONFLICT(command) DO UPDATE SET payload=excluded.payload", (message["id"], json.dumps(message)))
             if message.get("type") == "telemetry":
                 if not retained:
                     self.live_at = now
@@ -270,7 +248,7 @@ class Authorization:
                     # Only trust a plausible, live device timestamp (null/0 means "clock unset").
                     if type(stamp) is int and stamp >= 1700000000 and abs(stamp - now) <= 3600:
                         self.clock_offset = stamp - now
-                self.db.execute("INSERT OR REPLACE INTO auth_snapshots VALUES(?,?)", (self.device, json.dumps(message)))
+                self.db.execute("INSERT INTO auth_snapshots VALUES(?,?) ON CONFLICT(device) DO UPDATE SET payload=excluded.payload", (self.device, json.dumps(message)))
                 observations = [(slot.get("shipment_id"), slot.get("state")) for slot in message.get("lockers", [])]
             elif message.get("type") == "event" and message.get("event") == "state_changed":
                 observations = [(message.get("shipment_id"), message.get("to"))]
@@ -345,7 +323,20 @@ class Authorization:
     def take_notifications(self):
         with self.lock:
             rows = self.db.execute("SELECT d.payload,r.email FROM deliveries d JOIN shipments s ON s.shipment=d.shipment LEFT JOIN recipients r ON r.shipment=d.shipment WHERE d.sent=0 AND s.state='ready' AND s.expires>?", (int(time.time()),)).fetchall()
-            return [dict(json.loads(self.cipher.decrypt(payload)), email=email) for payload,email in rows]
+        if self.db.shared:
+            rows = [row for row in rows if self._claim(json.loads(self.cipher.decrypt(row[0]))["shipment_id"])]
+        return [dict(json.loads(self.cipher.decrypt(payload)), email=email) for payload,email in rows]
+
+    def _claim(self, shipment):
+        """True while this backend is the one that sends the pickup code of a shipment."""
+        now = int(time.time())
+        with self.transaction():
+            if self.db.execute("SELECT 1 FROM deliveries WHERE shipment=? AND sent=1", (shipment,)).fetchone():
+                return False
+            return self.db.execute("INSERT INTO delivery_claims VALUES(?,?,?) ON CONFLICT(shipment) "
+                                   "DO UPDATE SET owner=excluded.owner, until=excluded.until "
+                                   "WHERE delivery_claims.owner=excluded.owner OR delivery_claims.until<=?",
+                                   (shipment, self.owner, now+self.CLAIM_SECONDS, now)).rowcount == 1
 
     def delivered(self, shipment):
         with self.transaction():
@@ -368,16 +359,37 @@ class Authorization:
             return self.db.execute("SELECT shipment,slot,state,at FROM shipment_history WHERE device=? AND at>=? ORDER BY at,rowid",
                                    (self.device, since)).fetchall()
 
-    def unlogged_history(self):
-        """State changes not yet in the admin log: (position, shipment, slot, state, at)."""
-        with self.lock:
-            return self.db.execute(
-                "SELECT rowid,shipment,slot,state,at FROM shipment_history WHERE device=? AND rowid>"
-                "COALESCE((SELECT position FROM log_cursor WHERE id=1),0) ORDER BY rowid", (self.device,)).fetchall()
+    UNLOGGED = ("SELECT rowid,shipment,slot,state,at FROM shipment_history WHERE device=? AND rowid>"
+                "COALESCE((SELECT position FROM log_cursor WHERE id=1),0) ORDER BY rowid")
 
-    def mark_logged(self, position):
+    def take_unlogged_history(self):
+        """State changes not yet in the admin log, handed out once: (shipment, slot, state, at)."""
+        with self.lock:
+            if not self.db.execute(self.UNLOGGED, (self.device,)).fetchone():
+                return []
         with self.transaction():
-            self.db.execute("INSERT OR REPLACE INTO log_cursor VALUES(1,?)", (position,))
+            rows = self.db.execute(self.UNLOGGED, (self.device,)).fetchall()
+            if rows:
+                self.db.execute("UPDATE log_cursor SET position=? WHERE id=1", (rows[-1][0],))
+            return [row[1:] for row in rows]
+
+    def set_online(self, online):
+        """Stores the connection status; True if it differs from the stored one."""
+        with self.transaction():
+            return self.db.execute("INSERT INTO device_status VALUES(?,?) ON CONFLICT(device) "
+                                   "DO UPDATE SET online=excluded.online WHERE device_status.online<>excluded.online",
+                                   (self.device, int(online))).rowcount == 1
+
+    def add_admin_command(self, command, slot):
+        with self.transaction():
+            self.db.execute("INSERT INTO admin_commands VALUES(?,?)", (command, slot))
+
+    def take_admin_command(self, command):
+        """The compartment of an opening an administrator asked for, once; None for other commands."""
+        with self.transaction():
+            row = self.db.execute("SELECT slot FROM admin_commands WHERE command=?", (command,)).fetchone()
+            self.db.execute("DELETE FROM admin_commands WHERE command=?", (command,))
+            return row[0] if row else None
 
     def is_new_event(self, message):
         """False for a retransmission. Compares the content, because event numbers restart when a

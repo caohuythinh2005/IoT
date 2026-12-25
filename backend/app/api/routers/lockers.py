@@ -31,7 +31,7 @@ def force_open_locker(slot_id: int, req: ForceOpenRequest, db: Session = Depends
     if not gateway.auth.device_live():
         raise HTTPException(503, "Tủ đang mất kết nối, chưa gửi lệnh")
     command = {"id":uuid.uuid4().hex, "op":"admin_open", "locker":slot_id, "expires_at":gateway.auth.device_now()+10}
-    gateway.admin_commands[command["id"]] = slot_id
+    gateway.auth.add_admin_command(command["id"], slot_id)
     try:
         mqtt_manager.publish_command(settings.DEFAULT_DEVICE_ID, command)
     except RuntimeError:

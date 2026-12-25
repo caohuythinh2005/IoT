@@ -2,14 +2,15 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import declarative_base, sessionmaker
 from app.core.config import settings
 
-# For SQLite, check_same_thread=False allows FastAPI multi-threading
-connect_args = {"check_same_thread": False} if "sqlite" in settings.DATABASE_URL else {}
-
-engine = create_engine(
-    settings.DATABASE_URL,
-    connect_args=connect_args,
-    echo=False
-)
+if settings.uses_postgres:
+    # A hosted database drops idle connections and allows few of them. Times are stored as naive UTC.
+    engine = create_engine(
+        settings.DATABASE_URL.replace("postgresql://", "postgresql+psycopg://", 1),
+        pool_pre_ping=True, pool_size=3, max_overflow=2,
+        connect_args={"options": "-c timezone=UTC", "connect_timeout": 10})
+else:
+    # check_same_thread=False allows FastAPI multi-threading
+    engine = create_engine(settings.DATABASE_URL, connect_args={"check_same_thread": False})
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 

@@ -6,6 +6,7 @@
 |---|---|---|
 | `backend/smart_locker.db` | Accounts, digital twin, device registry, logs | |
 | `backend/data/device.sqlite3` + `backend/data/device.key` | Shipments, code digests, outbox, limits | Always together: digests are useless without the key, and the key alone reveals nothing |
+| PostgreSQL database (if used) + `backend/data/device.key` | All of the above | `pg_dump` or the provider's backups. `clean-db` and `reset_data.py` do not touch it |
 | Device NVS | Compartment states, event queue, command results | Lives on the board |
 
 `tools/reset_data.py` writes a timestamped backup of both databases to `backend/data/backups/` before it

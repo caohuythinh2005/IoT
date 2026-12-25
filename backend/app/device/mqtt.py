@@ -16,9 +16,23 @@ from app.services.email_service import send_admin_alert, send_otp_email
 logger = logging.getLogger(__name__)
 
 
+def client_id():
+    """A fixed id lets a broker keep only one backend; backends that share the work need distinct ids."""
+    name = "backend-"+settings.DEFAULT_DEVICE_ID
+    return f"{name}-{secrets.token_hex(4)}" if settings.MQTT_SHARED_GROUP else name
+
+
+def subscriptions():
+    """Every backend follows the device's state; with a shared group, each other message goes to one of them."""
+    group = f"$share/{settings.MQTT_SHARED_GROUP}/" if settings.MQTT_SHARED_GROUP else ""
+    prefix = f"locker/{settings.DEFAULT_DEVICE_ID}/"
+    return [prefix+suffix for suffix in ("state", "online")] + \
+           [group+prefix+suffix for suffix in ("events", "ack", "auth_request")]
+
+
 class MQTTManager:
     def __init__(self):
-        self.client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id="backend-"+settings.DEFAULT_DEVICE_ID)
+        self.client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id=client_id())
         if settings.MQTT_USERNAME:
             self.client.username_pw_set(settings.MQTT_USERNAME, settings.MQTT_PASSWORD)
         if settings.MQTT_TLS:
@@ -36,15 +50,16 @@ class MQTTManager:
     def initialize(self):
         with self._initialize_lock:
             if self.gateway is None:
-                path, key = Path(settings.DEVICE_DB), Path(settings.DEVICE_KEY_FILE)
-                path.parent.mkdir(parents=True, exist_ok=True)
+                key = Path(settings.DEVICE_KEY_FILE)
+                if not settings.uses_postgres:
+                    Path(settings.DEVICE_DB).parent.mkdir(parents=True, exist_ok=True)
                 key.parent.mkdir(parents=True, exist_ok=True)
                 try:
                     with key.open("xb") as stream:
                         stream.write(secrets.token_bytes(32))
                 except FileExistsError:
                     pass
-                auth = Authorization(str(path), key.read_bytes(), settings.DEFAULT_DEVICE_ID,
+                auth = Authorization(settings.ledger_target, key.read_bytes(), settings.DEFAULT_DEVICE_ID,
                     AuthConfig(code_ttl=settings.OTP_EXPIRE_HOURS*3600,
                         max_attempts=settings.MAX_FAILED_ATTEMPTS, block_seconds=settings.LOCKOUT_SECONDS),
                     max_age=settings.DEVICE_SNAPSHOT_MAX_AGE)
@@ -69,8 +84,8 @@ class MQTTManager:
 
     def _on_connect(self, client, userdata, flags, reason, properties=None):
         if reason == 0:
-            for suffix in ("state", "events", "ack", "online", "auth_request"):
-                client.subscribe(f"locker/{settings.DEFAULT_DEVICE_ID}/{suffix}", qos=1)
+            for topic in subscriptions():
+                client.subscribe(topic, qos=1)
             logger.info("MQTT connected; subscribed to firmware schema v4")
             self.link_failed = False
         else:

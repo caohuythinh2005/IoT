@@ -41,9 +41,8 @@ def shipments(sessions, ledger) -> None:
     """Copies new shipment state changes, as SHIPMENT_<STATE> entries."""
     try:
         with _history_lock:
-            for position, shipment, slot, state, at in ledger.unlogged_history():
+            for shipment, slot, state, at in ledger.take_unlogged_history():
                 events.record(sessions, f"SHIPMENT_{state.upper()}", f"#{short(shipment)}", slot_id=slot,
                               at=datetime.fromtimestamp(at, timezone.utc))
-                ledger.mark_logged(position)
     except Exception:
         logger.exception("Could not log shipment history")
