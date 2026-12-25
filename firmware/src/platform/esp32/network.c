@@ -3,6 +3,7 @@
 #include "freertos/task.h"
 #include "freertos/queue.h"
 #include "esp_event.h"
+#include "esp_log.h"
 #include "esp_wifi.h"
 #include "esp_netif.h"
 #include "esp_crt_bundle.h"
@@ -65,10 +66,12 @@ static locker_link_status_t get_status(void *ctx) {
 }
 static void wifi_event(void *ctx, esp_event_base_t base, int32_t id, void *data) {
   (void)ctx;
-  (void)data;
   if (base == WIFI_EVENT && id == WIFI_EVENT_STA_START)
     esp_wifi_connect();
   else if (base == WIFI_EVENT && id == WIFI_EVENT_STA_DISCONNECTED) {
+    /* The reason tells a wrong password apart from an access point that is absent or refusing. */
+    const wifi_event_sta_disconnected_t *lost = data;
+    ESP_LOGW("network", "Wi-Fi disconnected, reason %u, rssi %d", (unsigned)lost->reason, (int)lost->rssi);
     portENTER_CRITICAL(&mutex);
     status.wifi = false;
     status.connected = false;

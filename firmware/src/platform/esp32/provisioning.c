@@ -138,6 +138,7 @@ void esp_provision_poll(const esp_device_config_t *current, const locker_app_t *
       continue;
     }
     line[used] = 0;
+    size_t received = used;
     used = 0;
     if (overflow) {
       overflow = false;
@@ -155,10 +156,21 @@ void esp_provision_poll(const esp_device_config_t *current, const locker_app_t *
     for (unsigned i = 0; state && i < LOCKER_COUNT; i++)
       if (state->slots[i].state != LOCKER_EMPTY || state->slots[i].pulse)
         idle = false;
-    if (!type || strcmp(type, "provision") || !idle || !apply(&candidate, cfg) ||
-        (current->mqtt_uri[0] &&
-         strcmp(candidate.application.device_id, current->application.device_id))) {
-      puts("PROVISION ERROR: invalid, busy, or identity change");
+    /* Say which check failed. Never echo the line: it carries passwords. */
+    const char *reason = NULL;
+    if (!root)
+      reason = "not valid JSON";
+    else if (!type || strcmp(type, "provision"))
+      reason = "not a provision message";
+    else if (!idle)
+      reason = "busy: every compartment must be empty";
+    else if (!apply(&candidate, cfg))
+      reason = "invalid field or value";
+    else if (current->mqtt_uri[0] &&
+             strcmp(candidate.application.device_id, current->application.device_id))
+      reason = "device_id cannot change";
+    if (reason) {
+      printf("PROVISION ERROR: %s (received %u bytes)\n", reason, (unsigned)received);
       cJSON_Delete(root);
       continue;
     }
