@@ -1,25 +1,28 @@
-# Smart Locker workspace
+# Smart Locker
 
-Smart locker system: ESP32 cabinet, FastAPI backend, React web app, connected over MQTT and REST.
-One repository, one directory per component:
+An unattended parcel locker. A shipper books a compartment from the web or Android app, puts the parcel in and
+leaves; the recipient gets a one-time six-digit code by email and types it on the cabinet keypad.
 
-| Directory | Component |
-|---|---|
-| [`firmware/`](firmware/) | Real-board ESP32 firmware: portable C11 core, ESP32 drivers, unit tests, flashing and provisioning |
-| [`simulation/`](simulation/) | PC simulator, Wokwi project and profile, Python bridge and demo, built from the firmware core |
-| [`backend/`](backend/) | FastAPI: accounts, pickup authorization, pickup-code delivery, MQTT device gateway; SQLite or PostgreSQL |
-| [`web/`](web/) | React 18 + TypeScript: shipper and admin UI |
-| [`android/`](android/) | Android app (Kotlin + Jetpack Compose): shipper and admin UI |
-| [`connectivity/`](connectivity/) | MQTT broker, Mailpit, [schema-v4 MQTT contract](connectivity/contracts/mqtt-protocol.md) |
-| [`hardware/`](hardware/) | Shared cabinet architecture, cabinet variants (1-compartment demo, 4 compartments), cut lists, BOM, 3D configurator |
-| [`docs/`](docs/) | Architecture, integration, testing; [`docs/report/`](docs/report/) LaTeX reports and slides, midterm and final; [`docs/images/`](docs/images/) README pictures |
-| [`tools/`](tools/) | Development scripts: `dev.*`, `stack.*`, `reset_data.py` |
+The system is an ESP32 cabinet, an MQTT broker, a FastAPI backend, a React web app and an Android app. A real
+one-compartment cabinet runs it end to end with the backend on Google Cloud Run. Without hardware, the same C
+firmware runs on a PC simulator and in Wokwi.
 
-`dev.sh` / `dev.bat` / `stack.sh` / `stack.bat` at the root are the entry points.
-`.tools/` is the git-ignored local compiler/SDK cache.
+[Demo](#demo) · [Quick start](#quick-start) · [Documentation](docs/README.md) ·
+[Final report (PDF, Vietnamese)](docs/report/final/report-final.pdf)
 
-The workspace root is the only Git repository; `backend/` and `firmware/` are
-ordinary directories tracked from this root.
+## Features
+
+- **Contactless handover.** The code is generated only after the door and parcel sensors confirm that the parcel
+  is inside, and it works once.
+- **Server-side authorization.** The cabinet never stores or checks codes. The backend keeps only an HMAC of each
+  code and answers with a grant valid for a few seconds.
+- **Brute-force protection.** Three wrong codes block the keypad for 120 s, sound the buzzer and email the
+  administrator.
+- **Recovery.** The cabinet reconnects by itself, keeps its state and unsent events in flash, and never runs the
+  same open command twice.
+- **Administration.** Live cabinet view, forced opening, statistics, activity log and USB provisioning from the
+  browser.
+- **One firmware core.** The board, the PC simulator, Wokwi and the automated tests all run the same C11 code.
 
 ## Demo
 
@@ -49,188 +52,125 @@ ordinary directories tracked from this root.
 |:---:|:---:|:---:|:---:|
 | <img src="docs/images/android-overview.png" alt="Android overview" width="180"> | <img src="docs/images/android-parcel.png" alt="Android parcel form" width="180"> | <img src="docs/images/android-code-sent.png" alt="Android pickup code sent" width="180"> | <img src="docs/images/android-done.png" alt="Android shipment completed" width="180"> |
 
-## How the system connects
+## Architecture
 
-The browser or Postman calls the FastAPI backend over HTTP. The backend and the
-device exchange JSON messages through an MQTT broker using the project's
-schema-v4 topic contract. `schema_version: 4` names the application payload
-format; it is not the MQTT protocol version. The PC simulator runs the same C
-device logic as the ESP32 build and connects through a Python MQTT bridge.
-
-The repository ships no MQTT broker: set `MQTT_BROKER_HOST` and related settings in
-`backend/.env` to the one you use. A deployment needs broker authentication, per-device topic ACLs,
-verified TLS, private keys, and non-demo accounts and delivery settings.
-
-## Linux
-
-`dev.sh` is the Linux counterpart of `dev.bat`: it forwards every argument to
-`tools/dev.sh`, which has the same targets (`setup`, `host`, `firmware`, `wokwi`, `test`,
-`backend`, `sim`, `demo`). Each target runs in the foreground.
-
-```bash
-./dev.sh setup        # Create backend/.venv and install backend dependencies
-./dev.sh test         # Firmware unit tests + simulation tests + backend tests
-./dev.sh firmware     # Build the ESP32 image for the real board (flash it with firmware/build.sh flash)
-./stack.sh            # Build the Wokwi image, then start mailpit, backend and web in the background
+```mermaid
+flowchart LR
+  cabinet["Cabinet<br/>ESP32, C11 firmware"] <-- "MQTT / TLS" --> broker["MQTT broker"]
+  broker <--> api["Backend<br/>FastAPI"]
+  api --> db[("SQLite or<br/>PostgreSQL")]
+  api -- SMTP --> mail["Recipient email"]
+  web["Web app<br/>React"] -- "REST / JWT" --> api
+  android["Android app<br/>Kotlin"] -- "REST / JWT" --> api
 ```
 
-Then open `simulation/wokwi/` in VS Code and start Wokwi. Its profile expects a broker on the PC
-at `host.wokwi.internal:1883`, so run your own broker there first.
+The backend decides who may open which compartment. The cabinet drives the lock and reports what physically
+happened. Details: [system overview](docs/architecture/system-overview.md) and
+[security](docs/architecture/security.md).
 
-## Development scripts in `tools/`
-
-| Script | Purpose |
+| Layer | Technology |
 |---|---|
-| `dev.bat` / `dev.sh` (`tools/dev.ps1` / `tools/dev.sh`) | Build, test and run one target in the foreground (see above). |
-| `stack.bat` / `stack.sh` (`tools/stack.ps1` / `tools/stack.sh`) | Build firmware, start, stop and inspect all background processes except Wokwi. |
-| `connectivity/mail/mailpit.ps1` / `connectivity/mail/mailpit.sh` | Run the Mailpit development mail catcher in the foreground. |
-| `tools/reset_data.py` | Delete all database data except the accounts. |
+| Cabinet | ESP32 DevKit V1, ESP-IDF 5.3, C11; 74HC165, 4×4 keypad, 20×4 LCD, 12 V solenoid lock |
+| Messaging | MQTT 3.1.1 with a versioned JSON schema (v4) |
+| Backend | Python, FastAPI, SQLAlchemy, paho-mqtt; SQLite or PostgreSQL |
+| Web | React 18, TypeScript, Vite, TanStack Query |
+| Android | Kotlin, Jetpack Compose, Retrofit |
+| Deployment | Docker, Google Cloud Run, managed MQTT broker and PostgreSQL, Gmail SMTP |
 
-### Background stack (`stack.bat` / `tools/stack.sh`)
+## Quick start
 
-Windows (Command Prompt / PowerShell):
-```powershell
-.\stack.bat                       # start everything (mailpit, backend, web)
-.\stack.bat status                # service, port, pid and URL of each process
-.\stack.bat stop                  # stop everything
-.\stack.bat restart               # stop, then start
-.\stack.bat logs [service]        # follow the logs (all of them if no service is named)
-.\stack.bat reset                 # reset database baseline (keeps user accounts)
-.\stack.bat start backend         # every command also accepts service names
-```
+Run the whole system on one PC, without hardware. You need Python 3.11+, Node.js 20.19+ or 22.12+, CMake 3.21+
+with Ninja, a C compiler, [Mailpit](https://github.com/axllent/mailpit/releases), and an MQTT broker on port 1883
+(the example uses Docker).
 
-Linux:
 ```bash
-tools/stack.sh                    # start everything (same as: start)
-tools/stack.sh status             # service, port, pid and URL of each process
-tools/stack.sh stop               # stop everything
-tools/stack.sh restart            # stop, then start
-tools/stack.sh logs [service]     # follow the logs (all of them if no service is named)
-tools/stack.sh start backend      # every command also accepts service names
+git clone git@github.com:caohuythinh2005/IoT.git && cd IoT
+tools/dev.sh setup                                      # Python environment and PlatformIO, once
+docker compose -f simulation/bridge/compose.yaml up -d  # local Mosquitto broker
+tools/dev.sh host                                       # build the PC simulator
+tools/stack.sh --skip-firmware                          # Mailpit, backend and web in the background
+tools/dev.sh sim                                        # cabinet simulator; keep this terminal open
 ```
 
-| Service | Address |
+Open <http://localhost:5173> and sign in as `shipper` / `shipper123` or `admin` / `admin123`. These accounts are for
+local development only; change them before opening the API to a network.
+
+Then follow the [end-to-end walkthrough](docs/guides/end-to-end-walkthrough.md) to deposit and collect a parcel. On
+Windows use `tools\dev.bat` and `tools\stack.bat` with the same targets. Full instructions:
+[getting started](docs/guides/getting-started.md).
+
+| To | Read |
 |---|---|
-| `mailpit` | SMTP `127.0.0.1:1025`, inbox dashboard <http://127.0.0.1:8025> |
-| `backend` | <http://127.0.0.1:8000> |
-| `web` | <http://localhost:5173> |
+| Run the real board | [Board bring-up](docs/guides/board-bring-up.md), [cabinet wiring](docs/guides/cabinet-wiring.md) |
+| Simulate the ESP32 image | [Wokwi simulation](docs/guides/wokwi-simulation.md) |
+| Run only the web app against a remote backend | `tools/web.sh <API base URL>` ([web/README.md](web/README.md)) |
+| Build the Android app | [android/README.md](android/README.md) |
+| Use the shared, real locker | [Settings files](#settings-files) |
+| Deploy the backend to Google Cloud Run | [Google Cloud deployment](docs/operations/google-cloud.md) |
 
-Each service starts detached in the background and the script waits until its port listens. A
-service that is already running is not started twice. `stop` also stops copies
-started by hand, but leaves alone any process that is not from this workspace.
-On Windows, `stack.bat` automatically verifies preconditions (runs `tools\dev.ps1 setup`
-if `backend/.venv` is missing, and runs `npm install` if `web/node_modules` is missing)
-and keeps existing data (pass `-Reset` for a baseline database reset). `stack.sh` also keeps the
-databases unless given `--clean-db`.
-Logs and pid files are stored in `.run/`, which is git-ignored.
+## Settings files
 
-### `connectivity/mail/mailpit.sh`: email without a real mail server
+The defaults work for local development. Copy an example only when you need to change something; Git ignores the copies.
 
-Mailpit catches every email the backend sends and shows it in a web inbox; nothing
-leaves your machine. The backend always uses STARTTLS and logs in, so the script
-creates a self-signed certificate in `backend/data/mailpit/` and accepts any login.
-Install the `mailpit` binary from <https://github.com/axllent/mailpit/releases>
-(for example into `~/.local/bin`), then point the backend at it in `backend/.env`:
+| Copy | To | For |
+|---|---|---|
+| [`backend/.env.example`](backend/.env.example) | `backend/.env` | A backend on your own computer |
+| [`.env.shared.local.example`](.env.shared.local.example) | `.env.shared.local` | The shared, real locker: PostgreSQL, cloud broker, keys, Gmail. Also the source of the Cloud Run settings |
+| [`web/.env.example`](web/.env.example) | `web/.env.local` | Address of the API used by the web app |
+| [`firmware/config/device.example.json`](firmware/config/device.example.json) | `firmware/config/device.local.json` | Wi-Fi and broker of the cabinet, sent over USB |
 
-```
-DEMO_EMAIL=false
-SMTP_HOST=127.0.0.1
-SMTP_PORT=1025
-SMTP_USER=locker@example.com
-SMTP_PASSWORD=mailpit
-ADMIN_EMAIL=admin@example.com
-```
+`.env.shared.local` wins over `backend/.env`: while it exists, a local backend works with the real locker. All settings
+are explained in [configuration](docs/guides/configuration.md).
 
-Restart the backend after changing `.env`. The pickup code email is sent after the
-device reports a physically occupied compartment, not when the deposit is requested.
-For real delivery, use a real provider's `SMTP_*` values instead (for Gmail, an app
-password).
+## Repository structure
 
-### `tools/reset_data.py`: reset the databases, keep the accounts
+| Directory | Contents |
+|---|---|
+| [`firmware/`](firmware/) | ESP32 firmware: portable C11 core, board drivers, unit tests, flashing and provisioning |
+| [`simulation/`](simulation/) | PC simulator, Wokwi project and Python MQTT bridge, built from the firmware core |
+| [`backend/`](backend/) | FastAPI service: accounts, pickup authorization, email delivery, MQTT gateway |
+| [`web/`](web/) | React app for shippers and administrators |
+| [`android/`](android/) | Android app with the same roles and API |
+| [`connectivity/`](connectivity/) | [MQTT contract](connectivity/contracts/mqtt-protocol.md) and Mailpit for development email |
+| [`hardware/`](hardware/) | Cabinet design rules, variants, cut lists, bills of materials, 3D design tool |
+| [`config/`](config/) | `cabinet.json`: number of compartments, read by the firmware build and the backend |
+| [`docs/`](docs/) | Technical documentation, and the course [reports and slides](docs/report/) |
+| [`tools/`](tools/) | Development scripts: `dev` (build, test, run one part), `stack` (background services), web only, access token, data reset, sensor checks |
+
+## Testing
 
 ```bash
-backend/.venv/bin/python tools/reset_data.py --dry-run    # only show what would be deleted
-backend/.venv/bin/python tools/reset_data.py              # asks for confirmation
-backend/.venv/bin/python tools/reset_data.py --yes        # no prompt
-backend/.venv/bin/python tools/reset_data.py --no-backup  # skip the backup
+tools/dev.sh test        # firmware, simulation and backend, including an end-to-end test with the C firmware
+cd web && npm run build  # translations, type check and production build
 ```
 
-It empties every table except `users` in `backend/smart_locker.db`, then re-creates
-the baseline rows (locker slots, security state, device registry). It also empties
-every table in `backend/data/device.sqlite3`; the `device.key` file is untouched.
-A timestamped backup of both databases is written to `backend/data/backups/` first.
-Restart the backend afterwards for a completely clean state.
+The suites need no hardware, broker or real email. See [test suites](docs/testing/test-suites.md) and the
+[acceptance tests](docs/testing/acceptance-tests.md) for the physical cabinet.
 
-## Windows
+## Results on the real cabinet
 
-Open PowerShell or Command Prompt in the workspace root.
+Measured on 25 December 2026. All seven functional requirements were exercised on the cabinet.
 
-### Fast start with `stack.bat` (recommended)
+| Criterion | Target | Result |
+|---|---|---|
+| Unlock after a correct code | under 3 s | about 2.9 s (one measurement) |
+| Alert after three wrong codes | within 1 minute | received in the same minute |
+| Reconnection | within 60 s | 15 of 15, longest 57 s |
+| Continuous run of 8 hours | at least 90 % successful openings | about 28 of 30, counted by hand |
 
-Start all background services (Mailpit, FastAPI backend, Vite web) with a single command:
+There is no backup power yet: the cabinet stops during a power cut. The full list is in
+[requirements](docs/overview/requirements.md).
 
-```powershell
-.\stack.bat           # Auto-checks setup and starts all services in background
-.\stack.bat status    # Check running services, ports, PIDs and URLs
-.\stack.bat logs      # Stream logs (or specify service: .\stack.bat logs backend)
-.\stack.bat stop      # Stop all background services
-```
+## Contributing
 
-Once the stack is running, build and connect the simulator or run Wokwi from VS Code:
+- Work on a short-lived branch named `<component>/<topic>`, for example `web/realtime`. `main` changes only through pull
+  requests.
+- `tools/dev.sh test` must pass, and `npm run build` in `web/` when the web app changes.
+- Update the [MQTT contract](connectivity/contracts/mqtt-protocol.md), both implementations and the fixtures together.
+- Code, comments, commit messages and documentation are in English. Texts shown to users live in the language files.
+- Never commit secrets, databases or build output.
 
-```powershell
-.\dev.bat host        # Build host C simulation (first time or after C changes)
-.\dev.bat sim         # Connect real C firmware simulator over MQTT
-```
+## Team
 
-### Foreground / individual targets
-
-To run builds, tests, or services individually:
-
-```powershell
-.\dev.bat setup       # Install backend and local test dependencies
-.\dev.bat host        # Build the PC simulator (simulation/)
-.\dev.bat test        # Firmware unit tests + simulation tests + backend tests + HTTP/MQTT/C integration
-.\dev.bat firmware    # Build the ESP32 image for the real board
-.\dev.bat wokwi       # Build and stage the ESP32 image with the Wokwi profile
-```
-
-For manual interactive debugging in separate PowerShell terminals:
-
-```powershell
-.\dev.bat backend     # Terminal 1, http://127.0.0.1:8000/docs
-.\dev.bat sim         # Terminal 2, real C firmware over MQTT
-```
-
-### Send requests with Postman
-
-Import `backend/postman/smart_locker_postman_collection.json`. It contains the
-local base URL, login request, bearer token variable, deposit request, and status
-requests. Run **Login (local demo shipper)** first, then **Request deposit**.
-The login test stores the returned token in the collection variable. Keep the
-backend and simulator running while sending the deposit request.
-
-For a manual request, POST `http://127.0.0.1:8000/api/v1/auth/login` with a raw
-JSON body `{"username":"shipper","password":"shipper123"}`. Copy `access_token`
-into Postman's **Authorization > Bearer Token** for POST
-`http://127.0.0.1:8000/api/v1/packages/deposit` with a raw JSON body such as
-`{"receiver_phone":"0987654321","receiver_email":"recipient@example.com"}`.
-The deposit returns HTTP 202 and a `slot_id`; the pickup code is delivered only
-after the simulator reports a physically occupied compartment. See the
-[step-by-step walkthrough](docs/guides/end-to-end-walkthrough.md) for sensor and keypad input.
-
-### Validation pipeline
-
-`dev.bat test` runs the firmware unit tests, the simulation tests and the backend tests.
-`firmware/build.bat pipeline` performs a clean host configure/build/test and builds
-the ESP32 image; the report and logs are under `firmware/build/validation/`.
-`simulation/build.bat wokwi` builds the Wokwi image and verifies the staged paths,
-sizes and hashes. Local MQTT
-integration tests need permission to open loopback sockets.
-
-The default identity is `smart-locker-01`. Demo recipient delivery prints to the backend terminal; real email requires explicit configuration. New test databases seed local accounts `shipper/shipper123` and `admin/admin123`; replace these and the JWT secret before deployment.
-
-See [the integration walkthrough](docs/guides/end-to-end-walkthrough.md) for deposit, keypad and sensor actions, Wokwi setup, API compatibility and migration.
-
-Standalone firmware instructions: [firmware/README.md](firmware/README.md).
-Backend instructions: [backend/README.md](backend/README.md).
+Team T3M, Hanoi University of Science and Technology. Course *IoT and Applications*, class 175680, supervised by
+Đặng Tuấn Linh: Nguyễn Hà Anh Tuấn, Vũ Đức Tâm, Nguyễn Đình Tuấn Minh, Cao Huy Thịnh.

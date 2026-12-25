@@ -6,7 +6,7 @@ same REST API and JWT login, same screens and rules, and the same language files
 
 ## Build and run (command line)
 
-Needs `ANDROID_HOME` with platform 36, build-tools 36 and a JDK. Start the backend first (`../stack.sh`).
+Needs `ANDROID_HOME` with platform 36, build-tools 36 and a JDK. Start the backend first (`../tools/stack.sh`).
 
 ```bash
 emulator -avd locker -memory 2048     # in another terminal

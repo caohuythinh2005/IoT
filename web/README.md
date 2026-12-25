@@ -75,7 +75,6 @@ src/
 
 ## Known gaps (backend limits, not frontend ones)
 
-- `GET /lockers` needs no login, so locker state is readable by anyone who can reach the API.
 - `/packages/active` returns every shipper's shipments, not only the caller's.
 - No shipment history (completed/cancelled are hidden), no user management and no admin
   endpoint to reconcile `fault` shipments. These would need backend work first.

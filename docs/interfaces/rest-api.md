@@ -1,7 +1,7 @@
 # REST API
 
 Base URL: `http://127.0.0.1:8000/api/v1` in development. Interactive documentation (OpenAPI/Swagger) is
-served at `http://127.0.0.1:8000/docs`. A Postman collection is in `backend/postman/`.
+served at `http://127.0.0.1:8000/docs`. `tools/token.sh shipper` prints a token for command-line use. A Postman collection is in `backend/postman/`.
 
 ## Authentication
 
@@ -11,8 +11,8 @@ served at `http://127.0.0.1:8000/docs`. A Postman collection is in `backend/post
 
 | Role | Can call |
 |---|---|
-| `shipper` | Deposit, active shipments, command results |
-| `admin` | Everything a shipper can, plus force-open, device and logs |
+| `shipper` | Compartments, cabinet layout, deposit, shipments, command results |
+| `admin` | Everything a shipper can, plus forced opening, cabinet layout changes, device, connection, statistics and logs |
 
 Errors: `401` for a missing, invalid or expired token; `403` for a role that is not allowed.
 
@@ -27,6 +27,7 @@ Errors: `401` for a missing, invalid or expired token; `403` for a role that is 
 | POST | `/lockers/{slot_id}/force-open` | admin | 202 | Send an `admin_open` command |
 | POST | `/packages/deposit` | shipper, admin | 202 | Request a deposit |
 | GET | `/packages/active` | shipper, admin | 200 | Shipments not completed or cancelled |
+| GET | `/packages/{shipment_id}` | shipper, admin | 200 | One shipment in any state |
 | GET | `/packages/commands/{command_id}` | shipper, admin | 200 | Device result of a command |
 | GET | `/cabinet` | any | 200 | Cabinet layout: compartment positions and inner sizes |
 | PUT | `/cabinet` | admin | 200 | Replace the cabinet layout |
@@ -88,15 +89,20 @@ The response contains no code and does not mean the door opened. Follow `GET /pa
 
 | Status | Cause | What to do |
 |---|---|---|
-| 409 | No empty compartment (or the requested one is not free) in a recent live snapshot | Wait for telemetry; check the device is online |
+| 409 | Cabinet disconnected, or no free compartment in a recent live snapshot; `detail` gives the reason | Check the device is online, or free a compartment |
 | 422 | Email missing or invalid, or `slot_id` not in the cabinet layout | Fix the input |
 | 503 `MQTT broker is unavailable` | Broker down; nothing was sent | Retry later |
 | 503 with `shipment_id`, `command_id` | Publish failed after the reservation; delivery uncertain | Do not retry blindly; reconcile |
 
 ### `GET /packages/active`
 
-List of shipments with `shipment`, `slot`, `state`, `expires`, `phone`, `email`. Never contains a code.
+List of shipments with `shipment_id`, `slot_id`, `state`, `expires_at`, `receiver_phone`, `receiver_email` and
+`delivery_overdue` (the code is still unsent after 5 minutes). Never contains a code.
 States: [shipment lifecycle](../architecture/data-model.md#shipment-lifecycle).
+
+### `GET /packages/{shipment_id}`
+
+One shipment with the same fields, also after it is `completed` or `cancelled`. `404` if it does not exist.
 
 ### `GET /packages/commands/{command_id}`
 
@@ -111,15 +117,7 @@ physical outcome arrives through the compartment state.
 ```
 
 `reason` is optional (≤ 300 characters) and is written to the system log. `202` with `command_id`;
-`404` for an unknown compartment; `503` when the broker is unavailable.
-
-## Conventions
-
-- JSON bodies, UTF-8.
-- Device times (`last_update`, `expires`) are epoch seconds; server times (`last_heartbeat`, log
-  `timestamp`) are ISO 8601 UTC.
-- Asynchronous operations return `202` with an ID to poll.
-- Breaking changes need a new path or API version and a matching update of `web/` in the same pull request.
+`404` for an unknown compartment; `503` when the cabinet or the broker is disconnected.
 
 ### `GET /cabinet`, `PUT /cabinet`
 
@@ -173,3 +171,11 @@ columns are 0-based. Each save is logged as `CABINET_UPDATED`.
 - `connection_failures` counts `DEVICE_OFFLINE`, `BROKER_DISCONNECTED` and
   `BROKER_CONNECT_FAILED` in `system_logs` (one per outage, not per reconnect attempt).
 - `avg_pickup_minutes` is the mean time from `ready` to `completed`, or `null`.
+
+## Conventions
+
+- JSON bodies, UTF-8.
+- Device times (`last_update`, `expires_at`) are epoch seconds; server times (`last_heartbeat`, log
+  `timestamp`) are ISO 8601 UTC.
+- Asynchronous operations return `202` with an ID to poll.
+- Breaking changes need a new path or API version and a matching update of `web/` in the same pull request.

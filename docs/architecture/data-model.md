@@ -10,7 +10,7 @@ Managed by SQLAlchemy (`backend/app/db/models.py`).
 | Table | Key columns | Purpose |
 |---|---|---|
 | `users` | `username` (unique), `hashed_password`, `role` (`admin` or `shipper`) | Accounts. Passwords are PBKDF2-HMAC-SHA256 hashes |
-| `locker_slots` | `slot_id` (1–4), `status`, `door`, `lock`, `package`, `vbat`, `rssi`, `last_update` | Digital twin: the latest observed state of each compartment |
+| `locker_slots` | `slot_id` (1 to `TOTAL_SLOTS`), `status`, `door`, `lock`, `package`, `vbat`, `rssi`, `last_update` | Digital twin: the latest observed state of each compartment |
 | `device_registry` | `device_id`, `fw_ver`, `total_slots`, `ip`, `mac`, `last_heartbeat` | The locker device and its last live heartbeat |
 | `cabinet_config` | `id` (always 1), `layout` (JSON), `updated_at`, `updated_by` | Cabinet layout: compartment positions and inner sizes, validated by `app/services/cabinet.py`. Absent until an admin saves one; the 4-compartment default is used meanwhile |
 | `system_logs` | `timestamp`, `event_type`, `slot_id`, `details` | Operation log shown on `/admin/logs`. Connectivity events (`DEVICE_ONLINE`, `DEVICE_OFFLINE`, `BROKER_DISCONNECTED`, `BROKER_CONNECT_FAILED`) feed the statistics |
@@ -57,10 +57,12 @@ stateDiagram-v2
   opening --> fault: device reports FAULT
   pending --> cancelled: device never takes up the deposit (30 s)
   reserved --> ready: grant refused, or unused for 30 s
-  pending --> cancelled: admin opens the compartment
-  ready --> cancelled: admin opens the compartment
-  reserved --> cancelled: admin opens the compartment
-  opening --> cancelled: admin opens the compartment
+  opening --> ready: forced opening whose door never moved
+  pending --> cancelled: administrator opened the door
+  ready --> cancelled: administrator opened the door
+  reserved --> cancelled: administrator opened the door
+  opening --> cancelled: administrator opened the door
+  fault --> cancelled: administrator opened the door
   completed --> [*]
   cancelled --> [*]
 ```
@@ -69,13 +71,13 @@ stateDiagram-v2
 |---|---|---|
 | `pending` | Waiting for the shipper to put the parcel in | No code yet |
 | `ready` | Code generated and queued for delivery | Yes, until `expires` (24 h) |
-| `reserved` | Code accepted once; grant sent to the device | No (single use) |
+| `reserved` | Code accepted; grant sent to the device | No. Returns to `ready` if the device refuses the grant or does not act on it within 30 s |
 | `opening` | Device is executing the pickup | No |
 | `completed` | Parcel collected | No |
-| `cancelled` | Deposit command rejected by the device, or an admin opened the compartment | No |
+| `cancelled` | Deposit refused or never taken up by the device, or an administrator opened the door | No |
 | `fault` | The compartment reported FAULT during the shipment | No; needs reconciliation |
 
-`GET /packages/active` hides `completed` and `cancelled`; `fault` stays visible. Uncertain cases stay in their state and need
+`GET /packages/active` hides `completed` and `cancelled`; `fault` stays visible. A `fault` needs
 [reconciliation](../operations/data-and-migration.md#operator-reconciliation).
 
 ## Device storage (NVS)

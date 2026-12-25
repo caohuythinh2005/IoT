@@ -5,7 +5,7 @@ and MQTT. The image runs the production `src/platform/esp32/network.c` without t
 drives no GPIO and keeps the received settings in RAM.
 
 ```sh
-# once: ./dev.sh setup, then copy config/device.example.json to config/device.local.json
+# once: tools/dev.sh setup, then copy config/device.example.json to config/device.local.json
 # and set ssid and password (2.4 GHz network, the same LAN as this PC)
 PORT=/dev/ttyUSB0 ./build.sh smoke        # from firmware/: build, flash and run every check
 ```

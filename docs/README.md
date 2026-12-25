@@ -1,7 +1,7 @@
 # Smart Locker documentation
 
 Technical documentation for the Smart Locker system: an ESP32 parcel locker that shippers fill through
-a web app and recipients open with a one-time six-digit code on the locker keypad.
+a web or Android app and recipients open with a one-time six-digit code on the locker keypad.
 
 Start with the [introduction](overview/introduction.md), then [getting started](guides/getting-started.md).
 
@@ -23,6 +23,7 @@ Start with the [introduction](overview/introduction.md), then [getting started](
 | [Web application](architecture/web.md) | React console: routes, roles, data fetching |
 | [Data model](architecture/data-model.md) | The application and device databases, tables, shipment lifecycle |
 | [Pickup authorization](architecture/pickup-authorization.md) | How pickup codes are issued, reserved, consumed and reconciled |
+| [Exception handling](architecture/exception-handling.md) | What happens when a deposit, pickup or forced opening goes wrong |
 | [Security](architecture/security.md) | Threat model, controls in place, gaps before production |
 | [Decision records](architecture/decisions/README.md) | Architecture decisions and their rationale |
 
@@ -43,6 +44,7 @@ Start with the [introduction](overview/introduction.md), then [getting started](
 | [Local development](guides/local-development.md) | Development targets, background stack, ports, logs |
 | [End-to-end walkthrough](guides/end-to-end-walkthrough.md) | A full deposit and pickup with the host simulator, Swagger and Postman |
 | [Wokwi simulation](guides/wokwi-simulation.md) | Running the ESP32 image in Wokwi against the local stack |
+| [Cabinet wiring](guides/cabinet-wiring.md) | Wiring of the real cabinet, meter checks, pins to avoid |
 | [Board bring-up](guides/board-bring-up.md) | Flashing, provisioning and checking the physical ESP32 board |
 | [Configuration](guides/configuration.md) | Backend environment variables and device configuration |
 
@@ -50,6 +52,7 @@ Start with the [introduction](overview/introduction.md), then [getting started](
 
 | Document | Contents |
 |---|---|
+| [Google Cloud deployment](operations/google-cloud.md) | Deploying, checking, updating and removing the backend on Cloud Run |
 | [Deployment checklist](operations/deployment-checklist.md) | What must change between the development setup and a real deployment |
 | [Data and migration](operations/data-and-migration.md) | Backups, resets, legacy data, operator reconciliation |
 | [Troubleshooting](operations/troubleshooting.md) | Known issues and how to diagnose them |
@@ -63,10 +66,12 @@ Start with the [introduction](overview/introduction.md), then [getting started](
 
 ## Other material
 
-- [`report/`](report/): LaTeX progress report and slides (Vietnamese).
+- [`report/`](report/): midterm and final course reports and slides (LaTeX, Vietnamese).
+- [`images/`](images/): photos and screenshots used by the root README.
 - [`diagrams/`](diagrams/): diagram sources (Mermaid, SVG, PNG).
 - [`../hardware/`](../hardware/README.md): cabinet design, cut lists and bills of materials.
 - [`../firmware/`](../firmware/README.md) and [`../simulation/`](../simulation/README.md): component READMEs with build commands.
+- [`../web/`](../web/README.md) and [`../android/`](../android/README.md): how to run the two applications.
 
 ## Writing documentation
 

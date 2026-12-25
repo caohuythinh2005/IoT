@@ -6,10 +6,11 @@ system depends on, without Wokwi or hardware.
 ## 1. Start the services
 
 ```bash
-./dev.sh setup        # once
-./dev.sh host         # build the PC simulator
-./stack.sh --skip-firmware
-./dev.sh sim          # separate terminal; leave it running
+tools/dev.sh setup                                      # once
+tools/dev.sh host                                       # build the PC simulator
+docker compose -f simulation/bridge/compose.yaml up -d  # broker, unless you run your own
+tools/stack.sh --skip-firmware
+tools/dev.sh sim                                        # separate terminal; leave it running
 ```
 
 The `sim` terminal runs the C firmware on the PC, connected to the broker. It accepts one JSON action
@@ -87,4 +88,4 @@ read compartments, the command result and active shipments.
 
 `backend/tests/test_end_to_end.py` runs exactly this flow against a real loopback broker, the FastAPI
 app and the compiled simulator, and also checks duplicate grants, event acknowledgement and code reuse.
-It is part of `./dev.sh test`.
+It is part of `tools/dev.sh test`.

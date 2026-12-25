@@ -3,7 +3,7 @@
 ## Backend
 
 Settings are read from environment variables, then `.env.shared.local` in the project root (optional and
-git-ignored, see [several backends](#several-backends-on-one-database)), then `backend/.env` (see
+git-ignored, see [shared settings file](#shared-settings-file)), then `backend/.env` (see
 `backend/.env.example`);
 defaults are in `backend/app/core/config.py`. Restart the backend after a change.
 
@@ -31,6 +31,18 @@ defaults are in `backend/app/core/config.py`. Restart the backend after a change
 | `MQTT_SHARED_GROUP` | empty | Set the same name on every backend that shares one PostgreSQL database, see [several backends](#several-backends-on-one-database) |
 | `DEVICE_SNAPSHOT_MAX_AGE` | `60` | Seconds a telemetry snapshot stays usable for allocating a compartment |
 | `DEVICE_DEMO_DEPOSIT` | `false` | Accept keypad `A` deposits from a device in demo mode |
+
+### Shared settings file
+
+`.env.shared.local` in the repository root holds the settings of the real locker. It has priority over `backend/.env`,
+and Cloud Run uses the same content through Secret Manager.
+
+1. `cp .env.shared.local.example .env.shared.local`, or get the file from a teammate over a private channel.
+2. Replace every `<placeholder>`. The comments in the file say where each value comes from.
+3. Start the backend and open `http://127.0.0.1:8000/`: `mqtt_connected` must be `true`.
+
+While the file exists, your backend works with the real locker and the shared data. Rename it to go back to a local
+database. After changing it, update the [Cloud Run settings](../operations/google-cloud.md#operate) too.
 
 ### Several backends on one database
 
@@ -85,7 +97,7 @@ any login.
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `VITE_API_BASE_URL` | `http://127.0.0.1:8000/api/v1` | Backend base URL (`web/.env`) |
+| `VITE_API_BASE_URL` | `http://127.0.0.1:8000/api/v1` | Backend base URL (`web/.env` or `web/.env.local`) |
 
 ## Device
 
@@ -105,6 +117,8 @@ Wi-Fi or broker and demo mode off; `simulation/wokwi/sdkconfig.wokwi` overrides 
 | `LOCKER_REQUEST_TIMEOUT_MS` | `10000` | Online request timeout |
 | `LOCKER_MAX_ATTEMPTS`, `LOCKER_BLOCK_MS`, `LOCKER_ALARM_MS` | `3`, `120000`, `5000` | Keypad lockout |
 | `LOCKER_TELEMETRY_MS`, `LOCKER_EVENT_RETRY_MS` | `5000`, `5000` | Reporting periods |
+| `LOCKER_PARCEL_OPEN_STABLE_MS`, `LOCKER_PARCEL_SHUT_STABLE_MS` | `1000`, `2000` | How long a parcel reading must hold, door open and shut |
+| `LOCKER_REOPEN_MS` | `10000` | Period of lock releases while a door operation waits |
 | `LOCKER_DEBOUNCE_MS`, `LOCKER_KEYPAD_*` | `40`; `5`, `10`, `10` | Input timing |
 | Pins | see [hardware interface](../interfaces/hardware-interface.md) | |
 

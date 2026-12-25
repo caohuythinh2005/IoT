@@ -18,6 +18,6 @@ Keep one repository with top-level directories `firmware/`, `backend/`, `web/`, 
 ## Consequences
 
 - A contract change lands in one pull request with both implementations and the tests.
-- One `./dev.sh test` checks the whole system.
+- One `tools/dev.sh test` checks the whole system.
 - If a component grows independent (for example the Android app), it can be extracted with
   `git subtree split -P <directory>` keeping its history.

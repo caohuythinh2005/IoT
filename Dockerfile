@@ -1,4 +1,4 @@
-# Backend image for a container host such as Google Cloud Run (see backend/README.md).
+# Backend image for a container host such as Google Cloud Run (see docs/operations/google-cloud.md).
 FROM python:3.13-slim
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 WORKDIR /srv/backend

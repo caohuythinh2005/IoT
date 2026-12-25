@@ -5,7 +5,7 @@
 ```mermaid
 flowchart LR
   subgraph Device["1 · Device (cabinet)"]
-    sensors["Door switches<br/>IR sensors E18-D80NK"] --> sr["74HC165<br/>shift register"]
+    sensors["Door switches<br/>infrared parcel sensors"] --> sr["74HC165<br/>shift register"]
     keypad["4×4 keypad"]
     esp["ESP32 DevKit V1"]
     sr --> esp
@@ -17,7 +17,7 @@ flowchart LR
     router["Wi-Fi router / AP"]
   end
   subgraph Server["3 · Server"]
-    broker["MQTT broker :1883"]
+    broker["MQTT broker"]
     api["FastAPI backend"]
     db[("SQLite ×2 or PostgreSQL<br/>application · device")]
     smtp["SMTP<br/>Mailpit (dev) · Gmail"]
@@ -26,7 +26,7 @@ flowchart LR
     api --> smtp
   end
   subgraph Apps["4 · Applications"]
-    web["Web console<br/>React + TS"]
+    web["Web app<br/>React + TS"]
     android["Android app<br/>Kotlin + Compose"]
     mail["Recipient email"]
   end
@@ -66,8 +66,8 @@ The backend decides; the device acts and reports what physically happened.
 | ESP32 → LCD | I²C through a PCF8574 | Address `0x27` |
 | ESP32 → status LED | RMT | WS2812 |
 | ESP32 ↔ router | Wi-Fi 2.4 GHz | |
-| Device ↔ backend | MQTT over TCP, JSON schema v4 | Topic prefix `locker/<device_id>`; see the [MQTT contract](../../connectivity/contracts/mqtt-protocol.md) |
-| Web ↔ backend | HTTP REST, JWT bearer token | See the [REST API](../interfaces/rest-api.md) |
+| Device ↔ backend | MQTT 3.1.1, JSON schema v4 | TLS on port 8883 in deployment, plain TCP on 1883 for local development. Topic prefix `locker/<device_id>`; see the [MQTT contract](../../connectivity/contracts/mqtt-protocol.md) |
+| Web, Android ↔ backend | HTTP REST, JWT bearer token | HTTPS in deployment. See the [REST API](../interfaces/rest-api.md) |
 | Backend → recipient | SMTP with STARTTLS | Mailpit during development |
 
 ## Deposit and pickup sequence
@@ -76,7 +76,7 @@ The backend decides; the device acts and reports what physically happened.
 sequenceDiagram
   autonumber
   actor S as Shipper
-  participant W as Web
+  participant W as Web / Android
   participant B as Backend
   participant L as Locker (ESP32)
   actor R as Recipient
@@ -101,16 +101,29 @@ sequenceDiagram
 ```
 
 A wrong code is answered with `denied`. After 3 consecutive failures the answer is `locked` and the
-keypad is blocked for 120 s.
+keypad is blocked for 120 s. Everything else that can go wrong: [exception handling](exception-handling.md).
+
+## Cloud deployment
+
+Used for the runs of the real cabinet on 25 December 2026.
+
+| Part | Runs on |
+|---|---|
+| Backend | One Google Cloud Run instance with its CPU always on ([how to deploy](../operations/google-cloud.md)) |
+| Settings and secrets | Google Secret Manager, mounted as a file |
+| Database | Managed PostgreSQL (Aiven) for the application tables and the device ledger |
+| MQTT broker | EMQX Serverless, TLS on port 8883 |
+| Email | Gmail SMTP |
+| Web app | A developer's computer, calling the cloud API |
 
 ## Development deployment
 
 | Process | Address | Started by |
 |---|---|---|
 | MQTT broker (external) | `MQTT_BROKER_HOST` / `MQTT_BROKER_PORT` | Not part of the repository |
-| Mailpit | SMTP `127.0.0.1:1025`, inbox `http://127.0.0.1:8025` | `connectivity/mail/mailpit.sh` or `./stack.sh` |
-| Backend | `http://127.0.0.1:8000`, Swagger at `/docs` | `./dev.sh backend` or `./stack.sh` |
-| Web | `http://localhost:5173` | `npm run dev` in `web/` or `./stack.sh` |
-| Device | Wokwi (`simulation/wokwi/`, broker via `host.wokwi.internal:1883`), the PC simulator, or the real board | VS Code Wokwi, `./dev.sh sim`, `firmware/build.sh flash` |
+| Mailpit | SMTP `127.0.0.1:1025`, inbox `http://127.0.0.1:8025` | `connectivity/mail/mailpit.sh` or `tools/stack.sh` |
+| Backend | `http://127.0.0.1:8000`, Swagger at `/docs` | `tools/dev.sh backend` or `tools/stack.sh` |
+| Web | `http://localhost:5173` | `npm run dev` in `web/` or `tools/stack.sh` |
+| Device | Wokwi (`simulation/wokwi/`, broker via `host.wokwi.internal:1883`), the PC simulator, or the real board | VS Code Wokwi, `tools/dev.sh sim`, `firmware/build.sh flash` |
 
-What changes for a real deployment: [deployment checklist](../operations/deployment-checklist.md).
+What must change before real use: [deployment checklist](../operations/deployment-checklist.md).

@@ -1,5 +1,8 @@
 # Power and wiring
 
+This is the design for all variants. For the cabinet that was built, see
+[cabinet wiring](../../docs/guides/cabinet-wiring.md).
+
 ```
 Mains → 12 V 5 A adapter → DC jack (back panel) → 12 V UPS module ↔ 12 V 2.6 Ah battery
                                                      │

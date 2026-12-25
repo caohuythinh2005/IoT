@@ -24,8 +24,8 @@ Rationale: [decision 0004](decisions/0004-server-owned-pickup-codes.md).
 1. The recipient types six digits and `#`. The device sends one `access_request` (operation `pickup`).
 2. The backend checks the lockout, then compares the code with the digests of `ready` shipments in
    constant time.
-3. On a match it moves the shipment from `ready` to `reserved` **in one SQLite transaction**
-   (`BEGIN IMMEDIATE`) and answers `granted`, bound to compartment, shipment and a deadline.
+3. On a match it moves the shipment from `ready` to `reserved` **in one database transaction**
+   (`BEGIN IMMEDIATE` on SQLite, an advisory lock on PostgreSQL) and answers `granted`, bound to compartment, shipment and a deadline.
 4. Retrying the same `request_id` returns the same answer from `access_cache`. A new request cannot
    reuse a reserved code.
 5. The device checks the grant, saves the result, then pulses the lock. A duplicate committed grant is
@@ -38,12 +38,13 @@ Wrong code: `denied`. Three consecutive failures: `locked` with `retry_after_ms`
 
 | Case | Behaviour | Action |
 |---|---|---|
-| Grant times out at the device | Code stays reserved; nothing reopens automatically | [Reconcile](../operations/data-and-migration.md#operator-reconciliation) |
-| No ACK for a grant | An absent ACK does not prove the lock stayed closed | Reconcile |
-| Device reboots during a pickup | Interrupted operation becomes FAULT; late grants cannot open | Reconcile |
-| Deposit publish failed | Reservation kept, HTTP 503 with IDs | Check the command result, then reconcile |
+| Device refuses the grant | The shipment returns to `ready`; the code can be typed again | None |
+| Grant never acted on | After 30 s, if live telemetry still shows the compartment OCCUPIED, the shipment returns to `ready`. The grant has expired by then, so it cannot open the lock later | None |
+| Device reboots during a pickup | Interrupted operation becomes FAULT; late grants cannot open | [Reconcile](../operations/data-and-migration.md#operator-reconciliation) |
+| Deposit publish failed | HTTP 503 with IDs; the shipment is cancelled 30 s after live telemetry shows that the device does not hold it | Check the command result |
 | Email sent twice after a crash | Same code twice; still single use | None |
 
-Never reissue a code or open a compartment later automatically.
+The system never reissues a code or opens a compartment later by itself. Cases outside authorization are listed in
+[exception handling](exception-handling.md).
 
 Flow diagram sources: [Mermaid](../diagrams/online-pickup.mmd), [SVG](../diagrams/online-pickup.svg).

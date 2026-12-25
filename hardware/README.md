@@ -23,6 +23,7 @@ Sheet 1220 × 2440 mm, saw kerf 3 mm, edge trim 10 mm, door gap 2 mm per edge.
 ## Known issues
 
 - The demo body is 5 mm, below the 15 mm needed to screw into panel edges: join it with corner brackets.
-- Firmware (`firmware/include/ports/hardware.h`), backend and the Wokwi diagram assume 4 compartments.
-  The 1-compartment demo needs a configurable compartment count in firmware and backend.
-- The BOM in the progress slides omits the 12 V UPS module and the 12 V 2.6 Ah battery (needed for NFR3).
+- The number of compartments comes from `config/cabinet.json` (1 to 4). Set it to match the variant before building the
+  firmware and starting the backend.
+- The built demo cabinet differs from the design: it uses an FC-51 parcel sensor instead of the E18-D80NK and has no UPS
+  or battery. See [cabinet wiring](../docs/guides/cabinet-wiring.md).

@@ -71,6 +71,9 @@ Public headers live in `include/<module>/`; private headers stay next to the imp
 | Event retry | 5 s | `LOCKER_EVENT_RETRY_MS` |
 | Lock pulse | 3 s | `LOCKER_LOCK_MS` |
 | Action window before FAULT | 60 s in the core defaults; 300 s in the ESP32 build | `LOCKER_ACTION_MS`, `config/esp32/sdkconfig.defaults` |
+| Parcel reading must hold | 1 s with the door open, 2 s with it shut | `LOCKER_PARCEL_OPEN_STABLE_MS`, `LOCKER_PARCEL_SHUT_STABLE_MS` |
+| Lock release while a door operation waits | every 10 s | `LOCKER_REOPEN_MS` |
+| Wi-Fi reconnection | every 10 s without an address | `src/platform/esp32/network.c` |
 | Keypad lockout | 3 failures → 120 s, alarm 5 s | `LOCKER_MAX_ATTEMPTS`, `LOCKER_BLOCK_MS`, `LOCKER_ALARM_MS` |
 
 A multi-key matrix ambiguity needs a clean release; a held key emits one event.

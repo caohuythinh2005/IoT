@@ -25,12 +25,12 @@ Thư mục & Nội dung \\
 \section{Tái lập kết quả}
 \begin{enumerate}
   \item Lấy mã nguồn tại \url{https://github.com/caohuythinh2005/IoT}, nhánh \texttt{main}.
-  \item Chạy \texttt{./dev.sh setup} để cài môi trường, rồi \texttt{./dev.sh test} để chạy toàn bộ kiểm thử tự động.
-  \item Chạy \Path{./stack.sh} để bật broker, Mailpit, backend và web trên một máy, dùng với mô phỏng Wokwi.
+  \item Chạy \texttt{tools/dev.sh setup} để cài môi trường, rồi \texttt{tools/dev.sh test} để chạy toàn bộ kiểm thử tự động.
+  \item Chạy \Path{tools/stack.sh} để bật Mailpit, backend và web trên một máy (cần có sẵn một broker MQTT), dùng với mô phỏng Wokwi.
   \item Để dùng tủ thật, đặt file \Path{.env.shared.local} ở thư mục gốc rồi chạy
-        \texttt{tools/stack.sh start -{}-skip-firmware backend web}. File này chứa mật khẩu nên không có trên GitHub.
+        \texttt{tools/stack.sh start -{}-skip-firmware backend web}. File này chứa mật khẩu nên không có trên GitHub, chỉ có bản mẫu \Path{.env.shared.local.example}.
   \item Để dùng backend trên cloud, chỉ cần chạy \texttt{tools/web.sh <địa chỉ API>}. Các bước triển khai lên Google Cloud Run
-        nằm trong \Path{backend/README.md}.
+        nằm trong \Path{docs/operations/google-cloud.md}.
 \end{enumerate}
 
 Hướng dẫn chi tiết nằm trong \Path{docs/guides/}.

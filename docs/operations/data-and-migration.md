@@ -16,7 +16,7 @@ deletes anything.
 
 | Command | Effect |
 |---|---|
-| `./stack.sh clean-db` | Delete both databases; the backend recreates and seeds them on start |
+| `tools/stack.sh clean-db` | Delete both databases; the backend recreates and seeds them on start |
 | `backend/.venv/bin/python tools/reset_data.py --dry-run` | Show what would be deleted |
 | `backend/.venv/bin/python tools/reset_data.py --yes` | Empty every table except `users`, recreate baseline rows, empty the device ledger; `device.key` stays |
 
@@ -24,13 +24,13 @@ Restart the backend afterwards for a completely clean state.
 
 ## Operator reconciliation
 
-Some outcomes are uncertain by design; the system never resolves them automatically.
+The backend releases a deposit or a pickup grant that the cabinet never acted on
+([exception handling](../architecture/exception-handling.md)). The cases below need a person at the cabinet.
 
 | Situation | How it shows | Procedure |
 |---|---|---|
-| Deposit publish failed (HTTP 503 with IDs) | Shipment stays `pending` | Check `GET /packages/commands/{id}`. If unknown, inspect the compartment physically; if empty, reset it |
-| Grant timed out or ACK missing | Shipment stays `reserved` | Inspect the compartment. If the parcel is still inside, admin force-open and hand it over; record it in the log |
-| Compartment `FAULT` | Web shows FAULT; shipment `fault` | Inspect sensors and door. Close the door; if empty, send `reset_empty`; if a parcel is inside, admin force-open, remove it, close |
+| Shipment stays `pending` or `reserved` | No live telemetry, so nothing can be released | Restore the connection first, then check `GET /packages/{shipment_id}` again |
+| Compartment `FAULT` | Web shows FAULT; shipment `fault` | Inspect the sensors and the door, then close it. Force-open the compartment, remove any parcel and close the door: it returns to `EMPTY` and the shipment is cancelled |
 | Parcel left too long | Compartment `OCCUPIED` past the code expiry | Admin force-open, remove, close; the compartment returns to EMPTY |
 
 Never copy a code into the database, reissue a code by hand, or open a compartment later on the

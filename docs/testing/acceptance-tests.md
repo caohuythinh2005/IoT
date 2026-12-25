@@ -2,55 +2,60 @@
 
 Procedures to verify the [non-functional requirements](../overview/requirements.md#non-functional-requirements)
 on the physical locker. Record every run in a table (date, firmware commit, result, notes) and keep
-the logs.
+the logs. Results of 25 December 2026 are in [requirements](../overview/requirements.md#non-functional-requirements).
 
 ## NFR1 — unlock latency
 
-**Target:** lock energised < 1.5 s after the last correct key; held 3 s, then relocked.
+**Target:** lock energised < 3 s after a correct code; held 3 s, then relocked.
 
-1. Add a temporary log of `esp_timer_get_time()` when `#` is accepted and when the lock GPIO goes high.
-2. Run 20 pickups with valid codes.
-3. Record each latency; the maximum must be < 1.5 s. Measure the pulse length with a logic analyser or
-   oscilloscope on the MOSFET gate: 3 s ± 50 ms.
+1. Film the LCD while entering a valid code (30 frames per second is enough).
+2. Count the frames from the "verifying" screen to the "open" screen. Repeat at least 20 times; the maximum must be < 3 s.
+3. Measure the pulse on the MOSFET input with a logic analyser or oscilloscope: 3 s ± 50 ms.
 
 ## NFR2 — brute-force protection
 
-**Target:** 3 wrong codes → keypad locked 120 s, buzzer 5 s, administrator alerted within 5 s.
+**Target:** 3 wrong codes in a row → keypad locked 120 s, buzzer 5 s, administrator alerted within 1 minute.
 
 1. Note the time, enter 3 wrong codes.
-2. Check: buzzer sounds ~5 s; further keys are refused; the backend answers `locked`.
+2. Check: buzzer sounds ~5 s; further keys are refused.
 3. Try a correct code at 60 s (refused) and after 120 s (accepted).
-4. Compare the lockout event time with the alert email time (≤ 5 s). *Requires the alert to be wired.*
+4. Compare the time of the third wrong code with the arrival of the alert at `ADMIN_EMAIL`.
 
-## NFR3 — backup power
+## NFR3 — self-recovery
 
-**Target:** on mains loss the locker runs from the battery without resetting, for at least 3 h.
+**Target:** reconnects within 60 s after losing the connection; restores compartments and shipments after a power cycle.
 
-1. Run normally for 10 min; note uptime.
-2. Unplug the 12 V adapter.
-3. Check the ESP32 did not reset (`esp_reset_reason()`, uptime keeps counting) and telemetry continues.
-   Router and server need backup power too for the system to stay online.
-4. Leave on battery; record the time until the first failure (≥ 3 h). Perform at least one deposit and
-   pickup during the test.
+1. Turn the access point off for a minute, then on. In `/admin/logs`, compare `DEVICE_OFFLINE` with the next
+   `DEVICE_ONLINE`, and note when the network came back. Repeat at least 10 times.
+2. With a parcel inside, unplug and reconnect the cabinet. The compartment must still be OCCUPIED and the code must work.
+3. Unplug the cabinet during a deposit. After the restart the compartment must be in FAULT, not open.
 
 ## NFR4 — code security
 
 **Target:** six random digits, unique among active codes, single use, 24 h expiry, stored as HMAC only.
 
 1. Complete a pickup, then type the same code again: denied.
-2. Set `OTP_EXPIRE_HOURS` to a short value in a test environment; wait; the code is denied.
-3. Inspect `backend/data/device.sqlite3`: `shipments.digest` holds hashes; no column holds a code.
+2. Set `OTP_EXPIRE_HOURS=1` in a test environment; wait; the code is denied.
+3. Inspect the `shipments` table: `digest` holds hashes; no column holds a code.
 4. Search backend logs (`DEMO_EMAIL=false`) for the code: not present.
 
 ## NFR5 — reliability
 
-**Target:** 7 days continuous; ≥ 90 % successful openings over ≥ 50 valid codes; no hang.
+**Target:** 8 hours continuous; ≥ 90 % successful openings over ≥ 30 valid codes.
 
-1. Run the locker for 7 days on the production configuration.
-2. Perform at least 50 deposit/pickup cycles spread over the period.
-3. From backend logs, count successful and failed openings; from telemetry, record uptime and the number
-   of resets with their reasons.
-4. Pass: ≥ 90 % success, no manual reboot needed, every disconnect recovered automatically.
+1. Run the cabinet for 8 hours on the deployment configuration.
+2. Perform at least 30 deposit and pickup cycles spread over the period. Record the shipment ID and outcome of each.
+3. From `/admin/logs`, record disconnections and faults.
+4. Pass: ≥ 90 % success, no manual reboot, every disconnection recovered by itself.
+
+## Extended tests
+
+For a cabinet with backup power, or before unattended use:
+
+| Test | Pass |
+|---|---|
+| Unplug the adapter while running on a UPS and battery | No reset; at least 3 h of operation with one deposit and pickup. The router needs backup power too |
+| Run for 7 days with at least 50 pickups | ≥ 90 % success, no manual reboot |
 
 ## Electrical and mechanical checks
 

@@ -19,7 +19,7 @@ case "${1:-host}" in
   test) cmake --preset host; cmake --build --preset host; ctest --preset host ;;
   demo) cmake --preset host; cmake --build --preset host; "$python" -B bridge/demo.py --sim "$sim" ;;
   wokwi)
-    command -v platformio >/dev/null 2>&1 || { echo "PlatformIO missing: run ./dev.sh setup" >&2; exit 1; }
+    command -v platformio >/dev/null 2>&1 || { echo "PlatformIO missing: run tools/dev.sh setup" >&2; exit 1; }
     mkdir -p "$root/firmware/build/config"
     platformio run --project-dir "$root/firmware" --project-conf "$(pwd)/wokwi/platformio.ini"
     "$python" -B tools/stage_wokwi.py

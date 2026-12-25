@@ -19,15 +19,15 @@ build/         Generated files (ignored)
 
 ## Commands
 
-From this directory (`build.bat` on Windows), or through `./dev.sh` at the repository root:
+From this directory (`build.bat` on Windows), or through `tools/dev.sh` at the repository root:
 
 | Command | Root equivalent | Does |
 |---|---|---|
-| `./build.sh host` | `./dev.sh host` | Build the PC simulator (`build/host/host/locker_sim`) |
-| `./build.sh test` | part of `./dev.sh test` | Build and run the simulation tests |
-| `./build.sh demo` | `./dev.sh demo` | Scripted demo: simulator plus an in-process server, no broker |
-| `./build.sh wokwi` | `./dev.sh wokwi` | Build the ESP32 image with the Wokwi profile and stage it into `build/wokwi/` |
-| — | `./dev.sh sim` | Run the PC simulator connected to an MQTT broker through `bridge/bridge.py` |
+| `./build.sh host` | `tools/dev.sh host` | Build the PC simulator (`build/host/host/locker_sim`) |
+| `./build.sh test` | part of `tools/dev.sh test` | Build and run the simulation tests |
+| `./build.sh demo` | `tools/dev.sh demo` | Scripted demo: simulator plus an in-process server, no broker |
+| `./build.sh wokwi` | `tools/dev.sh wokwi` | Build the ESP32 image with the Wokwi profile and stage it into `build/wokwi/` |
+| — | `tools/dev.sh sim` | Run the PC simulator connected to an MQTT broker through `bridge/bridge.py` |
 
 ## Wokwi profile
 
@@ -40,14 +40,14 @@ The real-board image (`../firmware`) has none of these: Wi-Fi and broker are pro
 
 ## Running Wokwi against the local stack
 
-1. At the repository root: `./stack.sh` (builds the Wokwi image, starts Mailpit, backend, web). Also run an MQTT
+1. At the repository root: `tools/stack.sh` (builds the Wokwi image, starts Mailpit, backend, web). Also run an MQTT
    broker on the PC, port 1883 (for example `bridge/compose.yaml`).
 2. Open `simulation/wokwi/` in VS Code and start the Wokwi simulator.
 3. Request a deposit in the web app, then use the DOOR and PARCEL switches in the diagram
    (left: closed / absent, right: open / present).
 4. Type the emailed code (Mailpit inbox `http://127.0.0.1:8025`) and `#` on the keypad.
 
-Only one device may use the identity `smart-locker-01` at a time: do not run `./dev.sh sim` while
+Only one device may use the identity `smart-locker-01` at a time: do not run `tools/dev.sh sim` while
 Wokwi is running. Wokwi rebuilds flash on every start, so serial provisioning lasts only for that run.
 
 ## Scripted demo (no broker)

@@ -39,7 +39,7 @@ From this directory (`build.bat` on Windows, same targets):
 ./build.sh pipeline    # clean build, tests and firmware, with a report in build/validation
 ```
 
-PlatformIO and the ESP-IDF toolchain are installed into `../.tools` by `./dev.sh setup` at the
+PlatformIO and the ESP-IDF toolchain are installed into `../.tools` by `tools/dev.sh setup` at the
 repository root. The image is in `build/platformio/firmware/esp32dev/`.
 
 With an ESP-IDF terminal instead of PlatformIO:

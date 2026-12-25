@@ -4,12 +4,14 @@
 
 | Script | Purpose |
 |---|---|
-| `./dev.sh <target>` (`dev.bat` on Windows) | Build, test or run one thing in the foreground |
-| `./stack.sh <command>` (`stack.bat`) | Run all services in the background |
+| `tools/dev.sh <target>` (`tools\dev.bat` on Windows) | Build, test or run one thing in the foreground |
+| `tools/stack.sh <command>` (`tools\stack.bat`) | Run Mailpit, the backend and the web app in the background |
+| `tools/web.sh [API base URL]` | Run only the web app against a remote backend |
+| `tools/token.sh [username]` | Sign in and print an access token for `curl` |
 | `firmware/build.sh <target>` | Real-board firmware: tests, image, flash, monitor |
 | `simulation/build.sh <target>` | PC simulator, simulation tests, demo, Wokwi image |
 
-## `dev.sh` targets
+## `tools/dev.sh` targets
 
 | Target | Does |
 |---|---|
@@ -20,31 +22,37 @@
 | `host` (default) | Build the PC simulator |
 | `sim` | Run the PC simulator connected to the broker (type JSON actions) |
 | `demo` | Scripted demo without a broker |
-| `broker` | Development MQTT broker on `127.0.0.1:1883` |
 | `backend` | Backend on `http://127.0.0.1:8000` |
 
-## `stack.sh` commands
+## `tools/stack.sh` commands
 
 | Command | Does |
 |---|---|
-| `start [service …]` (default) | Stop, wipe old databases, build the Wokwi image, start services |
+| `start [service …]` (default) | Stop, build the Wokwi image, start services |
 | `stop [service …]` | Stop services (also copies of ours started another way) |
-| `restart [service …]` | Stop, wipe databases, build, start |
+| `restart [service …]` | Same as `start` |
 | `status` | Service, port, PID and URL |
 | `logs [service]` | Follow logs (all if no service given) |
 | `clean-db` | Wipe `smart_locker.db` and `device.sqlite3` |
 | `firmware` | Only build the Wokwi image |
 
 Options: `--clean-db` wipes the databases (they are kept by default), `--skip-firmware` skips the build, `--lan`
-opens the API to the local network ([phones](#phones-on-the-same-wi-fi)). Services: `broker`,
-`mailpit`, `backend`, `web`. Logs and PID files are in `.run/` (ignored).
+opens the API to the local network ([phones](#phones-on-the-same-wi-fi)). Services:
+`mailpit`, `backend`, `web`. Logs and PID files are in `.run/` (ignored). A process that does not belong to this
+repository is left alone.
+
+On Windows, `tools\stack.bat` has `start`, `stop`, `restart`, `status`, `logs` and `reset`; `reset` empties the databases but
+keeps the accounts.
+
+The MQTT broker is not one of these services. For local work start Mosquitto with
+`docker compose -f simulation/bridge/compose.yaml up -d`.
 
 | Service | Port |
 |---|---|
-| `broker` | 1883 (MQTT, and an HTTP dashboard on the same port) |
 | `mailpit` | 1025 (SMTP), 8025 (inbox dashboard) |
 | `backend` | 8000 |
 | `web` | 5173 |
+| MQTT broker (separate) | 1883 |
 
 ## Phones on the same Wi-Fi
 
@@ -56,7 +64,7 @@ opens the API to the local network ([phones](#phones-on-the-same-wi-fi)). Servic
    .venv/bin/python -m app.manage set-password shipper
    ```
 
-2. Start the backend with `./stack.sh start --lan --skip-firmware backend` (Windows:
+2. Start the backend with `tools/stack.sh start --lan --skip-firmware backend` (Windows:
    `tools/stack.ps1 start backend -Lan`). It needs its own `SECRET_KEY` too. Without `--lan` it listens on
    this computer only.
 3. Open `http://<computer address>:8000/` in the phone's browser; it shows `"status":"online"`.
@@ -70,15 +78,15 @@ The connection is plain HTTP: use it only on a network you trust.
 | Changing | Run |
 |---|---|
 | Firmware core (`firmware/src`, `include`) | `firmware/build.sh test`, then `simulation/build.sh test` |
-| ESP32 drivers (`firmware/src/platform/esp32`) | `./dev.sh firmware`; on hardware `firmware/build.sh flash` |
-| MQTT contract | `./dev.sh test` (both implementations and the end-to-end test) |
-| Backend | `./stack.sh restart backend --keep-db --skip-firmware`, `./dev.sh test` |
+| ESP32 drivers (`firmware/src/platform/esp32`) | `tools/dev.sh firmware`; on hardware `firmware/build.sh flash` |
+| MQTT contract | `tools/dev.sh test` (both implementations and the end-to-end test) |
+| Backend | `tools/stack.sh restart backend --skip-firmware`, `tools/dev.sh test` |
 | Web | `npm run dev` in `web/` reloads on save; `npm run build` before committing |
 
 ## Resetting data
 
 ```bash
-./stack.sh clean-db                                         # wipe both databases
+tools/stack.sh clean-db                                         # wipe both databases
 backend/.venv/bin/python tools/reset_data.py --dry-run      # keep accounts, show what would go
 backend/.venv/bin/python tools/reset_data.py --yes          # keep accounts, wipe the rest (backup first)
 ```

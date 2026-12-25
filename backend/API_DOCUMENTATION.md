@@ -13,6 +13,7 @@ Get a token from the command line with `python3 tools/get_token.py shipper` (it 
 | POST /packages/deposit | Shipper/admin; optional `slot_id`; returns 202 with shipment_id, command_id, slot_id, pending state |
 | GET /cabinet, PUT /cabinet | Any user reads, admin replaces the cabinet layout (positions and inner sizes) |
 | GET /packages/active | Shipper/admin; shipment lifecycle and recipient information; no OTP |
+| GET /packages/{shipment_id} | Shipper/admin; one shipment in any state |
 | GET /packages/commands/{command_id} | Shipper/admin; device result or unknown_or_pending |
 | POST /lockers/{slot_id}/force-open | Admin; 202 service command, no assumed physical opening |
 | GET /admin/device | Admin; device registry and last live heartbeat |
