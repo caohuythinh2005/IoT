@@ -2,7 +2,7 @@
 
 | Term | Meaning |
 |---|---|
-| **Compartment** (locker, slot) | One lockable cell of the cabinet. JSON uses `locker` 1–4; the firmware HAL uses zero-based slots 0–3. |
+| **Compartment** (locker, slot) | One lockable cell of the cabinet. JSON uses `locker` 1–4; the firmware HAL uses zero-based slots 0–3. `config/cabinet.json` sets how many exist. |
 | **Device** | The ESP32 controller of one cabinet, identified by `device_id` (default `smart-locker-01`). |
 | **Shipment** | One parcel's journey from deposit request to pickup, identified by `shipment_id`. |
 | **Pickup code** | The six-digit one-time code the recipient types on the keypad. Called OTP in older code and slides. |
@@ -16,7 +16,7 @@
 | **Lock pulse** | Energising a solenoid lock for `LOCKER_LOCK_MS` (default 3 s). |
 | **Action window** | The time a compartment may stay in a door-operation state before it becomes FAULT (`LOCKER_ACTION_MS`). |
 | **Lockout** | Keypad blocked for 120 s after 3 consecutive wrong codes. |
-| **Reconciliation** | Manual operator procedure for uncertain cases (unknown delivery, timed-out grant, FAULT). |
+| **Reconciliation** | Manual operator procedure for cases the system does not resolve by itself (unknown delivery, FAULT). |
 | **Host simulator** | The same C firmware compiled for the PC with mock hardware ports, driven by JSON lines. |
 | **Schema v4** | Version 4 of the application JSON payload format on MQTT. Not the MQTT protocol version. |
 | **Mailpit** | A local SMTP server with a web inbox, used to catch emails during development. |

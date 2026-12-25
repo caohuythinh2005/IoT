@@ -14,7 +14,7 @@ both; **Open** — not implemented. Results of the runs on 25 December 2026 are 
 | FR4 | **Code generation and delivery.** Generate a random six-digit one-time code and send it to the recipient. | Generated only after the device reports OCCUPIED; delivered by email (SMTP) | Done: email through Gmail |
 | FR5 | **Keypad pickup.** Enter the code on the 4×4 keypad; the correct compartment opens if valid. | Device sends `access_request`; backend verifies and answers with a bound grant | Done |
 | FR6 | **Code invalidation after pickup.** When the parcel is gone and the door closed, invalidate the code and mark the compartment empty. | Code consumed at reservation; shipment completes on the physical transition to EMPTY | Done |
-| FR7 | **Emergency open.** An administrator can force any compartment open. | `POST /api/v1/lockers/{id}/force-open` → `admin_open` command | Done; see [known issue 2](../operations/troubleshooting.md#admin-open-compartment-turns-fault) |
+| FR7 | **Emergency open.** An administrator can force any compartment open. | `POST /api/v1/lockers/{id}/force-open` → `admin_open` command | Done; see [exception handling](../architecture/exception-handling.md#forced-opening) |
 
 ## Non-functional requirements
 
@@ -31,6 +31,7 @@ of backup power; 7 days and 50 codes). Backup power is **Open**.
 
 ## Constraints
 
-- One backend instance serves one locker device (`DEFAULT_DEVICE_ID`), with one Uvicorn worker.
+- A backend serves one locker device (`DEFAULT_DEVICE_ID`) with one Uvicorn worker. Several backends can serve the
+  same device when they share a PostgreSQL database ([decision 0007](../architecture/decisions/0007-optional-postgresql.md)).
 - The device must have synchronized UTC time to send authorization requests.
 - The design assumes a building with Wi-Fi coverage and mains power at the locker.

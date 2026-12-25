@@ -245,7 +245,7 @@ function Invoke-ResetData([string[]]$extraArgs) {
   $py = if (Test-Path $pyStandard) { $pyStandard } elseif (Test-Path $pyNested) { $pyNested } else { $null }
 
   if (-not $py) {
-    Write-Host "backend virtual environment not found! Run 'dev.bat setup' first." -ForegroundColor Red
+    Write-Host "backend virtual environment not found! Run 'tools\dev.bat setup' first." -ForegroundColor Red
     return
   }
 

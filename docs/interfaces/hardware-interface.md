@@ -1,7 +1,11 @@
 # Hardware interface
 
 Electrical interface between the ESP32 and the cabinet. Mechanical design, cut lists and bills of
-materials are in [`hardware/`](../../hardware/README.md).
+materials are in [`hardware/`](../../hardware/README.md); the wiring of the real cabinet, with meter checks, is in
+[cabinet wiring](../guides/cabinet-wiring.md).
+
+The firmware supports up to four compartments. The cabinet that was built has one, uses an FC-51 parcel sensor instead
+of the E18-D80NK of the original design, and has no UPS or battery.
 
 ## Pin map
 
@@ -15,7 +19,7 @@ Defaults from `firmware/config/esp32/Kconfig.projbuild`. They can be changed wit
 | Keypad columns 1–4 | `LOCKER_COL_1` … `LOCKER_COL_4` | 25, 33, 32, 23 |
 | 74HC165 load (PL) | `LOCKER_SENSOR_LOAD` | 16 (RX2) |
 | 74HC165 clock (CP) | `LOCKER_SENSOR_CLOCK` | 17 (TX2) |
-| 74HC165 data (Q7) | `LOCKER_SENSOR_DATA` | 34 (input only) |
+| 74HC165 data | `LOCKER_SENSOR_DATA` | 34 (input only) |
 | Buzzer (LEDC PWM) | `LOCKER_BUZZER` | 15 |
 | Status LED WS2812 (RMT) | `LOCKER_STATUS_LED` | 2 |
 | LCD I²C SDA / SCL | `LOCKER_LCD_SDA` / `LOCKER_LCD_SCL` | 21 / 22 |
@@ -26,11 +30,15 @@ buzzer connected.
 
 ## Inputs
 
-- Each compartment has a magnetic door switch and an infrared parcel sensor (E18-D80NK). Their eight
-  signals enter one 74HC165 and are read serially; one IC covers four compartments.
+- Each compartment has a magnetic door switch and an infrared parcel sensor. Their signals enter one 74HC165 and
+  are read serially; one IC covers four compartments.
+- For compartment `i` (from 0) the firmware reads bit `2i` low as "door shut" and bit `2i+1` high as "parcel present".
+  Wokwi feeds these levels through the normal output (pin 9). The real cabinet has inverted signals and uses the
+  inverted output (pin 7).
 - E18-D80NK and other 5 V parts connect through a 3.3 V ↔ 5 V level shifter; ESP32 pins are not 5 V
   tolerant.
-- Sensors are debounced for 40 ms in firmware.
+- Both sensors are debounced for 40 ms. A parcel reading must also hold for 1–2 s before it counts
+  ([rules](state-machines.md#compartment-device)).
 
 ## Outputs
 
@@ -41,11 +49,12 @@ buzzer connected.
 
 ## Power
 
-```
-Mains → 12 V 5 A adapter → 12 V UPS module ↔ 12 V 2.6 Ah battery
-                              ├── MOSFET → 12 V locks
-                              └── LM2596 → 5 V → ESP32, LCD, LED, buzzer, sensors
+```text
+Mains → 12 V adapter ── (UPS module ↔ 12 V 2.6 Ah battery: designed, not installed)
+                      ├── MOSFET → 12 V lock
+                      └── LM2596 → 5 V → ESP32, LCD, LED
+                                          └── ESP32 3.3 V → 74HC165, FC-51, door switch, buzzer
 ```
 
-Set the LM2596 output to 5 V with a meter before connecting the ESP32. Wire colours and placement:
+Set the LM2596 output to 5 V with a meter before connecting the ESP32. Wire colours and placement in the design:
 [`hardware/common/wiring.md`](../../hardware/common/wiring.md).

@@ -90,6 +90,8 @@ web/src/
 `http://localhost:5173`: the backend CORS allow-list contains only `http://localhost:5173` and
 `http://localhost:3000`.
 
+`tools/web.sh <API base URL>` starts only the web app, against a backend that runs elsewhere.
+
 ## Planned
 
 Replace polling with WebSocket or Server-Sent Events.

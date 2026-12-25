@@ -6,11 +6,12 @@ same pins as the board.
 ## Prerequisites
 
 - VS Code with the Wokwi extension and a Wokwi licence.
-- The local stack running: `./stack.sh` (this also builds and stages the Wokwi image).
+- An MQTT broker on port 1883 of the PC, for example `docker compose -f simulation/bridge/compose.yaml up -d`.
+- The local stack running: `tools/stack.sh` (this also builds and stages the Wokwi image).
 
 ## Run
 
-1. `./stack.sh` (or `./dev.sh wokwi` to rebuild only the image).
+1. `tools/stack.sh` (or `tools/dev.sh wokwi` to rebuild only the image).
 2. Open the folder `simulation/wokwi/` in VS Code and start *Wokwi: Start Simulator*.
 3. The image connects to `Wokwi-GUEST` and to the broker on your PC through
    `mqtt://host.wokwi.internal:1883`. The web app shows the compartments within a few seconds.
@@ -31,7 +32,7 @@ The profile comes from `simulation/wokwi/sdkconfig.wokwi`; the staged files are 
 
 1. In the web app (as `shipper`), request a deposit. Note the compartment number.
 2. In Wokwi: DOOR right (open), PARCEL right (present), DOOR left (closed).
-3. The backend issues the code: Mailpit inbox or `./stack.sh logs backend`.
+3. The backend issues the code: Mailpit inbox or `tools/stack.sh logs backend`.
 4. Type the six digits and `#` on the keypad.
 5. DOOR right, PARCEL left (absent), DOOR left. The shipment completes.
 
@@ -46,7 +47,7 @@ for a run, send on the serial console (example in `simulation/wokwi/device.examp
 
 ## Rules
 
-- One device identity at a time: stop `./dev.sh sim` while Wokwi runs.
+- One device identity at a time: stop `tools/dev.sh sim` while Wokwi runs.
 - Wokwi's clock can run slower than real time (about 0.66× observed) and pauses when the window is
   hidden. The backend compensates the offset; see [troubleshooting](../operations/troubleshooting.md).
 - A Wokwi run does not prove electrical timing, Wi-Fi robustness or power behaviour.

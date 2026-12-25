@@ -1,11 +1,12 @@
 # Deployment checklist
 
 The development setup is deliberately open. Everything below must be done before the locker is used
-by anyone outside the team.
+by anyone outside the team. How to deploy the backend: [Google Cloud deployment](google-cloud.md).
 
 ## Broker
 
-- [ ] Run a production broker (for example Mosquitto or a managed cloud broker).
+- [ ] Run a production broker (for example Mosquitto or a managed one such as EMQX Serverless). It must support shared
+      subscriptions if several backends run.
 - [ ] TLS on port 8883 with a certificate the device verifies; backend `MQTT_TLS=true`, `MQTT_CA_FILE`.
 - [ ] One account per device and one for the backend (`MQTT_USERNAME`, `MQTT_PASSWORD`).
 - [ ] ACLs: the device may publish only `locker/<id>/{state,events,auth_request,ack,online}` and read only
@@ -17,14 +18,14 @@ by anyone outside the team.
 
 - [ ] Random `SECRET_KEY` from the environment.
 - [ ] Seeded `shipper` and `admin` accounts removed or given strong passwords.
-- [ ] Served behind HTTPS (reverse proxy); CORS restricted to the real web origin.
-- [ ] Exactly one Uvicorn worker.
+- [ ] Served behind HTTPS (reverse proxy); CORS set to the real web origin (`backend/app/main.py`
+      allows only `localhost`).
+- [ ] Exactly one Uvicorn worker per backend; more than one backend only with PostgreSQL and `MQTT_SHARED_GROUP`.
 - [x] `GET /lockers` and `GET /lockers/{id}` require authentication.
 - [ ] `DEMO_EMAIL=false` with a real SMTP account (Gmail app password or a transactional provider).
 - [ ] `DEVICE_DEMO_DEPOSIT=false`.
-- [ ] Brute-force alert wired to the keypad lockout event.
-- [ ] Backups of `smart_locker.db`, `data/device.sqlite3` and `data/device.key` (together), stored
-      encrypted.
+- [ ] `ADMIN_EMAIL` set to a mailbox that someone reads; security alerts go there.
+- [ ] Encrypted backups of the database together with `device.key` ([what to back up](data-and-migration.md#what-to-back-up)).
 
 ## Device
 
@@ -41,6 +42,6 @@ by anyone outside the team.
 
 ## Operations
 
-- [ ] UPS and battery tested (NFR3).
+- [ ] Backup power installed and tested, or its absence accepted: without it the cabinet stops in a power cut.
 - [ ] Someone is responsible for [reconciliation](data-and-migration.md#operator-reconciliation) and
       for compartments in FAULT.

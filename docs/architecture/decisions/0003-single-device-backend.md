@@ -1,6 +1,6 @@
 # 0003. One backend instance serves one locker device
 
-- Status: Accepted
+- Status: Accepted, extended by [0007](0007-optional-postgresql.md)
 - Date: 2026-11
 
 ## Context

@@ -1,6 +1,6 @@
 # Test suites
 
-`./dev.sh test` runs all automated tests: firmware, simulation, then backend. Everything runs on the PC;
+`tools/dev.sh test` runs all automated tests: firmware, simulation, then backend. Everything runs on the PC;
 no broker, Docker, hardware or Wokwi is needed, and no real email is sent.
 
 ## Firmware — `firmware/build.sh test`
@@ -33,11 +33,18 @@ CTest groups in `simulation/tests/`:
 | `test_authorization.py` | The production ledger: clock offset, delivery after commit and restart, lockout across restart, protocol validation, stale snapshots, single use and retry |
 | `test_postgres.py` | The ledger cases again on PostgreSQL, plus two backends on one database. Skipped unless `TEST_POSTGRES_URL` is set, for example `postgresql://postgres@127.0.0.1:5432/test`; it only uses temporary schemas |
 | `test_manage.py` | Password changes, and the API staying closed to the network with default credentials |
+| `test_cabinet.py` | Cabinet layout validation and storage |
+| `test_stats.py` | Daily statistics and connection failures |
 | `test_mqtt.py` | Slow processing does not block the MQTT network thread |
 | `test_email.py` | SMTP delivery with STARTTLS and login |
 | `test_end_to_end.py` | A real loopback broker, the FastAPI app and the compiled simulator: login, deposit, delayed code delivery, keypad pickup, duplicate grant, physical completion, event ACK, code reuse rejected |
 
 Run only the backend: `cd backend && .venv/bin/python -B -m unittest discover -s tests -v`.
+
+## Web and Android
+
+- `cd web && npm run build` checks the language files and types, then builds. There are no component tests.
+- `cd android && ./gradlew :app:testDebugUnitTest` checks the compartment choice and layout rules; it needs the Android SDK.
 
 ## Full pipeline
 
@@ -47,11 +54,11 @@ JSON report and logs to `firmware/build/validation/`.
 ## On-board smoke test
 
 `firmware/build.sh smoke` needs a real ESP32 on USB and a 2.4 GHz network; it is not part of
-`./dev.sh test`. It runs the production network code against a temporary broker: Wi-Fi, NTP, MQTT round
+`tools/dev.sh test`. It runs the production network code against a temporary broker: Wi-Fi, NTP, MQTT round
 trips, reconnection and last will. See [`firmware/tests/smoke`](../../firmware/tests/smoke/README.md).
 
 ## What automated tests do not cover
 
-Live Wi-Fi and Wokwi networking, TLS and broker ACLs, electrical timing, lock current, brown-out,
+Live Wi-Fi and Wokwi networking, broker ACLs, electrical timing, lock current, brown-out,
 power loss during a flash write, sensor placement and long runs. These are covered by the
 [acceptance tests](acceptance-tests.md).
