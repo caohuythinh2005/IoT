@@ -13,12 +13,14 @@ def _send_email_sync(to_email, subject, content):
     message["Subject"], message["From"], message["To"] = subject, settings.SMTP_USER, to_email
     message.set_content(content)
     with smtplib.SMTP(settings.SMTP_HOST, settings.SMTP_PORT, timeout=10) as server:
+        server.ehlo()  # has_extn() knows nothing before the greeting
         if server.has_extn("STARTTLS"):
             context = ssl.create_default_context()
             if settings.SMTP_HOST in ("127.0.0.1", "localhost"):
                 context.check_hostname = False
                 context.verify_mode = ssl.CERT_NONE
             server.starttls(context=context)
+            server.ehlo()  # the server offers AUTH only after TLS starts
         if server.has_extn("AUTH") and settings.SMTP_USER and settings.SMTP_PASSWORD:
             server.login(settings.SMTP_USER, settings.SMTP_PASSWORD)
         server.send_message(message)
