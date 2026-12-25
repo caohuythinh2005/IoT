@@ -19,7 +19,7 @@ flowchart LR
   subgraph Server["3 · Server"]
     broker["MQTT broker :1883"]
     api["FastAPI backend"]
-    db[("SQLite ×2<br/>application · device")]
+    db[("SQLite ×2 or PostgreSQL<br/>application · device")]
     smtp["SMTP<br/>Mailpit (dev) · Gmail"]
     broker <--> api
     api --> db
@@ -27,13 +27,13 @@ flowchart LR
   end
   subgraph Apps["4 · Applications"]
     web["Web console<br/>React + TS"]
-    android["Android app (planned)"]
+    android["Android app<br/>Kotlin + Compose"]
     mail["Recipient email"]
   end
   esp <-- "Wi-Fi 802.11 b/g/n" --> router
   router <-- "MQTT, JSON schema v4" --> broker
   web <-- "HTTP REST + JWT" --> api
-  android -.-> api
+  android <-- "HTTP REST + JWT" --> api
   smtp --> mail
 ```
 

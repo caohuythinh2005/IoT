@@ -1,0 +1,29 @@
+\chapter{Phân công công việc}
+
+Nhóm không giao mỗi người một mảng riêng. Từng mảng được chia đều thành bốn phần, mỗi thành viên phụ trách chính một phần
+(Bảng~\ref{tab:work}). Cách chia này giúp ai cũng nắm được toàn bộ hệ thống, từ mạch điện đến giao diện.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Phần việc phụ trách chính của các thành viên}
+\label{tab:work}
+\begin{tabularx}{\linewidth}{@{}P{1.6cm} Y Y Y Y@{}}
+\toprule
+Mảng & Nguyễn Hà Anh Tuấn \newline 20230076 & Vũ Đức Tâm \newline 20230064 & Nguyễn Đình Tuấn Minh \newline 20230048 & Cao Huy Thịnh \newline 20230069 \\
+\midrule
+Firmware & MQTT qua TLS, kết nối Wi-Fi; cảm biến cửa MC-38 & MQTT qua TLS, bản tin JSON; cảm biến hàng FC-51 & Máy trạng thái ngăn, lưu và khôi phục trạng thái từ flash; đọc 74HC165 & Đọc bàn phím, hiển thị LCD; lọc nhiễu cảm biến, còi, LED \\\rowline
+Backend & Tài khoản, JWT, phân quyền & Gửi hàng, mở khẩn cấp, nhật ký & Cấp và kiểm tra mã, chống dò mã & PostgreSQL, gửi email, triển khai Google Cloud \\\rowline
+Web & Đăng nhập, tổng quan & Gửi hàng, chọn ngăn & Đơn đang xử lý, nhật ký & Thống kê, cấu hình tủ \\\rowline
+Android & Đăng nhập, tổng quan & Gửi hàng, sơ đồ tủ & Đơn đang xử lý & Gọi REST API, trang quản trị \\\rowline
+Lắp mạch, làm tủ & Mạch cảm biến cửa MC-38, còi; lắp vỏ tủ Formex, cửa, bản lề & Mạch cảm biến hàng FC-51, LED; gắn bàn phím và màn hình & Mạch đọc cảm biến 74HC165, MOSFET; lắp vỏ tủ Formex, cửa, bản lề & Mạch nguồn, ESP32, LCD, nối dây cảm biến về ESP32; gắn khóa 12\,V \\\rowline
+Kiểm tra chéo & Phần của Tâm, Minh & Phần của Minh, Thịnh & Phần của Thịnh, Tuấn & Phần của Tuấn, Tâm \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Bốn thành viên làm việc trực tiếp trong cùng một phòng, cùng quan sát, viết mã, lắp mạch, làm tủ và sửa lỗi. Vì nhiều phần được làm chung,
+lịch sử commit trên GitHub không phản ánh đầy đủ đóng góp của từng người.
+
+Phần của mỗi người được hai thành viên khác kiểm tra chéo. Người kiểm tra đọc lại mã nguồn, soát mạch và thử lại phần đó. Cả nhóm cùng thử nghiệm trên tủ thật, viết
+báo cáo và làm slide.

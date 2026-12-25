@@ -1,0 +1,94 @@
+\chapter{Bài toán và phạm vi}
+
+\section{Phát biểu bài toán}
+
+Khi người nhận vắng mặt, shipper phải chờ, quay lại lần sau hoặc gửi nhờ bảo vệ. Việc này tốn thời gian của
+cả hai bên và dễ làm thất lạc hàng. Tủ đồ thông minh tách thời điểm giao khỏi thời điểm nhận: shipper để hàng
+vào ngăn có khóa, người nhận đến lấy lúc thuận tiện.
+
+Đề tài hướng tới sảnh chung cư, trường học và tòa nhà văn phòng, là những nơi có sẵn Wi-Fi và điện lưới.
+
+\section{Người dùng}
+
+\begin{itemize}
+    \item \textbf{Shipper} gửi hàng qua web hoặc ứng dụng Android.
+    \item \textbf{Người nhận} nhận mã qua email và nhập mã tại bàn phím của tủ. Người nhận không cần tài khoản
+          hay cài ứng dụng.
+    \item \textbf{Quản trị viên} giám sát trạng thái tủ, xem thống kê và nhật ký, mở khẩn cấp khi cần.
+\end{itemize}
+
+\section{Mục tiêu và phạm vi}
+
+Mục tiêu là làm được một tủ thật chạy trọn vòng gửi và lấy hàng, với phần mềm có thể mở rộng thêm ngăn.
+Thiết kế ban đầu là tủ 4 ngăn. Vì chi phí, nhóm làm bản thật 1 ngăn; firmware vẫn hỗ trợ từ 1 đến 4 ngăn
+thông qua một tham số cấu hình.
+
+Mỗi backend hiện phục vụ một tủ. Thanh toán và quản lý nhiều tủ nằm ngoài phạm vi bài tập lớn.
+
+\section{Yêu cầu chức năng}
+
+\begin{table}[H]
+    \centering
+    \caption{Yêu cầu chức năng}
+    \begin{tabularx}{\linewidth}{@{}l P{4cm} Y@{}}
+        \toprule
+        Mã & Chức năng & Mô tả \\
+        \midrule
+        FR1 & Quản lý trạng thái ngăn & Nhận biết và hiển thị ngăn trống, có hàng, quá hạn hoặc lỗi \\\rowline
+        FR2 & Gửi hàng tự động & Shipper nhập thông tin, hệ thống chọn ngăn trống phù hợp và mở khóa \\\rowline
+        FR3 & Cảm biến kép & Công tắc từ nhận biết cửa, cảm biến hồng ngoại nhận biết hàng \\\rowline
+        FR4 & Sinh và gửi mã & Sinh mã ngẫu nhiên 6 số và gửi cho người nhận \\\rowline
+        FR5 & Lấy hàng bằng bàn phím & Nhập mã tại tủ, đúng mã thì mở đúng ngăn \\\rowline
+        FR6 & Hủy mã sau khi lấy & Khi hàng đã lấy và cửa đã đóng, mã hết tác dụng và ngăn trở về trống \\\rowline
+        FR7 & Mở khẩn cấp & Quản trị viên mở được bất kỳ ngăn nào \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\section{Yêu cầu phi chức năng}
+
+\begin{table}[H]
+    \centering
+    \caption{Yêu cầu phi chức năng}
+    \begin{tabularx}{\linewidth}{@{}l P{3.6cm} Y@{}}
+        \toprule
+        Mã & Tiêu chí & Chỉ số \\
+        \midrule
+        NFR1 & Thời gian mở khóa & Khóa mở trong dưới 3\,s sau khi nhập đúng mã, giữ 3\,s rồi khóa lại \\\rowline
+        NFR2 & Chống dò mã & Sai 3 lần liên tiếp: khóa bàn phím 120\,s, còi kêu 5\,s, báo quản trị viên trong 1 phút \\\rowline
+        NFR3 & Tự phục hồi & Mất kết nối thì tự nối lại trong 60\,s; cấp nguồn lại thì khôi phục trạng thái ngăn và đơn đang giữ \\\rowline
+        NFR4 & Bảo mật mã & Đúng 6 số ngẫu nhiên, dùng một lần, hết hạn sau 24 giờ, không lưu mã gốc \\\rowline
+        NFR5 & Độ tin cậy & Chạy liên tục 8 giờ, tỉ lệ mở đúng từ 90\% trên ít nhất 30 lần nhập mã \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+So với đề xuất ban đầu, nhóm điều chỉnh bốn yêu cầu. NFR1 trước là 1,5\,s, nay là 3\,s vì mã phải được kiểm tra ở
+server qua Internet. NFR2 trước là báo quản trị viên trong 5\,s, nay là 1 phút vì cảnh báo đi qua email. NFR3 trước là nguồn dự phòng 3 giờ, nay chuyển sang hướng phát triển vì
+chưa lắp UPS. NFR5 trước là 7 ngày và 50 lần nhập mã, nay giảm xuống mức trên vì thời gian thử nghiệm có hạn.
+Mức độ đáp ứng từng yêu cầu được trình bày ở Mục~\ref{sec:compliance}.
+
+\section{Yêu cầu bảo mật}
+\label{sec:security-req}
+
+NFR2 và NFR4 được chi tiết hóa thành 7 yêu cầu bảo mật cho toàn hệ thống. Biện pháp và cách kiểm chứng từng yêu cầu nằm ở
+Mục~\ref{sec:security}.
+
+\begin{table}[H]
+    \centering
+    \caption{Yêu cầu bảo mật}
+    \label{tab:security-req}
+    \begin{tabularx}{\linewidth}{@{}l P{3.4cm} Y P{4.2cm}@{}}
+        \toprule
+        Mã & Yêu cầu & Nội dung & Nguy cơ cần chặn \\
+        \midrule
+        BM1 & Mã khó đoán & 6 số ngẫu nhiên; sai 3 lần thì khóa 120\,s & Thử lần lượt các mã tại tủ \\\rowline
+        BM2 & Không lộ mã & Không lưu mã ở dạng đọc được, không hiện trên web & Lộ cơ sở dữ liệu \\\rowline
+        BM3 & Mã dùng một lần & Mỗi mã chỉ mở tủ một lần, hết hạn sau 24 giờ & Dùng lại mã cũ \\\rowline
+        BM4 & Chống phát lại lệnh & Mỗi lệnh mở chỉ chạy một lần và có thời hạn & Gửi lại lệnh cũ để mở tủ \\\rowline
+        BM5 & Mã hóa đường truyền & Mọi kết nối qua Internet đều dùng TLS & Nghe lén, sửa bản tin \\\rowline
+        BM6 & Xác thực, phân quyền & Phải đăng nhập; chỉ quản trị viên được mở khẩn cấp và xem nhật ký & Người lạ điều khiển tủ \\\rowline
+        BM7 & Cảnh báo xâm nhập & Báo quản trị viên khi bị dò mã hoặc cạy cửa & Phá tủ mà không ai biết \\
+        \bottomrule
+    \end{tabularx}
+\end{table}

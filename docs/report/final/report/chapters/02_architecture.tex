@@ -1,0 +1,108 @@
+\chapter{Kiến trúc hệ thống}
+
+\section{Kiến trúc tổng thể}
+
+Hệ thống chia thành 4 lớp như Hình~\ref{fig:arch}.
+
+\begin{figure}[H]
+    \centering
+    \resizebox{\linewidth}{!}{\input{figures/kien-truc-final}}
+    \caption{Kiến trúc 4 lớp và giao thức giữa các thành phần}
+    \label{fig:arch}
+\end{figure}
+
+\begin{itemize}
+    \item \textbf{Thiết bị:} ESP32 đọc cảm biến và bàn phím, điều khiển khóa, màn hình, đèn và còi.
+    \item \textbf{Gateway:} router Wi-Fi chuyển tiếp gói tin, không xử lý nghiệp vụ.
+    \item \textbf{Server:} broker MQTT chuyển bản tin; backend chạy trên Google Cloud Run,
+          quản lý tài khoản, đơn hàng, mã lấy hàng và gửi email.
+    \item \textbf{Ứng dụng:} web và Android gọi REST API qua HTTPS; người nhận chỉ dùng email.
+\end{itemize}
+
+Nguyên tắc phân chia trách nhiệm là \textbf{backend quyết định, tủ thực hiện và báo lại những gì thật sự xảy ra}.
+Tủ không sinh, không lưu và không so sánh mã. Ngược lại, backend chỉ coi hàng đã được gửi hoặc đã được lấy khi
+cảm biến của tủ xác nhận.
+
+Tủ và backend chỉ gặp nhau qua broker trên Internet nên không cần ở cùng một mạng.
+
+\section{Lựa chọn công nghệ}
+Bảng~\ref{tab:tech} tóm tắt các công nghệ chính và lý do lựa chọn.
+
+\begin{table}[H]
+\centering
+\caption{Công nghệ sử dụng}
+\label{tab:tech}
+\begin{tabularx}{\linewidth}{@{}L{.6}L{.8}L{1.6}@{}}
+\toprule
+Thành phần & Lựa chọn & Lý do \\
+\midrule
+Mạng & Wi-Fi 2,4\,GHz & Có sẵn trên ESP32 \cite{esp32}; tủ đặt cố định, có điện lưới. BLE cần thêm gateway để ra Internet,
+LoRaWAN cần module riêng và ở Class A phải chờ cửa sổ nhận mới nhận được lệnh \cite{lorawan} \\\rowline
+Truyền tin & MQTT trên TLS & Server đẩy lệnh xuống tủ ngay, trong khi với HTTP tủ phải hỏi liên tục; có Last Will
+để biết tủ mất kết nối \cite{mqtt} \\\rowline
+Broker & EMQX Serverless & Đặt trên cloud nên tủ và backend không cần chung mạng; có sẵn TLS, tài khoản và shared
+subscription \cite{emqx,emqxcloud} \\\rowline
+Firmware & C11, ESP-IDF 5.3 & Lõi tách khỏi phần cứng nên kiểm thử được trên PC \cite{idf} \\\rowline
+Backend & Python, FastAPI, REST API, JWT & Tự kiểm tra dữ liệu đầu vào và sinh tài liệu API \cite{fastapi,sqlalchemy,jwt} \\\rowline
+Triển khai & Docker, Google Cloud Run & Có sẵn HTTPS, web và Android dùng được từ mạng bất kỳ; luôn giữ một phiên bản chạy để duy
+trì kết nối MQTT \cite{docker,cloudrun} \\\rowline
+Cơ sở dữ liệu & PostgreSQL, SQLite & PostgreSQL khi nhiều backend dùng chung dữ liệu; SQLite là mặc định khi phát
+triển \cite{aiven,psycopg,sqlite} \\\rowline
+Gửi mã & Gmail SMTP & Người nhận chỉ cần có email, không cần cài ứng dụng \cite{gmail,starttls} \\\rowline
+Web & React, TypeScript, Vite & Mở bằng trình duyệt, không cần cài đặt \cite{react,ts,vite,query} \\\rowline
+Android & Kotlin, Jetpack Compose, Retrofit & Dùng chung REST API và file ngôn ngữ với web nên nghiệp vụ chỉ viết một lần ở backend \cite{kotlin,compose,retrofit} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Môi trường triển khai}
+\begin{table}[H]
+\centering
+\caption{Các thành phần khi chạy với tủ thật}
+\label{tab:deploy}
+\begin{tabularx}{\linewidth}{@{}L{.7}L{1.3}L{1.0}@{}}
+\toprule
+Thành phần & Nơi chạy & Cổng hoặc giao thức \\
+\midrule
+Tủ \Path{smart-locker-01} & ESP32, firmware 4.0.0, nối Wi-Fi & MQTT/TLS 8883 \\\rowline
+Broker MQTT & EMQX Serverless trên cloud & 8883, có tài khoản \\\rowline
+Backend & Google Cloud Run (Mumbai), một tiến trình Uvicorn & REST API qua HTTPS 443 \\\rowline
+Cơ sở dữ liệu & PostgreSQL trên Aiven & Kết nối có TLS \\\rowline
+Web & Máy tính của thành viên, gọi API trên cloud & HTTP 5173 \\\rowline
+Gửi email & Gmail SMTP & 587, STARTTLS \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Backend được đóng gói thành image Docker. Mật khẩu và khóa nằm trong Secret Manager \cite{secret}, không nằm trong image hay mã nguồn.
+Khi phát triển, toàn bộ hệ thống chạy được trên một máy với broker cục bộ, SQLite và hộp thư giả lập Mailpit \cite{mailpit}.
+
+\section{Chi phí}
+
+\begin{table}[H]
+    \centering
+    \caption{Dự toán linh kiện cho tủ 1 ngăn}
+    \begin{tabular}{l r}
+        \toprule
+        Nhóm linh kiện & Thành tiền (đồng) \\
+        \midrule
+        Khung tủ formex, bản lề, keo, vít & 200.000 \\\rowline
+        Khóa chốt 12\,V và module MOSFET & 159.600 \\\rowline
+        ESP32 DevKit V1 & 155.000 \\\rowline
+        LCD 20$\times$4 và module I$^2$C & 130.000 \\\rowline
+        Adapter 12\,V và LM2596 & 102.000 \\\rowline
+        Breadboard, dây nối, mạch chuyển mức & 75.000 \\\rowline
+        Linh kiện bảo vệ (cầu chì, tụ, điện trở, diode) & 39.000 \\\rowline
+        Cảm biến cửa và cảm biến hàng & 30.000 \\\rowline
+        Bàn phím 4$\times$4 & 18.000 \\\rowline
+        LED và còi & 16.500 \\\rowline
+        Ắc quy và module UPS (\emph{chưa lắp}) & 215.000 \\
+        \midrule
+        \textbf{Tổng cộng} & \textbf{1.140.100} \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+Đây là dự toán linh kiện, chưa phải chi phí mua thực tế và chưa gồm phí chạy Google Cloud Run. Dự toán tính cảm biến hàng theo giá E18-D80NK, trong khi tủ thật dùng
+FC-51; IC 74HC165 (khoảng 3.000 đồng) chưa có trong bảng. Phương án 4 ngăn có dự toán 2.257.900 đồng, chưa gồm ắc quy
+và UPS.

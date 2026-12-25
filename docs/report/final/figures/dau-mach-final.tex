@@ -1,0 +1,33 @@
+% Wiring of the one-compartment cabinet; the numbers on the lines are ESP32 GPIOs
+\begin{tikzpicture}
+    \node[dbox=myBlue, fill=myBlue!12, text width=2.4cm, minimum height=5.2cm] (esp) at (8.8,4.8)
+        {\textbf{ESP32}\\DevKit V1\\[4pt]cấp 5\,V vào VIN,\\ra 3,3\,V};
+    % inputs
+    \node[dbox=myBlue, text width=2.5cm] (key) at (1.5,6.8) {Bàn phím 4$\times$4};
+    \node[dbox=myBlue, text width=2.5cm] (door) at (1.5,5.0) {MC-38\\(cửa)};
+    \node[dbox=myBlue, text width=2.5cm] (item) at (1.5,3.2) {FC-51 (hàng)\\cấp 3,3\,V};
+    \node[dbox=myBlue, text width=1.9cm, minimum height=2.6cm] (sr) at (4.9,4.1) {\textbf{74HC165}\\cấp 3,3\,V};
+    \draw[dto=myBlue] (key) -- node[dlab=myBlue] {hàng 13, 14, 27, 26\\cột 25, 33, 32, 23} (key -| esp.west);
+    \draw[dto=myBlue] (door.east) -- node[dlab=myBlue] {A} (door.east -| sr.west);
+    \draw[dto=myBlue] (item.east) -- node[dlab=myBlue] {B} (item.east -| sr.west);
+    \draw[dboth=myBlue] (sr.east) -- node[dlab=myBlue, above=2pt] {16, 17\\34} (sr.east -| esp.west);
+    % outputs
+    \node[dbox=myBlue, text width=2.1cm] (lv) at (12.8,6.8) {Chuyển mức\\3,3\,V -- 5\,V};
+    \node[dbox=myBlue, text width=2.3cm] (lcd) at (16.6,6.8) {LCD 20$\times$4\\cấp 5\,V};
+    \node[dbox=myBlue, text width=2.3cm] (led) at (16.6,5.45) {LED WS2812\\cấp 5\,V};
+    \node[dbox=myBlue, text width=2.3cm] (buz) at (16.6,4.1) {Còi thụ động};
+    \node[dbox=accRed, text width=2.1cm] (fet) at (12.8,2.7) {Module\\MOSFET};
+    \node[dbox=accRed, text width=2.3cm] (lock) at (16.6,2.7) {Khóa chốt 12\,V\\+ 1N4007};
+    \draw[dboth=myBlue] (lv.west -| esp.east) -- node[dlab=myBlue] {21, 22} (lv.west);
+    \draw[dboth=myBlue] (lv) -- node[dlab=myBlue] {I$^2$C} (lcd);
+    \draw[dto=myBlue] (led.west -| esp.east) -- node[dlab=myBlue, pos=0.35] {2} (led.west);
+    \draw[dto=myBlue] (buz.west -| esp.east) -- node[dlab=myBlue, pos=0.35] {15} (buz.west);
+    \draw[dto=myBlue] (fet.west -| esp.east) -- node[dlab=myBlue] {4} (fet.west);
+    \draw[dto=accRed] (fet) -- node[dlab=accRed] {12\,V} (lock);
+    % power
+    \node[dbox=accGray, text width=2.5cm] (ad) at (1.5,0.7) {Adapter 12\,V};
+    \node[dbox=accGray, text width=2.4cm] (buck) at (8.8,0.7) {LM2596};
+    \draw[dto=accRed] (ad) -- node[dlab=accRed] {12\,V} (buck);
+    \draw[dto=accRed] (ad.south) -- ++(0,-0.4) -| (fet.south);
+    \draw[dto=accOrange] (buck) -- node[dlab=accOrange] {5\,V} (esp);
+\end{tikzpicture}

@@ -49,13 +49,15 @@ See [system overview](../architecture/system-overview.md) for the sequence diagr
 |---|---|
 | Device | ESP32 DevKit V1, ESP-IDF 5.3, C11 |
 | Transport | Wi-Fi 2.4 GHz, MQTT with a JSON schema (v4) |
-| Server | Python, FastAPI, SQLAlchemy, SQLite, paho-mqtt, SMTP |
-| Application | React 18, TypeScript, Vite, TanStack Query; Android planned |
+| Server | Python, FastAPI, SQLAlchemy, SQLite or PostgreSQL, paho-mqtt, SMTP |
+| Application | React 18, TypeScript, Vite, TanStack Query; Kotlin, Jetpack Compose (Android) |
 | Simulation | Host (PC) build of the same C firmware, Wokwi |
 
 ## Project status
 
-The complete deposit and pickup cycle runs end to end on the Wokwi simulator and the host simulator,
-covered by an automated end-to-end test. Not yet done: a physical cabinet, real email in production,
-the Android app, broker authentication and TLS. The [requirements](requirements.md) page tracks the
+The complete deposit and pickup cycle runs on the real one-compartment cabinet, on the Wokwi simulator and
+on the host simulator; an automated end-to-end test covers it. On 25 December 2026 the cabinet completed four
+cycles with the backend on Google Cloud Run, MQTT over TLS, pickup codes sent through Gmail, and shipments
+created from the web and Android apps. Not yet done: backup power, a test on a physical Android phone, and one
+backend serving several lockers. The [requirements](requirements.md) page tracks the
 status of each requirement, and [troubleshooting](../operations/troubleshooting.md) lists known issues.

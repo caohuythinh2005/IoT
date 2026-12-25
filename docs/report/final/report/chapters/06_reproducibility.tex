@@ -1,0 +1,84 @@
+\chapter{Tái lập và kết luận}
+
+\section{Cấu trúc mã nguồn}
+
+\begin{table}[H]
+\centering
+\caption{Các thư mục chính trong mã nguồn}
+\begin{tabularx}{\linewidth}{@{}l Y@{}}
+\toprule
+Thư mục & Nội dung \\
+\midrule
+\Path{firmware/} & Firmware C11 cho ESP32 và test \\\rowline
+\Path{simulation/} & Trình mô phỏng PC, dự án Wokwi, cầu nối MQTT \\\rowline
+\Path{backend/} & Backend FastAPI và test \\\rowline
+\Path{web/} & Giao diện web React \\\rowline
+\Path{android/} & Ứng dụng Android \\\rowline
+\Path{connectivity/} & Cấu hình broker, Mailpit và đặc tả giao thức MQTT \\\rowline
+\Path{hardware/} & Bản vẽ tủ, danh sách cắt và linh kiện \\\rowline
+\Path{docs/} & Tài liệu kỹ thuật, báo cáo và slide giữa kỳ, cuối kỳ \\\rowline
+\Path{tools/} & Script chạy, kiểm thử và chẩn đoán \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Tái lập kết quả}
+\begin{enumerate}
+  \item Lấy mã nguồn tại \url{https://github.com/caohuythinh2005/IoT}, nhánh \texttt{main}.
+  \item Chạy \texttt{./dev.sh setup} để cài môi trường, rồi \texttt{./dev.sh test} để chạy toàn bộ kiểm thử tự động.
+  \item Chạy \Path{./stack.sh} để bật broker, Mailpit, backend và web trên một máy, dùng với mô phỏng Wokwi.
+  \item Để dùng tủ thật, đặt file \Path{.env.shared.local} ở thư mục gốc rồi chạy
+        \texttt{tools/stack.sh start -{}-skip-firmware backend web}. File này chứa mật khẩu nên không có trên GitHub.
+  \item Để dùng backend trên cloud, chỉ cần chạy \texttt{tools/web.sh <địa chỉ API>}. Các bước triển khai lên Google Cloud Run
+        nằm trong \Path{backend/README.md}.
+\end{enumerate}
+
+Hướng dẫn chi tiết nằm trong \Path{docs/guides/}.
+
+\section{Đối chiếu các lần chạy}
+\begin{table}[H]
+\centering
+\caption{Mã đơn của các số liệu ở Bảng~\ref{tab:real} và của 3 lần chạy với backend trên laptop}
+\begin{tabularx}{\linewidth}{@{}CCCC@{}}
+\toprule
+Lần & Mã đơn & Tạo đơn & Hoàn tất \\
+\midrule
+1 & \texttt{d82d4fd9} & 11:38:27 & 11:39:14 \\\rowline
+2 & \texttt{8ff04c14} & 11:42:16 & 11:43:29 \\\rowline
+3 & \texttt{0690b73a} & 11:44:39 & 11:45:40 \\\rowline
+4 & \texttt{7ec4689d} & 11:47:38 & 11:50:47 \\\rowline
+Laptop 1 & \texttt{3ef46658} & 08:47:27 & 08:50:20 \\\rowline
+Laptop 2 & \texttt{7a706e53} & 08:52:00 & 08:56:17 \\\rowline
+Laptop 3 & \texttt{ee13379f} & 08:57:46 & 08:59:23 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Kết luận}
+
+Nhóm đã làm được một tủ thật chạy trọn vòng từ gửi hàng trên web hoặc ứng dụng Android, gửi mã qua Gmail đến lấy hàng bằng mã,
+với broker, backend và cơ sở dữ liệu đều trên cloud. Cả 7 yêu cầu chức
+năng đều đã hoạt động. Bản tin MQTT được mã hóa, mã lấy hàng không lưu ở dạng gốc, và nhiều backend có thể cùng phục
+vụ một tủ.
+
+\section{Hạn chế}
+
+\begin{itemize}
+    \item Chưa có nguồn dự phòng: mất điện thì tủ ngừng hoạt động.
+    \item Độ trễ mở khóa mới đo một lần, sát mục tiêu 3\,s.
+    \item Tủ cần mạng để kiểm tra mã. Mất Internet thì người nhận không lấy được hàng.
+    \item Cơ sở dữ liệu ở xa từng làm web cập nhật chậm khi backend chạy trên laptop. Trong 4 lần chạy trên cloud, nhóm không gặp lại
+          hiện tượng này, nhưng chưa thử với nhiều bản tin đến cùng lúc.
+    \item REST API chưa giới hạn số lần đăng nhập sai; web chưa có chức năng đổi mật khẩu.
+    \item Ứng dụng Android mới chạy với tủ thật qua máy ảo, chưa thử trên điện thoại thật.
+\end{itemize}
+
+\section{Hướng phát triển}
+
+\begin{enumerate}
+    \item Lắp UPS và ắc quy, đo độ trễ mở khóa nhiều lần, chạy thử liên tục 7 ngày với ít nhất 50 lần lấy hàng.
+    \item Gộp các truy vấn để giảm thời gian xử lý mỗi bản tin.
+    \item Đưa cả web lên cloud, bổ sung đổi mật khẩu và giới hạn số lần đăng nhập sai.
+    \item Bổ sung thông báo đẩy và quét mã QR trong ứng dụng Android.
+    \item Quản lý nhiều tủ và cập nhật firmware từ xa.
+\end{enumerate}

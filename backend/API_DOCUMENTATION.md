@@ -2,6 +2,8 @@
 
 Use `/docs` for interactive requests or import `postman/openapi.yaml`. Base path: `/api/v1`.
 
+Get a token from the command line with `python3 tools/get_token.py shipper` (it asks for the password).
+
 | Endpoint | Behavior |
 |---|---|
 | POST /auth/login | JSON username/password; returns bearer access_token |
