@@ -14,7 +14,9 @@
                 % Decks that define \paperInstructor show it below the course, both in the larger font.
                 \ifdefined\paperInstructor
                     \usebeamerfont{subtitle}{\paperConference, \paperPublishedYear}\\[0.2cm]
-                    {\paperInstructor}\\[1.7cm]
+                    {\paperInstructor}\\
+                    % \paperMembers, when defined, fills the gap above the group name with the member table.
+                    \ifdefined\paperMembers\vspace{0.35cm}{\paperMembers}\\[0.35cm]\else\vspace{1.7cm}\fi
                 \else
                     \usebeamerfont{institute}{\paperConference, \paperPublishedYear}\\[2.5cm]
                 \fi

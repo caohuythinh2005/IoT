@@ -11,6 +11,16 @@
 \newcommand{\paperConference}{Học phần IoT và ứng dụng --- Mã lớp 175680}
 \newcommand{\paperInstructor}{Giảng viên hướng dẫn: Thầy Đặng Tuấn Linh}
 \newcommand{\paperPublishedYear}{2026.1}
+\newcommand{\paperMembers}{%
+    \small\renewcommand{\arraystretch}{1.2}%
+    \begin{tabular}{@{}l@{\hspace{18pt}}c@{\hspace{18pt}}l@{}}
+        \textbf{Sinh viên} & \textbf{MSSV} & \textbf{Lớp} \\
+        \noalign{\hrule height 0.4pt\vskip 2pt}
+        Nguyễn Hà Anh Tuấn & 20230076 & CTTN-KHMT-K68 \\
+        Vũ Đức Tâm & 20230064 & CTTN-KHMT-K68 \\
+        Nguyễn Đình Tuấn Minh & 20230048 & CTTN-KHMT-K68 \\
+        Cao Huy Thịnh & 20230069 & CTTN-KHMT-K68 \\
+    \end{tabular}}
 \newcommand{\presentor}{Nhóm T3M}
 \newcommand{\presentationDate}{Tháng 12/2026}
 
@@ -198,21 +208,21 @@
 
 \begin{frame}[t]{Lựa chọn công nghệ}
     \vspace{2pt}
-    \footnotesize\renewcommand{\arraystretch}{1.18}
-    \begin{tabularx}{\textwidth}{>{\bfseries\raggedright\arraybackslash}p{0.13\textwidth} >{\raggedright\arraybackslash\leavevmode\bfseries\color{myBlue}}p{0.27\textwidth} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{0.135\textwidth}}
+    \footnotesize\renewcommand{\arraystretch}{1.5}
+    \begin{tabularx}{\textwidth}{>{\bfseries\raggedright\arraybackslash}p{0.13\textwidth} >{\raggedright\arraybackslash\leavevmode\bfseries\color{myBlue}}p{0.33\textwidth} >{\raggedright\arraybackslash}X}
         \toprule
-        \textbf{Thành phần} & \textbf{Lựa chọn} & \textbf{Lý do} & \textbf{Đã cân nhắc} \\
+        \textbf{Thành phần} & \textbf{Lựa chọn} & \textbf{Lý do} \\
         \midrule
-        Mạng & Wi-Fi 2,4\,GHz & Có sẵn trên ESP32; tủ đặt cố định & BLE, LoRaWAN \\
-        Truyền tin & MQTT trên TLS & Server đẩy lệnh xuống tủ ngay; có Last Will báo mất kết nối & HTTP, CoAP \\
-        Broker & EMQX Serverless & Tủ và server không cần chung mạng; có tài khoản và TLS & Broker cục bộ \\
-        Firmware & C11, ESP-IDF 5.3 & Lõi không phụ thuộc phần cứng, chạy test được trên PC & --- \\
-        Backend & Python FastAPI, REST API, JWT & Tự kiểm tra dữ liệu, tự sinh tài liệu API & --- \\
-        Triển khai & Docker, Google Cloud Run & Có sẵn HTTPS, gọi được từ mạng bất kỳ; mật khẩu để trong Secret Manager & Chạy trên laptop \\
-        CSDL & PostgreSQL (Aiven) & Nhiều backend dùng chung một dữ liệu & Chỉ dùng SQLite \\
-        Gửi mã & Gmail SMTP & Người nhận chỉ cần email, không cần cài ứng dụng & --- \\
-        Web & React, TypeScript, Vite & Mở bằng trình duyệt, không cần cài đặt & --- \\
-        Android & Kotlin, Jetpack Compose, Retrofit & Dùng chung REST API và file ngôn ngữ với web & --- \\
+        Mạng & Wi-Fi 2,4\,GHz & Có sẵn trên ESP32; tủ đặt cố định \\
+        Truyền tin & MQTT trên TLS & Server đẩy lệnh xuống tủ ngay; có Last Will báo mất kết nối \\
+        Broker & EMQX Serverless & Tủ và server không cần chung mạng; có tài khoản và TLS \\
+        Firmware & C11, ESP-IDF 5.3 & Lõi không phụ thuộc phần cứng, chạy test được trên PC \\
+        Backend & Python FastAPI, REST API, JWT & Tự kiểm tra dữ liệu, tự sinh tài liệu API \\
+        Triển khai & Docker, Google Cloud Run & Có sẵn HTTPS, gọi được từ mạng bất kỳ; mật khẩu để trong Secret Manager \\
+        CSDL & PostgreSQL (Aiven) & Nhiều backend dùng chung một dữ liệu \\
+        Gửi mã & Gmail SMTP & Người nhận chỉ cần email, không cần cài ứng dụng \\
+        Web & React, TypeScript, Vite & Mở bằng trình duyệt, không cần cài đặt \\
+        Android & Kotlin, Jetpack Compose, Retrofit & Dùng chung REST API và file ngôn ngữ với web \\
         \bottomrule
     \end{tabularx}
 \end{frame}
