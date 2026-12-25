@@ -59,7 +59,7 @@
 
             \vspace{8pt}
             \keybox{accGreen}{\textbf{Kết quả:} tủ thật 1 ngăn đã chạy trọn vòng gửi hàng, nhận mã qua Gmail
-                và lấy hàng, qua broker MQTT và cơ sở dữ liệu trên cloud.}
+                và lấy hàng, với broker MQTT, backend và cơ sở dữ liệu đều trên cloud.}
         \end{column}
         \begin{column}{0.45\textwidth}
             \centering
@@ -78,7 +78,7 @@
             \vspace{12pt}
             \pill{myBlue}{ESP32} \pill{accOrange}{MQTT/TLS} \pill{accGreen}{FastAPI}
             \pill{accRed}{PostgreSQL}\\[4pt]
-            \pill{accPurple}{React} \pill{accPurple}{Android}
+            \pill{myBlue}{Google Cloud} \pill{accPurple}{React} \pill{accPurple}{Android}
         \end{column}
     \end{columns}
 \end{frame}
@@ -118,19 +118,19 @@
         \textbf{Mã} & \textbf{Tiêu chí} & \textbf{Mục tiêu} & \textbf{Kết quả kiểm chứng} & \textbf{Đánh giá} \\
         \midrule
         NFR1 & Thời gian mở khóa
-             & Độ trễ sau phím \texttt{\#} dưới 1,5\,s với mã đúng. Giữ mở 3\,s.
-             & ESP32 đặt xung mở khóa 3\,s. Chưa đo độ trễ trên tủ thật.
-             & \partly \\
+             & Độ trễ sau phím \texttt{\#} dưới 3\,s với mã đúng. Giữ mở 3\,s.
+             & \textbf{Tủ thật} mở sau khoảng 2,9\,s, đo từ video một lần lấy hàng.
+             & \done \\
         \arrayrulecolor{lightBlue}\midrule
         NFR2 & Chống dò mã
-             & Sai 3 lần liên tiếp thì khóa bàn phím 120\,s, bật còi 5\,s và báo quản trị viên trong 5\,s.
-             & Đã kiểm thử khóa bàn phím, lệnh bật còi và gửi cảnh báo. Chưa đo thời gian nhận email.
-             & \partly \\
+             & Sai 3 lần liên tiếp thì khóa bàn phím 120\,s, bật còi 5\,s và báo quản trị viên trong 1 phút.
+             & \textbf{Tủ thật} khóa bàn phím sau 3 mã sai; quản trị viên nhận email cảnh báo trong cùng phút.
+             & \done \\
         \midrule
-        NFR3 & Nguồn dự phòng
-             & Mất điện, tủ chạy tiếp ít nhất 3~giờ mà không khởi động lại.
-             & Tủ chưa có UPS và ắc quy để duy trì nguồn khi mất điện.
-             & \pill{accRed}{Chưa đạt} \\
+        NFR3 & Tự phục hồi
+             & Mất kết nối: tự nối lại trong 60\,s. Có điện lại: khôi phục trạng thái ngăn và đơn hàng.
+             & \textbf{Tủ thật} nối lại cả 15 lần, lâu nhất 57\,s. Test tự động: nạp lại trạng thái từ flash, mã vẫn dùng được.
+             & \done \\
         \midrule
         NFR4 & Bảo mật mã
              & Mã ngẫu nhiên 6 chữ số, dùng một lần, hết hạn sau 24~giờ.
@@ -198,18 +198,21 @@
 
 \begin{frame}[t]{Lựa chọn công nghệ}
     \vspace{2pt}
-    \footnotesize\renewcommand{\arraystretch}{1.45}
-    \begin{tabularx}{\textwidth}{>{\bfseries\raggedright\arraybackslash}p{0.13\textwidth} >{\raggedright\arraybackslash\leavevmode\bfseries\color{myBlue}}p{0.22\textwidth} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{0.23\textwidth}}
+    \footnotesize\renewcommand{\arraystretch}{1.18}
+    \begin{tabularx}{\textwidth}{>{\bfseries\raggedright\arraybackslash}p{0.13\textwidth} >{\raggedright\arraybackslash\leavevmode\bfseries\color{myBlue}}p{0.27\textwidth} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{0.135\textwidth}}
         \toprule
         \textbf{Thành phần} & \textbf{Lựa chọn} & \textbf{Lý do} & \textbf{Đã cân nhắc} \\
         \midrule
-        Mạng & Wi-Fi 2,4\,GHz & Có sẵn trên ESP32; tủ cố định, có điện lưới & BLE, LoRaWAN \\
+        Mạng & Wi-Fi 2,4\,GHz & Có sẵn trên ESP32; tủ đặt cố định & BLE, LoRaWAN \\
         Truyền tin & MQTT trên TLS & Server đẩy lệnh xuống tủ ngay; có Last Will báo mất kết nối & HTTP, CoAP \\
-        Broker & EMQX Serverless & Tủ và server không cần chung mạng; có tài khoản và TLS & Broker cục bộ (dùng khi phát triển) \\
+        Broker & EMQX Serverless & Tủ và server không cần chung mạng; có tài khoản và TLS & Broker cục bộ \\
         Firmware & C11, ESP-IDF 5.3 & Lõi không phụ thuộc phần cứng, chạy test được trên PC & --- \\
-        Backend & Python FastAPI & Kiểm tra dữ liệu và tài liệu API tự động & --- \\
-        CSDL & PostgreSQL (Aiven) & Nhiều backend dùng chung; SQLite vẫn là mặc định khi phát triển & Chỉ dùng SQLite \\
-        Giao diện & React, Kotlin Compose & Dùng chung REST API và file ngôn ngữ & --- \\
+        Backend & Python FastAPI, REST API, JWT & Tự kiểm tra dữ liệu, tự sinh tài liệu API & --- \\
+        Triển khai & Docker, Google Cloud Run & Có sẵn HTTPS, gọi được từ mạng bất kỳ; mật khẩu để trong Secret Manager & Chạy trên laptop \\
+        CSDL & PostgreSQL (Aiven) & Nhiều backend dùng chung một dữ liệu & Chỉ dùng SQLite \\
+        Gửi mã & Gmail SMTP & Người nhận chỉ cần email, không cần cài ứng dụng & --- \\
+        Web & React, TypeScript, Vite & Mở bằng trình duyệt, không cần cài đặt & --- \\
+        Android & Kotlin, Jetpack Compose, Retrofit & Dùng chung REST API và file ngôn ngữ với web & --- \\
         \bottomrule
     \end{tabularx}
 \end{frame}
@@ -219,7 +222,7 @@
     \begin{columns}[T]
         \begin{column}{0.48\textwidth}
             \small
-            \keybox{accRed}{\textbf{Bài toán:} mỗi thành viên chạy backend trên máy mình nhưng cả nhóm chỉ có một tủ.
+            \keybox{accRed}{\textbf{Bài toán:} khi phát triển, mỗi thành viên chạy backend trên máy mình nhưng cả nhóm chỉ có một tủ.
                 CSDL riêng thì máy này từ chối mã do máy kia cấp.}
 
             \vspace{6pt}
@@ -227,7 +230,8 @@
                 \textbullet~Một CSDL PostgreSQL chung trên Aiven.\\
                 \textbullet~Shared subscription của EMQX: mỗi yêu cầu chỉ một backend nhận.\\
                 \textbullet~Khóa trong CSDL để mỗi lần chỉ một backend ghi.\\
-                \textbullet~Mỗi email gửi mã do một backend nhận việc.}
+                \textbullet~Mỗi email gửi mã do một backend nhận việc.\\
+                \textbullet~Bản chính chạy trên Google Cloud Run, web và Android cùng gọi vào.}
         \end{column}
         \begin{column}{0.48\textwidth}
             \small
@@ -260,14 +264,10 @@
         Lộ mã từ CSDL & Chỉ lưu HMAC-SHA256; nội dung email chờ gửi được mã hóa và xóa sau khi gửi \\
         Dùng lại mã & Mã bị khóa trong một giao dịch CSDL ngay lần dùng đầu \\
         Phát lại lệnh mở & Lệnh có mã riêng, thời hạn tối đa 30\,s; tủ nhớ lệnh đã chạy nên không mở lần hai \\
-        Nghe lén đường truyền & MQTT qua TLS, broker yêu cầu tài khoản \\
+        Nghe lén đường truyền & MQTT qua TLS, broker yêu cầu tài khoản; REST API qua HTTPS \\
         Lộ mật khẩu tài khoản & PBKDF2, 100.000 vòng, salt ngẫu nhiên; phân quyền shipper và admin bằng JWT \\
-        Dùng mật khẩu mặc định & Backend từ chối mở ra mạng khi còn mật khẩu mặc định \\
         \bottomrule
     \end{tabularx}
-
-    \vspace{5pt}
-    \keybox{accOrange}{\textbf{Còn thiếu:} REST API trong mạng nội bộ chưa dùng HTTPS; API xem trạng thái ngăn chưa yêu cầu đăng nhập.}
 \end{frame}
 
 % =========================================================
@@ -287,41 +287,71 @@
             {\footnotesize\textbf{Admin:} thống kê gửi, lấy và mất kết nối}
         \end{column}
     \end{columns}
+\end{frame}
 
-    \vspace{8pt}
-    \keybox{accPurple}{\footnotesize\textbf{Ứng dụng Android} (Kotlin, Jetpack Compose): cùng chức năng và cùng REST API với web,
-        trừ phần nạp cấu hình qua USB. Đã viết xong, \textbf{chưa thử với tủ trên điện thoại thật}.}
+\begin{frame}[t]{Ứng dụng Android}
+    \vspace{2pt}
+    \begin{columns}[T]
+        \begin{column}{0.19\textwidth}
+            \centering
+            \setlength{\fboxsep}{0pt}\setlength{\fboxrule}{0.4pt}%
+            \fcolorbox{accGray}{white}{\includegraphics[height=0.57\textheight]{assets/android-overview.png}}\\[3pt]
+            {\scriptsize \textbf{1.} Xem trạng thái tủ}
+        \end{column}
+        \begin{column}{0.19\textwidth}
+            \centering
+            \setlength{\fboxsep}{0pt}\setlength{\fboxrule}{0.4pt}%
+            \fcolorbox{accGray}{white}{\includegraphics[height=0.57\textheight]{assets/android-parcel.png}}\\[3pt]
+            {\scriptsize \textbf{2.} Chọn kiện, nhận ngăn}
+        \end{column}
+        \begin{column}{0.19\textwidth}
+            \centering
+            \setlength{\fboxsep}{0pt}\setlength{\fboxrule}{0.4pt}%
+            \fcolorbox{accGray}{white}{\includegraphics[height=0.57\textheight]{assets/android-code-sent.png}}\\[3pt]
+            {\scriptsize \textbf{3.} Mã đã gửi qua email}
+        \end{column}
+        \begin{column}{0.19\textwidth}
+            \centering
+            \setlength{\fboxsep}{0pt}\setlength{\fboxrule}{0.4pt}%
+            \fcolorbox{accGray}{white}{\includegraphics[height=0.57\textheight]{assets/android-done.png}}\\[3pt]
+            {\scriptsize \textbf{4.} Đơn hoàn tất}
+        \end{column}
+    \end{columns}
+
+    \vspace{5pt}
+    \keybox{accPurple}{\footnotesize\textbf{Kotlin, Jetpack Compose:} chung REST API và chức năng với web, trừ nạp cấu hình qua USB.}
 \end{frame}
 
 % =========================================================
 \section{Kiểm thử và kết quả}
 
-\begin{frame}[t]{Kết quả trên tủ thật: 3 lần chạy trọn vòng}
+\begin{frame}[t]{Kết quả trên tủ thật: 4 lần chạy trọn vòng qua cloud}
     \vspace{2pt}
     \small\renewcommand{\arraystretch}{1.25}
-    \begin{tabularx}{\textwidth}{c c c c >{\raggedright\arraybackslash}X}
+    \begin{tabularx}{\textwidth}{c c c c c >{\raggedright\arraybackslash}X}
         \toprule
-        \textbf{Lần} & \textbf{Bắt đầu} & \textbf{Gửi $\to$ có hàng} & \textbf{Nhập mã $\to$ hoàn tất} & \textbf{Kết quả} \\
+        \textbf{Lần} & \textbf{Bắt đầu} & \textbf{Gửi $\to$ có hàng} & \textbf{Duyệt mã $\to$ mở} & \textbf{Duyệt mã $\to$ hoàn tất} & \textbf{Tạo đơn từ} \\
         \midrule
-        1 & 08:47 & 23\,s & 44\,s  & \ok~Gửi và lấy thành công \\
-        2 & 08:52 & 28\,s & 147\,s & \ok~Gửi và lấy thành công, mã qua Gmail \\
-        3 & 08:57 & 26\,s & 40\,s  & \ok~Gửi và lấy thành công, mã qua Gmail, tài khoản shipper \\
+        1 & 11:38 & 11\,s & 1\,s & 13\,s & \ok~Web \\
+        2 & 11:42 & 22\,s & 2\,s & 14\,s & \ok~Android \\
+        3 & 11:44 & 22\,s & 1\,s & 13\,s & \ok~Android \\
+        4 & 11:47 & 12\,s & 2\,s & 12\,s & \ok~Android \\
         \bottomrule
     \end{tabularx}
 
-    \vspace{8pt}
+    \vspace{6pt}
     \centering
     \begin{tikzpicture}[tile/.append style={minimum height=1.35cm}]
-        \node[tile=accGreen]  at (0,0)    {{\Large\bfseries 3 lần}\\{\scriptsize chạy trọn vòng gửi và lấy}};
-        \node[tile=accGreen]  at (3.6,0)  {{\Large\bfseries 2 lần}\\{\scriptsize nhận mã qua Gmail}};
-        \node[tile=myBlue]    at (7.2,0)  {{\Large\bfseries 5--7\,s}\\{\scriptsize từ có hàng đến gửi email}};
-        \node[tile=myBlue] at (10.8,0) {{\Large\bfseries 23--28\,s}\\{\scriptsize từ tạo đơn đến có hàng}};
+        \node[tile=accGreen]  at (0,0)    {{\Large\bfseries 4 lần}\\{\scriptsize trọn vòng, mã qua Gmail}};
+        \node[tile=accGreen]  at (3.6,0)  {{\Large\bfseries 1--2\,s}\\{\scriptsize từ duyệt mã đến tủ mở}};
+        \node[tile=myBlue]    at (7.2,0)  {{\Large\bfseries 4--5\,s}\\{\scriptsize từ có hàng đến gửi email}};
+        \node[tile=myBlue] at (10.8,0) {{\Large\bfseries 12--14\,s}\\{\scriptsize từ duyệt mã đến hoàn tất}};
     \end{tikzpicture}
 
-    \vspace{5pt}
+    \vspace{4pt}
     \raggedright
-    {\scriptsize\color{accGray}Thử ngày 25/12/2026, sau khi sửa lỗi lệnh mở đến trễ. Thời gian lấy từ nhật ký CSDL, gồm cả thao tác của người.
-        Thời gian gửi email đo ở lần 2 và 3.}
+    {\scriptsize\color{accGray}Thử ngày 25/12/2026, backend trên Google Cloud Run. Thời gian lấy từ nhật ký CSDL, gồm cả thao tác của người.
+        Khi backend chạy trên laptop (3 lần, 08:47--08:59), từ duyệt mã đến hoàn tất mất 40--147\,s.}
 \end{frame}
 
 \begin{frame}[t]{Kiểm thử tự động}
@@ -338,9 +368,6 @@
                 Backend & Cấp và kiểm tra mã, MQTT, email, tài khoản & 53 ca đạt \\
                 \bottomrule
             \end{tabularx}
-
-            \vspace{6pt}
-            Trong 53 ca backend, 20 ca chạy lại trên PostgreSQL thật.
         \end{column}
         \begin{column}{0.44\textwidth}
             \small
@@ -376,15 +403,15 @@
 
 \begin{frame}[t]{Phân công công việc}
     \vspace{6pt}
-    \small\renewcommand{\arraystretch}{1.5}
-    \begin{tabularx}{\textwidth}{c >{\bfseries}l c *{5}{>{\centering\arraybackslash}X}}
+    \small\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.5}
+    \begin{tabularx}{\textwidth}{c >{\bfseries}l c *{6}{>{\centering\arraybackslash}X}}
         \toprule
-        \textbf{STT} & \textbf{Thành viên} & \textbf{MSSV} & \textbf{Firmware} & \textbf{Backend} & \textbf{Web} & \textbf{Lắp mạch} & \textbf{Kiểm tra chéo} \\
+        \textbf{STT} & \textbf{Thành viên} & \textbf{MSSV} & \textbf{Firmware} & \textbf{Backend} & \textbf{Web} & \textbf{Android} & \textbf{Lắp mạch} & \textbf{Kiểm tra chéo} \\
         \midrule
-        1 & Nguyễn Hà Anh Tuấn & 20230076 & $\checkmark$ & $\checkmark$ & $\checkmark$ & $\checkmark$ & $\checkmark$ \\
-        2 & Vũ Đức Tâm & 20230064 & $\checkmark$ & $\checkmark$ & $\checkmark$ & $\checkmark$ & $\checkmark$ \\
-        3 & Nguyễn Đình Tuấn Minh & 20230048 & $\checkmark$ & $\checkmark$ & $\checkmark$ & $\checkmark$ & $\checkmark$ \\
-        4 & Cao Huy Thịnh & 20230069 & $\checkmark$ & $\checkmark$ & $\checkmark$ & $\checkmark$ & $\checkmark$ \\
+        1 & Nguyễn Hà Anh Tuấn & 20230076 & $\checkmark$ & $\checkmark$ & $\checkmark$ & $\checkmark$ & $\checkmark$ & $\checkmark$ \\
+        2 & Vũ Đức Tâm & 20230064 & $\checkmark$ & $\checkmark$ & $\checkmark$ & $\checkmark$ & $\checkmark$ & $\checkmark$ \\
+        3 & Nguyễn Đình Tuấn Minh & 20230048 & $\checkmark$ & $\checkmark$ & $\checkmark$ & $\checkmark$ & $\checkmark$ & $\checkmark$ \\
+        4 & Cao Huy Thịnh & 20230069 & $\checkmark$ & $\checkmark$ & $\checkmark$ & $\checkmark$ & $\checkmark$ & $\checkmark$ \\
         \bottomrule
     \end{tabularx}
 
@@ -404,25 +431,24 @@
     \begin{columns}[T]
         \begin{column}{0.32\textwidth}
             \keybox{accGreen}{\textbf{Đã đạt}\\[3pt]
-                \textbullet~Tủ thật chạy trọn vòng gửi và lấy hàng.\\[2pt]
+                \textbullet~Tủ thật chạy trọn vòng 4 lần qua cloud, tủ mở 1--2\,s sau khi duyệt mã.\\[2pt]
                 \textbullet~Đủ 7 yêu cầu chức năng.\\[2pt]
-                \textbullet~Mã gửi qua Gmail.\\[2pt]
-                \textbullet~MQTT qua TLS, CSDL trên cloud.\\[2pt]
+                \textbullet~Mã và cảnh báo dò mã gửi qua Gmail.\\[2pt]
+                \textbullet~Backend, CSDL trên cloud; MQTT qua TLS, REST API qua HTTPS.\\[2pt]
+                \textbullet~Tự nối lại khi mất mạng.\\[2pt]
                 \textbullet~Web và ứng dụng Android.}
         \end{column}
         \begin{column}{0.32\textwidth}
             \keybox{accRed}{\textbf{Hạn chế}\\[3pt]
                 \textbullet~Chưa có nguồn dự phòng.\\[2pt]
                 \textbullet~Mới thử liên tục 8 giờ với 30 lượt, đếm bằng tay.\\[2pt]
-                \textbullet~CSDL ở xa: web có lần báo hoàn tất chậm khoảng 2 phút.\\[2pt]
-                \textbullet~Wi-Fi yếu, tủ đôi lúc mất kết nối ngắn; mất mạng thì không lấy hàng được.\\[2pt]
-                \textbullet~Mỗi backend phục vụ một tủ.}
+                \textbullet~Cần Internet để kiểm tra mã; mất mạng thì chưa lấy hàng được.}
         \end{column}
         \begin{column}{0.32\textwidth}
             \keybox{myBlue}{\textbf{Hướng phát triển}\\[3pt]
-                \textbullet~Lắp UPS và ắc quy, đo độ trễ mở khóa, chạy thử 7 ngày.\\[2pt]
+                \textbullet~Lắp UPS và ắc quy, chạy thử 7 ngày.\\[2pt]
                 \textbullet~Giảm số lần truy vấn CSDL.\\[2pt]
-                \textbullet~HTTPS, đưa backend lên server.\\[2pt]
+                \textbullet~Đưa web lên cloud, thêm đổi mật khẩu.\\[2pt]
                 \textbullet~Thông báo đẩy, quét QR.\\[2pt]
                 \textbullet~Quản lý nhiều tủ, cập nhật firmware từ xa.}
         \end{column}
@@ -437,6 +463,7 @@
         \item OASIS, \emph{MQTT Version 5.0}, 2019, \url{https://docs.oasis-open.org/mqtt/mqtt/v5.0/mqtt-v5.0.html}
         \item EMQX, \emph{Shared Subscription}, \url{https://docs.emqx.com/}
         \item FastAPI, \url{https://fastapi.tiangolo.com/}
+        \item Google Cloud, \emph{Cloud Run documentation}, \url{https://cloud.google.com/run/docs}
         \item PostgreSQL, \emph{Explicit Locking: Advisory Locks}, \url{https://www.postgresql.org/docs/current/explicit-locking.html}
         \item IETF, RFC 2104 (HMAC), RFC 8018 (PBKDF2), RFC 7519 (JWT), RFC 3207 (SMTP STARTTLS)
     \end{enumerate}

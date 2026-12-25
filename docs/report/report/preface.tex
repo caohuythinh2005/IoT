@@ -1,15 +1,15 @@
 \chapter*{Lời nói đầu và tóm tắt}
 \addcontentsline{toc}{chapter}{Lời nói đầu và tóm tắt}
 
-Báo cáo trình bày hệ thống tủ gửi--nhận bưu kiện tự động do nhóm T3M thực hiện. Shipper gửi hàng qua web,
+Báo cáo trình bày hệ thống tủ gửi--nhận bưu kiện tự động do nhóm T3M thực hiện. Shipper gửi hàng qua web hoặc ứng dụng Android,
 người nhận lấy hàng bất cứ lúc nào bằng một mã 6 số dùng một lần được gửi qua email, quản trị viên theo dõi
 và mở tủ từ xa.
 
-Hệ thống gồm một tủ thật 1 ngăn dùng ESP32, broker MQTT có mã hóa TLS trên cloud, backend FastAPI dùng cơ sở
-dữ liệu PostgreSQL, giao diện web React và ứng dụng Android.
+Hệ thống gồm một tủ thật 1 ngăn dùng ESP32, broker MQTT có mã hóa TLS trên cloud, backend FastAPI chạy trên
+Google Cloud Run, cơ sở dữ liệu PostgreSQL, giao diện web React và ứng dụng Android.
 
-Ngày 25/12/2026, tủ thật chạy trọn vòng 3 lần, từ gửi hàng đến lấy hàng bằng mã, trong đó 2 lần mã được gửi qua
-Gmail. Trong một đợt thử tay riêng, tủ chạy liên tục 8 giờ và thành công khoảng 28/30 lượt. Cả 7 yêu cầu chức năng
-đều đã chạy trên tủ thật. Nguồn dự phòng chưa được lắp và độ trễ mở khóa chưa được đo.
+Ngày 25/12/2026, với backend trên cloud, tủ thật chạy trọn vòng 4 lần, từ gửi hàng, gửi mã qua Gmail đến lấy hàng
+bằng mã. Trong một đợt thử tay riêng, tủ chạy liên tục 8 giờ và thành công khoảng 28/30 lượt. Cả 7 yêu cầu chức năng
+đều đã chạy trên tủ thật. Nguồn dự phòng chưa được lắp.
 
 \textbf{Từ khoá}\enspace ESP32, MQTT, FastAPI, PostgreSQL, tủ đồ thông minh, mã dùng một lần.

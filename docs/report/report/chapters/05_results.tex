@@ -21,21 +21,22 @@ trên PC, rồi chạy trọn vòng: đăng nhập, gửi hàng, nhận mã, nh�
 
 \section{Thử nghiệm trên tủ thật}
 
-Ngày 25/12/2026, nhóm thử với tủ thật 1 ngăn. Tủ nối với EMQX qua Wi-Fi, backend chạy trên máy tính của thành viên và
-dùng PostgreSQL trên Aiven. Thời gian trong Bảng~\ref{tab:real} lấy từ lịch sử đơn hàng trong cơ sở dữ liệu và bao gồm
-cả thao tác của người.
+Ngày 25/12/2026, nhóm thử với tủ thật 1 ngăn. Tủ nối với EMQX qua Wi-Fi, backend chạy trên Google Cloud Run và dùng
+PostgreSQL trên Aiven. Thời gian trong Bảng~\ref{tab:real} lấy từ lịch sử đơn hàng trong cơ sở dữ liệu, chính xác đến
+giây và bao gồm cả thao tác của người.
 
 \begin{table}[H]
     \centering
-    \caption{Ba lần chạy trọn vòng trên tủ thật}
+    \caption{Bốn lần chạy trọn vòng trên tủ thật với backend trên cloud}
     \label{tab:real}
-    \begin{tabularx}{\linewidth}{@{}c c P{2.3cm} P{2.6cm} Y@{}}
+    \begin{tabularx}{\linewidth}{@{}c c P{2.3cm} P{2.3cm} P{2.6cm} Y@{}}
         \toprule
-        Lần & Bắt đầu & Gửi đến khi có hàng & Nhập mã đến khi hoàn tất & Kết quả \\
+        Lần & Bắt đầu & Gửi đến khi có hàng & Duyệt mã đến khi tủ mở & Duyệt mã đến khi hoàn tất & Tạo đơn từ \\
         \midrule
-        1 & 08:47 & 23\,s & 44\,s & Thành công \\\rowline
-        2 & 08:52 & 28\,s & 147\,s & Thành công, mã gửi qua Gmail \\\rowline
-        3 & 08:57 & 26\,s & 40\,s & Thành công, mã gửi qua Gmail, dùng tài khoản shipper \\
+        1 & 11:38 & 11\,s & 1\,s & 13\,s & Web \\\rowline
+        2 & 11:42 & 22\,s & 2\,s & 14\,s & Ứng dụng Android \\\rowline
+        3 & 11:44 & 22\,s & 1\,s & 13\,s & Ứng dụng Android \\\rowline
+        4 & 11:47 & 12\,s & 2\,s & 12\,s & Ứng dụng Android \\
         \bottomrule
     \end{tabularx}
 \end{table}
@@ -43,13 +44,13 @@ cả thao tác của người.
 Nhận xét:
 
 \begin{itemize}
-    \item Bảng chỉ gồm các lần chạy trọn vòng. Trước đó nhóm có 3 lần thử để tìm lỗi: 2 đơn bị hủy khi quản trị viên
-          mở tủ và 1 lần tủ từ chối lệnh đến trễ (Mục~\ref{sec:issues}).
-    \item Cả 3 lần lấy hàng bằng mã trong bảng đều thành công.
-    \item Ở lần 2 và 3, email được gửi 5--7\,s sau khi tủ báo có hàng.
-    \item Ở lần 2, web báo hoàn tất chậm khoảng 2 phút so với lúc cửa đóng. Khi đó tủ mất kết nối 11\,s. Mỗi lượt hỏi
-          cơ sở dữ liệu ở xa mất khoảng 115\,ms và mỗi bản tin trạng thái cần 0,8--1,0\,s để lưu, nên các bản tin dồn
-          lại nhiều khả năng là nguyên nhân chính.
+    \item Cả 4 lần đều thành công, mã gửi qua Gmail. Email được gửi khoảng 4--5\,s sau khi tủ báo có hàng.
+    \item Bảng chỉ gồm các lần chạy trọn vòng. Trước lần 1 có một đơn tạo lúc 11:36 bị hủy khi quản trị viên mở tủ.
+    \item Ở lần 4, nhóm cố ý nhập sai 3 lần để thử khóa bàn phím, rồi lấy hàng thành công sau khi hết thời gian khóa.
+    \item Khi backend còn chạy trên máy tính của thành viên, 3 lần chạy trọn vòng từ 08:47 đến 08:59 mất 23--28\,s từ lúc
+          gửi đến khi có hàng và 40--147\,s từ lúc duyệt mã đến khi hoàn tất. Lần lâu nhất do web báo hoàn tất chậm khoảng
+          2 phút so với lúc cửa đóng: mỗi bản tin trạng thái cần 0,8--1,0\,s để lưu vào cơ sở dữ liệu ở xa nên các bản tin
+          nhiều khả năng đã dồn lại.
     \item Từ 08:18 đến 09:06, tủ mất kết nối 7 lần. Các lần nhóm đối chiếu kéo dài từ 1 đến 11\,s và tủ tự kết nối lại.
           Tín hiệu Wi-Fi đo được khoảng $-78$\,dBm, khá yếu; nguyên nhân chính xác chưa xác định.
 \end{itemize}
@@ -59,6 +60,27 @@ Nhận xét:
 Ngoài các lần trong Bảng~\ref{tab:real}, nhóm có một đợt thử tay với backend chạy trên máy của một thành viên khác. Tủ
 chạy liên tục 8 giờ và thành công khoảng 28/30 lượt (khoảng 93\%). Kết quả này do nhóm tự đếm, không lấy từ cơ sở dữ
 liệu dùng cho Bảng~\ref{tab:real} và phần thống kê bên dưới.
+
+\subsection*{Thời gian mở khóa}
+
+Nhóm đo từ video 30 hình/giây quay lần lấy hàng lúc 09:27 ngày 25/12/2026, khi backend còn chạy trên laptop. Từ lúc màn hình tủ báo
+đang xác thực, ngay sau phím \texttt{\#}, đến lúc báo mở cửa là khoảng 2,9\,s. Đây mới là một lần đo; phần lớn thời gian là
+chờ mạng và cơ sở dữ liệu ở xa.
+
+\subsection*{Tự phục hồi}
+
+Đến 11:50 ngày 25/12/2026, nhật ký ghi 15 lần tủ mất kết nối, tính cả những lần có thể do khởi động lại. Tủ nối lại được cả 15 lần,
+trung vị khoảng 6\,s và lâu nhất 57\,s.
+
+Tủ lưu trạng thái ngăn, mã đơn và các sự kiện chưa gửi trong bộ nhớ flash. Khi có điện lại, tủ nạp dữ liệu này, đọc lại cảm biến
+rồi báo trạng thái lên server. Mã lấy hàng được kiểm tra ở server nên vẫn dùng được. Nếu mất điện đúng lúc đang gửi hoặc lấy
+hàng, ngăn chuyển sang trạng thái lỗi để quản trị viên kiểm tra. Test tự động đã kiểm chứng việc khôi phục ngăn đang có hàng và
+lấy hàng sau khi khởi động lại.
+
+\subsection*{Chạy backend trên cloud}
+
+Từ 11:11 ngày 25/12/2026, backend chạy trên Google Cloud Run. Qua bản này, đăng nhập, xem trạng thái ngăn và lệnh mở khẩn cấp
+đã chạy với tủ thật, cùng 4 lần gửi và lấy hàng ở Bảng~\ref{tab:real}.
 
 \section{Thống kê trên web}
 \begin{figure}[H]
@@ -80,9 +102,9 @@ Cả 7 yêu cầu chức năng đều đã chạy trên tủ thật. Riêng tr�
         \toprule
         Mã & Kết quả & Hiện trạng \\
         \midrule
-        NFR1 & Một phần & Xung khóa 3\,s đã có. Độ trễ chưa đo; với cơ sở dữ liệu ở xa có thể vượt 1,5\,s \\\rowline
-        NFR2 & Một phần & Khóa bàn phím, còi và email cảnh báo đã làm. Chưa đo thời gian trên tủ thật \\\rowline
-        NFR3 & Chưa đạt & Chưa lắp UPS và ắc quy \\\rowline
+        NFR1 & Đạt & Đo từ video một lần lấy hàng: mở khóa sau khoảng 2,9\,s. Xung khóa 3\,s \\\rowline
+        NFR2 & Đạt & Tủ thật khóa bàn phím lúc 11:48:24 ngày 25/12/2026, email cảnh báo tới lúc 11:48. Còi do nhóm nghe trực tiếp, không đo thời gian \\\rowline
+        NFR3 & Đạt & Tủ thật nối lại cả 15 lần mất kết nối, lâu nhất 57\,s. Khôi phục trạng thái kiểm chứng bằng test tự động \\\rowline
         NFR4 & Đạt & Kiểm chứng bằng test tự động \\\rowline
         NFR5 & Đạt & Thử tay: chạy liên tục 8 giờ, thành công khoảng 28/30 lượt (93\%) \\
         \bottomrule

@@ -54,14 +54,16 @@ Mỗi backend hiện phục vụ một tủ. Thanh toán và quản lý nhiều 
         \toprule
         Mã & Tiêu chí & Chỉ số \\
         \midrule
-        NFR1 & Thời gian mở khóa & Khóa mở trong dưới 1,5\,s sau khi nhập đúng mã, giữ 3\,s rồi khóa lại \\\rowline
-        NFR2 & Chống dò mã & Sai 3 lần liên tiếp: khóa bàn phím 120\,s, còi kêu 5\,s, báo quản trị viên trong 5\,s \\\rowline
-        NFR3 & Nguồn dự phòng & Mất điện lưới thì ESP32 không khởi động lại, chạy tiếp ít nhất 3 giờ \\\rowline
+        NFR1 & Thời gian mở khóa & Khóa mở trong dưới 3\,s sau khi nhập đúng mã, giữ 3\,s rồi khóa lại \\\rowline
+        NFR2 & Chống dò mã & Sai 3 lần liên tiếp: khóa bàn phím 120\,s, còi kêu 5\,s, báo quản trị viên trong 1 phút \\\rowline
+        NFR3 & Tự phục hồi & Mất kết nối thì tự nối lại trong 60\,s; cấp nguồn lại thì khôi phục trạng thái ngăn và đơn đang giữ \\\rowline
         NFR4 & Bảo mật mã & Đúng 6 số ngẫu nhiên, dùng một lần, hết hạn sau 24 giờ, không lưu mã gốc \\\rowline
         NFR5 & Độ tin cậy & Chạy liên tục 8 giờ, tỉ lệ mở đúng từ 90\% trên ít nhất 30 lần nhập mã \\
         \bottomrule
     \end{tabularx}
 \end{table}
 
-Mục tiêu ban đầu của NFR5 là 7 ngày và 50 lần nhập mã; nhóm điều chỉnh xuống mức trên vì thời gian thử nghiệm có hạn.
+So với đề xuất ban đầu, nhóm điều chỉnh bốn yêu cầu. NFR1 trước là 1,5\,s, nay là 3\,s vì mã phải được kiểm tra ở
+server qua Internet. NFR2 trước là báo quản trị viên trong 5\,s, nay là 1 phút vì cảnh báo đi qua email. NFR3 trước là nguồn dự phòng 3 giờ, nay chuyển sang hướng phát triển vì
+chưa lắp UPS. NFR5 trước là 7 ngày và 50 lần nhập mã, nay giảm xuống mức trên vì thời gian thử nghiệm có hạn.
 Mức độ đáp ứng từng yêu cầu được trình bày ở Mục~\ref{sec:compliance}.

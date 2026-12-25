@@ -6,7 +6,7 @@
     \fill[myBlue!7, rounded corners=3pt]    (-1.4,-4.4)  rectangle (15.2,-8.2);
     \node[rotate=90, font=\diagramlabel\bfseries, text=accOrange!80!black] at (-1.15,-2.25) {GỬI HÀNG};
     \node[rotate=90, font=\diagramlabel\bfseries, text=myBlue] at (-1.15,-6.3) {LẤY HÀNG};
-    \foreach \x/\n in {0/Shipper, 4.8/Backend, 9.6/Tủ (ESP32), 14.2/Người nhận} {
+    \foreach \x/\n in {0/Shipper, 4.8/Backend (Cloud Run), 9.6/Tủ (ESP32), 14.2/Người nhận} {
         \node[font=\diagramfont\bfseries] at (\x,0.2) {\n};
         \draw[dashed, accGray] (\x,-0.1) -- (\x,-8.2);
     }
@@ -21,7 +21,7 @@
     \draw[msg, accGray]   (14.2,-7.0) -- node[t] {9. Lấy hàng, đóng cửa} (9.6,-7.0);
     \draw[msg, accRed]    (9.6,-7.7) -- node[t] {10. Ngăn trống, đơn hoàn tất} (4.8,-7.7);
     \node[font=\diagramlabel] at (6.9,-8.6) {%
-        \textcolor{accPurple}{\rule[2pt]{14pt}{1.2pt}}~REST\quad
+        \textcolor{accPurple}{\rule[2pt]{14pt}{1.2pt}}~REST API (HTTPS)\quad
         \textcolor{accRed}{\rule[2pt]{14pt}{1.2pt}}~MQTT\quad
         \textcolor{accGreen}{\rule[2pt]{14pt}{1.2pt}}~SMTP\quad
         \textcolor{accGray}{\rule[2pt]{14pt}{1.2pt}}~Thao tác tại tủ};

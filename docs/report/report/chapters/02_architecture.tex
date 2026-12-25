@@ -14,8 +14,9 @@ Hệ thống chia thành 4 lớp như Hình~\ref{fig:arch}.
 \begin{itemize}
     \item \textbf{Thiết bị:} ESP32 đọc cảm biến và bàn phím, điều khiển khóa, màn hình, đèn và còi.
     \item \textbf{Gateway:} router Wi-Fi chuyển tiếp gói tin, không xử lý nghiệp vụ.
-    \item \textbf{Server:} broker MQTT chuyển bản tin; backend quản lý tài khoản, đơn hàng, mã lấy hàng và gửi email.
-    \item \textbf{Ứng dụng:} web và Android gọi REST API; người nhận chỉ dùng email.
+    \item \textbf{Server:} broker MQTT chuyển bản tin; backend chạy trên Google Cloud Run,
+          quản lý tài khoản, đơn hàng, mã lấy hàng và gửi email.
+    \item \textbf{Ứng dụng:} web và Android gọi REST API qua HTTPS; người nhận chỉ dùng email.
 \end{itemize}
 
 Nguyên tắc phân chia trách nhiệm là \textbf{backend quyết định, tủ thực hiện và báo lại những gì thật sự xảy ra}.
@@ -42,10 +43,14 @@ Truyền tin & MQTT trên TLS & Server đẩy lệnh xuống tủ ngay, trong kh
 Broker & EMQX Serverless & Đặt trên cloud nên tủ và backend không cần chung mạng; có sẵn TLS, tài khoản và shared
 subscription \cite{emqx} \\\rowline
 Firmware & C11, ESP-IDF 5.3 & Lõi tách khỏi phần cứng nên kiểm thử được trên PC \cite{idf} \\\rowline
-Backend & Python, FastAPI & Tự kiểm tra dữ liệu đầu vào và sinh tài liệu API \cite{fastapi} \\\rowline
+Backend & Python, FastAPI, REST API, JWT & Tự kiểm tra dữ liệu đầu vào và sinh tài liệu API \cite{fastapi} \\\rowline
+Triển khai & Docker, Google Cloud Run & Có sẵn HTTPS, web và Android dùng được từ mạng bất kỳ; luôn giữ một phiên bản chạy để duy
+trì kết nối MQTT \cite{cloudrun} \\\rowline
 Cơ sở dữ liệu & PostgreSQL, SQLite & PostgreSQL khi nhiều backend dùng chung dữ liệu; SQLite là mặc định khi phát
 triển \\\rowline
-Giao diện & React, Jetpack Compose & Web và Android dùng chung REST API nên nghiệp vụ chỉ viết một lần ở backend \\
+Gửi mã & Gmail SMTP & Người nhận chỉ cần có email, không cần cài ứng dụng \\\rowline
+Web & React, TypeScript, Vite & Mở bằng trình duyệt, không cần cài đặt \\\rowline
+Android & Kotlin, Jetpack Compose, Retrofit & Dùng chung REST API và file ngôn ngữ với web nên nghiệp vụ chỉ viết một lần ở backend \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -61,14 +66,15 @@ Thành phần & Nơi chạy & Cổng hoặc giao thức \\
 \midrule
 Tủ \Path{smart-locker-01} & ESP32, firmware 4.0.0, nối Wi-Fi & MQTT/TLS 8883 \\\rowline
 Broker MQTT & EMQX Serverless trên cloud & 8883, có tài khoản \\\rowline
-Backend & Máy tính của thành viên, một tiến trình Uvicorn & HTTP 8000 \\\rowline
+Backend & Google Cloud Run (Mumbai), một tiến trình Uvicorn & REST API qua HTTPS 443 \\\rowline
 Cơ sở dữ liệu & PostgreSQL trên Aiven & Kết nối có TLS \\\rowline
-Web & Máy tính của thành viên & HTTP 5173 \\\rowline
+Web & Máy tính của thành viên, gọi API trên cloud & HTTP 5173 \\\rowline
 Gửi email & Gmail SMTP & 587, STARTTLS \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
+Backend được đóng gói thành image Docker. Mật khẩu và khóa nằm trong Secret Manager, không nằm trong image hay mã nguồn.
 Khi phát triển, toàn bộ hệ thống chạy được trên một máy với broker cục bộ, SQLite và hộp thư giả lập Mailpit.
 
 \section{Chi phí}
@@ -97,6 +103,6 @@ Khi phát triển, toàn bộ hệ thống chạy được trên một máy vớ
     \end{tabular}
 \end{table}
 
-Đây là dự toán, chưa phải chi phí mua thực tế. Dự toán tính cảm biến hàng theo giá E18-D80NK, trong khi tủ thật dùng
+Đây là dự toán linh kiện, chưa phải chi phí mua thực tế và chưa gồm phí chạy Google Cloud Run. Dự toán tính cảm biến hàng theo giá E18-D80NK, trong khi tủ thật dùng
 FC-51; IC 74HC165 (khoảng 3.000 đồng) chưa có trong bảng. Phương án 4 ngăn có dự toán 2.257.900 đồng, chưa gồm ắc quy
 và UPS.
