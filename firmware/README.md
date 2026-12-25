@@ -64,7 +64,7 @@ idf.py -B build/esp32 build flash monitor
 
    The configuration is stored in NVS and survives reboots. The tool never prints credentials.
 4. Use the PC's LAN address in `mqtt_uri` (for example `mqtt://192.168.1.10:1883`) and make sure the
-   broker listens on that interface; the development broker listens on `127.0.0.1` only.
+   broker listens on that interface.
 5. Keep `demo_mode` false on a real deployment.
 
 ## Keypad

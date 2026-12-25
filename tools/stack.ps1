@@ -2,7 +2,6 @@
 .SYNOPSIS
   Start, stop and inspect background processes on Windows.
 .DESCRIPTION
-  broker    local MQTT broker           127.0.0.1:1883
   mailpit   development mail catcher    127.0.0.1:1025 (SMTP), http://127.0.0.1:8025 (inbox)
   backend   FastAPI + MQTT gateway      http://127.0.0.1:8000
   web       Vite dev server             http://localhost:5173
@@ -26,11 +25,10 @@ $ErrorActionPreference = "Continue"
 if ($Lan) { $env:BACKEND_HOST = "0.0.0.0" }
 $taskRoot = Split-Path -Parent $PSScriptRoot
 $run = Join-Path $taskRoot ".run"
-$ALL = @("broker", "mailpit", "backend", "web")
+$ALL = @("mailpit", "backend", "web")
 
 function Get-ServicePort([string]$name) {
   switch ($name) {
-    "broker"   { return 1883 }
     "mailpit"  { return 1025 }
     "backend"  { return 8000 }
     "web" { return 5173 }
@@ -40,7 +38,6 @@ function Get-ServicePort([string]$name) {
 
 function Get-ServiceUrl([string]$name) {
   switch ($name) {
-    "broker"   { return "mqtt://127.0.0.1:1883" }
     "mailpit"  { return "http://127.0.0.1:8025" }
     "backend"  { return "http://127.0.0.1:8000" }
     "web" { return "http://localhost:5173" }
@@ -76,7 +73,7 @@ function Test-CheckPreconditions([string]$name, [bool]$isExplicit) {
   $py = Join-Path $taskRoot "backend/backend/.venv/Scripts/python.exe"
   $pyStandard = Join-Path $taskRoot "backend/.venv/Scripts/python.exe"
   switch ($name) {
-    { $_ -in "broker", "backend" } {
+    "backend" {
       if ((-not (Test-Path $pyStandard)) -and (-not (Test-Path $py))) {
         Write-Host "  ${name}: backend/.venv missing! Running '.\tools\dev.ps1 setup'..." -ForegroundColor Cyan
         Push-Location $taskRoot
@@ -140,9 +137,6 @@ function Start-ServiceProcess([string]$name) {
 
   $cmd = ""
   switch ($name) {
-    "broker" {
-      $cmd = "powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$taskRoot\tools\dev.ps1`" broker > `"$logFile`" 2>&1"
-    }
     "mailpit" {
       $cmd = "powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$taskRoot\connectivity\mail\mailpit.ps1`" > `"$logFile`" 2>&1"
     }

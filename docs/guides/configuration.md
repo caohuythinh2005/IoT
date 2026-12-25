@@ -40,13 +40,13 @@ Several computers can run the backend for the same locker when all of them have 
 1. the PostgreSQL connection (`DB_HOST` and the other `DB_` settings);
 2. the broker connection and `MQTT_SHARED_GROUP`, for example `lockers`. Each backend then gets its own MQTT client ID, and
    the broker hands every request and event to only one of them. The broker must support shared
-   subscriptions (EMQX, HiveMQ and Mosquitto do; the development broker in `connectivity/broker/` does not);
+   subscriptions (EMQX, HiveMQ and Mosquitto do);
 3. `DEVICE_KEY`, the content of the first backend's `device.key` in base64. A backend with a different key
    refuses to start, because it could not check the pickup codes of the others;
 4. `SECRET_KEY` and the email settings.
 
 The `locker_count` in `config/cabinet.json` must be the same too. Remove or rename the file to work with a
-local database and broker again.
+local database again.
 
 A backend without `MQTT_SHARED_GROUP`, or an older version, must not run at the same time.
 

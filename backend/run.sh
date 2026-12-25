@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
 # Native Linux launcher for the Smart Locker backend (counterpart of the `backend`,
-# `broker`, `setup` and `test` targets in tools/dev.ps1). Run it from anywhere.
+# `setup` and `test` targets in tools/dev.ps1). Run it from anywhere.
 #
 #   ./run.sh setup     create .venv and install dependencies
 #   ./run.sh           start the API (same as `run`); runs setup first if needed
-#   ./run.sh broker    start the loopback-only dev MQTT broker (127.0.0.1:1883)
 #   ./run.sh test      run the backend unit tests
 #   ./run.sh sim       run the C firmware simulator through the MQTT bridge
 #                      (build it first: cd ../firmware && sh tools/build.sh host)
@@ -33,7 +32,7 @@ setup() {
     "$bootstrap" -m venv "$VENV" \
       || die "could not create the virtual environment (Debian/Ubuntu: sudo apt install python3-venv)"
   fi
-  # requirements-dev.txt = runtime deps + httpx and amqtt (needed by `broker` and `test`).
+  # requirements-dev.txt = runtime deps + httpx and amqtt (needed by `test`).
   "$PY" -m pip install --quiet --upgrade pip
   "$PY" -m pip install -r requirements-dev.txt
   touch "$STAMP"
@@ -52,7 +51,7 @@ check_broker() {
   if ! (exec 3<>"/dev/tcp/$host/$port") 2>/dev/null; then
     echo "warning: no MQTT broker reachable at $host:$port." >&2
     echo "         The API will start, but deposits return 503 until a broker is up" >&2
-    echo "         (run './run.sh broker' in another terminal, or use mosquitto)." >&2
+    echo "         (check MQTT_BROKER_HOST and MQTT_BROKER_PORT in .env)." >&2
   fi
 }
 
@@ -67,7 +66,6 @@ run_api() {
 case "${1:-run}" in
   setup)  setup ;;
   run)    run_api ;;
-  broker) ensure_env; exec "$PY" ../connectivity/broker/local_broker.py ;;
   test)   ensure_env; exec "$PY" -B -m unittest discover -s tests -v ;;
   sim)
     ensure_env
@@ -76,5 +74,5 @@ case "${1:-run}" in
     # Type one JSON action per line into this terminal (see docs/integration.md walkthrough).
     exec "$PY" ../simulation/bridge/bridge.py --sim "$sim" ;;
   -h|--help|help) sed -n '2,12p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' ;;
-  *) die "unknown command '$1' (use: setup | run | broker | test | sim)" ;;
+  *) die "unknown command '$1' (use: setup | run | test | sim)" ;;
 esac

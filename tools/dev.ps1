@@ -1,4 +1,4 @@
-param([ValidateSet('setup','host','firmware','wokwi','test','backend','broker','sim','demo')][string]$Target='host')
+param([ValidateSet('setup','host','firmware','wokwi','test','backend','sim','demo')][string]$Target='host')
 $ErrorActionPreference='Stop'
 $taskRoot=Split-Path -Parent $PSScriptRoot
 $taskPython=Join-Path $taskRoot 'backend/.venv/Scripts/python.exe'
@@ -37,7 +37,6 @@ try {
         & $taskPython -m uvicorn app.main:app --host $taskHost --port 8000
       } finally { Pop-Location }
     }
-    'broker' { & $taskPython connectivity/broker/local_broker.py }
     'sim' {
       & $taskPython simulation/bridge/bridge.py --sim simulation/build/host/host/locker_sim.exe
     }

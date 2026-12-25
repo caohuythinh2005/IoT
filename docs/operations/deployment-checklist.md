@@ -5,7 +5,7 @@ by anyone outside the team.
 
 ## Broker
 
-- [ ] Run a production broker (for example Mosquitto) instead of `connectivity/broker/local_broker.py`.
+- [ ] Run a production broker (for example Mosquitto or a managed cloud broker).
 - [ ] TLS on port 8883 with a certificate the device verifies; backend `MQTT_TLS=true`, `MQTT_CA_FILE`.
 - [ ] One account per device and one for the backend (`MQTT_USERNAME`, `MQTT_PASSWORD`).
 - [ ] ACLs: the device may publish only `locker/<id>/{state,events,auth_request,ack,online}` and read only

@@ -44,9 +44,8 @@ Wi-Fi configured the device stays offline and waits for provisioning.
    python tools/provision.py --port /dev/ttyUSB0 --config config/device.local.json
    ```
 
-4. The development broker listens on `127.0.0.1` only. For the board, run a broker reachable on the LAN
-   (for example Mosquitto from `simulation/bridge/compose.yaml`, or a properly secured broker) and point
-   the backend at it with `MQTT_BROKER_HOST`.
+4. The board needs a broker it can reach: a cloud broker, or one on the LAN (for example Mosquitto from
+   `simulation/bridge/compose.yaml`). Point the backend at the same one with `MQTT_BROKER_HOST`.
 
 ## Verify step by step
 

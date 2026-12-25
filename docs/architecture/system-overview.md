@@ -107,7 +107,7 @@ keypad is blocked for 120 s.
 
 | Process | Address | Started by |
 |---|---|---|
-| MQTT broker (`connectivity/broker/local_broker.py`) | `127.0.0.1:1883` | `./dev.sh broker` or `./stack.sh` |
+| MQTT broker (external) | `MQTT_BROKER_HOST` / `MQTT_BROKER_PORT` | Not part of the repository |
 | Mailpit | SMTP `127.0.0.1:1025`, inbox `http://127.0.0.1:8025` | `connectivity/mail/mailpit.sh` or `./stack.sh` |
 | Backend | `http://127.0.0.1:8000`, Swagger at `/docs` | `./dev.sh backend` or `./stack.sh` |
 | Web | `http://localhost:5173` | `npm run dev` in `web/` or `./stack.sh` |

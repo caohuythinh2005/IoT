@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # Start, stop and inspect every background process the system needs, except the Wokwi simulator:
 #
-#   broker    local MQTT broker           127.0.0.1:1883   tools/dev.sh broker
 #   mailpit   development mail catcher    127.0.0.1:1025 (SMTP), http://127.0.0.1:8025 (inbox)
 #   backend   FastAPI + MQTT gateway      http://127.0.0.1:8000
 #   web       Vite dev server             http://localhost:5173
@@ -25,10 +24,10 @@ set -uo pipefail
 
 root="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
 run="$root/.run"
-ALL=(broker mailpit backend web)
+ALL=(mailpit backend web)
 
-port()    { case "$1" in broker) echo 1883;; mailpit) echo 1025;; backend) echo 8000;; web) echo 5173;; esac; }
-url()     { case "$1" in broker) echo "http://127.0.0.1:1883";; mailpit) echo "http://127.0.0.1:8025";;
+port()    { case "$1" in mailpit) echo 1025;; backend) echo 8000;; web) echo 5173;; esac; }
+url()     { case "$1" in mailpit) echo "http://127.0.0.1:8025";;
                          backend) echo "http://127.0.0.1:8000";; web) echo "http://localhost:5173";; esac; }
 listener() {
   local p
@@ -53,7 +52,7 @@ build_firmware() {
 
 check() {
   case "$1" in
-    broker|backend)
+    backend)
       if [ ! -x "$root/backend/.venv/bin/python" ]; then
         echo "backend/.venv missing: running tools/dev.sh setup..."
         "$root/tools/dev.sh" setup || return 1
@@ -74,7 +73,6 @@ check() {
 
 launch() {  # run in its own session (own process group) so it survives this shell and can be stopped as a group
   case "$1" in
-    broker)   setsid nohup "$root/tools/dev.sh" broker   >"$run/$1.log" 2>&1 < /dev/null & ;;
     mailpit)  setsid nohup "$root/connectivity/mail/mailpit.sh"      >"$run/$1.log" 2>&1 < /dev/null & ;;
     backend)  setsid nohup "$root/tools/dev.sh" backend  >"$run/$1.log" 2>&1 < /dev/null & ;;
     web) (cd "$root/web" && setsid nohup npm run dev >"$run/$1.log" 2>&1 < /dev/null &) ;;

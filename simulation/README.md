@@ -27,7 +27,7 @@ From this directory (`build.bat` on Windows), or through `./dev.sh` at the repos
 | `./build.sh test` | part of `./dev.sh test` | Build and run the simulation tests |
 | `./build.sh demo` | `./dev.sh demo` | Scripted demo: simulator plus an in-process server, no broker |
 | `./build.sh wokwi` | `./dev.sh wokwi` | Build the ESP32 image with the Wokwi profile and stage it into `build/wokwi/` |
-| — | `./dev.sh sim` | Run the PC simulator connected to the local broker through `bridge/bridge.py` |
+| — | `./dev.sh sim` | Run the PC simulator connected to an MQTT broker through `bridge/bridge.py` |
 
 ## Wokwi profile
 
@@ -40,7 +40,8 @@ The real-board image (`../firmware`) has none of these: Wi-Fi and broker are pro
 
 ## Running Wokwi against the local stack
 
-1. At the repository root: `./stack.sh` (builds the Wokwi image, starts broker, Mailpit, backend, web).
+1. At the repository root: `./stack.sh` (builds the Wokwi image, starts Mailpit, backend, web). Also run an MQTT
+   broker on the PC, port 1883 (for example `bridge/compose.yaml`).
 2. Open `simulation/wokwi/` in VS Code and start the Wokwi simulator.
 3. Request a deposit in the web app, then use the DOOR and PARCEL switches in the diagram
    (left: closed / absent, right: open / present).
@@ -75,7 +76,6 @@ close 1
 
 - `bridge/receiver.py` is a standalone test server. Never run it alongside the backend for the same
   device.
-- `bridge/compose.yaml` and `mosquitto.conf` start an alternative Mosquitto broker; do not run it on the
-  same port as `./dev.sh broker`.
+- `bridge/compose.yaml` and `mosquitto.conf` start a Mosquitto broker.
 - Simulations do not prove live Wi-Fi behaviour, TLS interoperability or physical lock timing; see
   [acceptance tests](../docs/testing/acceptance-tests.md).

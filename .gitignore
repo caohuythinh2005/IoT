@@ -24,6 +24,7 @@ data/
 .env
 .env.local
 .env.*.local
+env.shared.local
 config/*.local.json
 
 # Editor and operating-system files

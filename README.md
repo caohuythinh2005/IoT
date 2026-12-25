@@ -29,25 +29,25 @@ schema-v4 topic contract. `schema_version: 4` names the application payload
 format; it is not the MQTT protocol version. The PC simulator runs the same C
 device logic as the ESP32 build and connects through a Python MQTT bridge.
 
-The local broker listens only on `127.0.0.1:1883` and allows anonymous clients
-for development. A deployment needs broker authentication, per-device topic ACLs,
+The repository ships no MQTT broker: set `MQTT_BROKER_HOST` and related settings in
+`backend/.env` to the one you use. A deployment needs broker authentication, per-device topic ACLs,
 verified TLS, private keys, and non-demo accounts and delivery settings.
 
 ## Linux
 
 `dev.sh` is the Linux counterpart of `dev.bat`: it forwards every argument to
 `tools/dev.sh`, which has the same targets (`setup`, `host`, `firmware`, `wokwi`, `test`,
-`backend`, `broker`, `sim`, `demo`). Each target runs in the foreground.
+`backend`, `sim`, `demo`). Each target runs in the foreground.
 
 ```bash
 ./dev.sh setup        # Create backend/.venv and install backend dependencies
 ./dev.sh test         # Firmware unit tests + simulation tests + backend tests
 ./dev.sh firmware     # Build the ESP32 image for the real board (flash it with firmware/build.sh flash)
-./stack.sh            # Build the Wokwi image, then start broker, mailpit, backend and web in the background
+./stack.sh            # Build the Wokwi image, then start mailpit, backend and web in the background
 ```
 
-Then open `simulation/wokwi/` in VS Code and start Wokwi. It reaches the broker
-through `host.wokwi.internal:1883`.
+Then open `simulation/wokwi/` in VS Code and start Wokwi. Its profile expects a broker on the PC
+at `host.wokwi.internal:1883`, so run your own broker there first.
 
 ## Development scripts in `tools/`
 
@@ -57,13 +57,12 @@ through `host.wokwi.internal:1883`.
 | `stack.bat` / `stack.sh` (`tools/stack.ps1` / `tools/stack.sh`) | Build firmware, start, stop and inspect all background processes except Wokwi. |
 | `connectivity/mail/mailpit.ps1` / `connectivity/mail/mailpit.sh` | Run the Mailpit development mail catcher in the foreground. |
 | `tools/reset_data.py` | Delete all database data except the accounts. |
-| `connectivity/broker/local_broker.py` | The loopback-only MQTT broker started by the `broker` target. |
 
 ### Background stack (`stack.bat` / `tools/stack.sh`)
 
 Windows (Command Prompt / PowerShell):
 ```powershell
-.\stack.bat                       # start everything (broker, mailpit, backend, web)
+.\stack.bat                       # start everything (mailpit, backend, web)
 .\stack.bat status                # service, port, pid and URL of each process
 .\stack.bat stop                  # stop everything
 .\stack.bat restart               # stop, then start
@@ -84,7 +83,6 @@ tools/stack.sh start backend      # every command also accepts service names
 
 | Service | Address |
 |---|---|
-| `broker` | MQTT `127.0.0.1:1883`, dashboard <http://127.0.0.1:1883> |
 | `mailpit` | SMTP `127.0.0.1:1025`, inbox dashboard <http://127.0.0.1:8025> |
 | `backend` | <http://127.0.0.1:8000> |
 | `web` | <http://localhost:5173> |
@@ -141,7 +139,7 @@ Open PowerShell or Command Prompt in the workspace root.
 
 ### Fast start with `stack.bat` (recommended)
 
-Start all background services (MQTT broker, Mailpit, FastAPI backend, Vite web) with a single command:
+Start all background services (Mailpit, FastAPI backend, Vite web) with a single command:
 
 ```powershell
 .\stack.bat           # Auto-checks setup and starts all services in background
@@ -172,9 +170,8 @@ To run builds, tests, or services individually:
 For manual interactive debugging in separate PowerShell terminals:
 
 ```powershell
-.\dev.bat broker      # Terminal 1, localhost:1883; no Docker required
-.\dev.bat backend     # Terminal 2, http://127.0.0.1:8000/docs
-.\dev.bat sim         # Terminal 3, real C firmware over MQTT
+.\dev.bat backend     # Terminal 1, http://127.0.0.1:8000/docs
+.\dev.bat sim         # Terminal 2, real C firmware over MQTT
 ```
 
 ### Send requests with Postman
@@ -183,7 +180,7 @@ Import `backend/postman/smart_locker_postman_collection.json`. It contains the
 local base URL, login request, bearer token variable, deposit request, and status
 requests. Run **Login (local demo shipper)** first, then **Request deposit**.
 The login test stores the returned token in the collection variable. Keep the
-broker, backend, and simulator running while sending the deposit request.
+backend and simulator running while sending the deposit request.
 
 For a manual request, POST `http://127.0.0.1:8000/api/v1/auth/login` with a raw
 JSON body `{"username":"shipper","password":"shipper123"}`. Copy `access_token`

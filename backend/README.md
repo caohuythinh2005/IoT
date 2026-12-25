@@ -14,7 +14,7 @@ tests/                 Authorization and HTTP/MQTT/C integration tests
 postman/               Updated collection and generated OpenAPI
 ```
 
-From the parent workspace run `dev.bat setup`, `dev.bat broker`, then `dev.bat backend` in a separate terminal. Start `dev.bat sim` in a third terminal. Swagger is http://127.0.0.1:8000/docs.
+From the parent workspace run `dev.bat setup`, set your MQTT broker in `backend/.env`, then `dev.bat backend`. Start `dev.bat sim` in a third terminal. Swagger is http://127.0.0.1:8000/docs.
 
 Build the C simulator first with `dev.bat host`. For Postman, import
 `postman/smart_locker_postman_collection.json`, send **Login (local demo
