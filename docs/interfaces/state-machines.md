@@ -16,6 +16,9 @@ stateDiagram-v2
   OCCUPIED --> ADMIN_OPEN: admin_open
   EXPIRED --> ADMIN_OPEN: admin_open
   FAULT --> ADMIN_OPEN: admin_open
+  DEPOSITING --> ADMIN_OPEN: admin_open
+  PICKING_UP --> ADMIN_OPEN: admin_open
+  ADMIN_OPEN --> ADMIN_OPEN: admin_open again, lock releases again
   ADMIN_OPEN --> EMPTY: door opened and closed, no parcel
   ADMIN_OPEN --> EXPIRED: door opened and closed, parcel present
   DEPOSITING --> FAULT: action window elapsed

@@ -62,10 +62,27 @@ int locker_pickup_authorized(locker_controller_t *c, unsigned index, const char 
   return (int)index;
 }
 int locker_admin_open(locker_controller_t *c, unsigned index, uint64_t now) {
-  if (index >= LOCKER_COUNT || any_pulse(c) || busy(&c->slots[index]))
+  if (index >= LOCKER_COUNT)
     return -1;
-  c->slots[index].prior = c->slots[index].state;
-  start(&c->slots[index], LOCKER_ADMIN_OPEN, now);
+  /* The administrator's order releases the lock whatever the sensors say and whatever is going on
+   * in this compartment. Only another compartment's pulse is waited out. */
+  locker_slot_t *s = &c->slots[index];
+  for (unsigned i = 0; i < LOCKER_COUNT; i++)
+    if (i != index && c->slots[i].pulse)
+      return -1;
+  if (!busy(s)) {
+    s->prior = s->state;
+    start(s, LOCKER_ADMIN_OPEN, now);
+    return (int)index;
+  }
+  /* Taking over an operation: keep what is already known of the door and parcel. */
+  if (s->state == LOCKER_DEPOSITING)
+    s->prior = LOCKER_EMPTY;
+  else if (s->state == LOCKER_PICKING_UP)
+    s->prior = LOCKER_OCCUPIED;
+  s->state = LOCKER_ADMIN_OPEN;
+  s->pulse = true;
+  s->pulse_at = s->action_at = now;
   return (int)index;
 }
 int locker_reset_empty(locker_controller_t *c, unsigned index) {
@@ -136,7 +153,7 @@ void locker_controller_tick(locker_controller_t *c, const locker_config_t *cfg, 
         } else if (s->state == LOCKER_PICKING_UP && !s->sensors.parcel_present) {
           s->state = LOCKER_EMPTY;
           s->shipment_id[0] = 0;
-        } else if (s->state == LOCKER_ADMIN_OPEN) {
+        } else if (s->state == LOCKER_ADMIN_OPEN && !s->pulse) { /* can still be pulled open */
           s->state = s->sensors.parcel_present ? LOCKER_EXPIRED : LOCKER_EMPTY;
           if (!s->sensors.parcel_present)
             s->shipment_id[0] = 0;

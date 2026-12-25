@@ -77,6 +77,17 @@ int main(void) {
   assert(c.slots[0].state==LOCKER_OCCUPIED&&c.slots[0].sensors.parcel_present);
   assert(locker_admin_open(&c,0,cfg.action_ms)==0);c.slots[0].sensors.door_closed=false;
   locker_controller_tick(&c,&cfg,2*cfg.action_ms);assert(c.slots[0].state==LOCKER_FAULT);
+  /* The administrator can always release the lock: again while waiting, or over an operation. */
+  locker_controller_init(&c);assert(locker_admin_open(&c,0,0)==0);
+  assert(locker_admin_open(&c,0,100)==0&&c.slots[0].pulse&&c.slots[0].pulse_at==100);
+  locker_controller_tick(&c,&cfg,100+cfg.lock_ms);assert(!c.slots[0].pulse);
+  assert(locker_admin_open(&c,0,5000)==0&&c.slots[0].pulse&&c.slots[0].state==LOCKER_ADMIN_OPEN);
+  locker_controller_init(&c);assert(locker_deposit(&c,0,"shipment",0)==0);
+  assert(locker_admin_open(&c,0,10)==0&&c.slots[0].state==LOCKER_ADMIN_OPEN);
+  locker_controller_tick(&c,&cfg,10+cfg.action_ms);assert(c.slots[0].state==LOCKER_EMPTY);
+  locker_controller_init(&c);c.slots[0].state=LOCKER_PICKING_UP;c.slots[0].sensors.parcel_present=true;
+  assert(locker_admin_open(&c,0,0)==0);locker_controller_tick(&c,&cfg,cfg.action_ms);
+  assert(c.slots[0].state==LOCKER_OCCUPIED);
   locker_mock_t m;locker_app_t *a=test_start(&m,&cfg);test_deposit(&m,a,&cfg);
   locker_app_destroy(a);
   locker_ports_t restored=locker_mock_ports(&m);a=locker_app_create(&cfg,&restored);

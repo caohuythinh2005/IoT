@@ -308,6 +308,10 @@ class Authorization:
                     (target == "ADMIN_OPEN" and kind in ("state_changed", "sensor_changed") and message.get("door_closed") is False)):
                 self.db.execute("UPDATE shipments SET state='cancelled' WHERE shipment=? AND device=? AND state IN ('pending','ready','reserved','opening','fault')",
                                 (message.get("shipment_id"), self.device))
+            # An admin order over a pickup whose door never moved: the parcel is still there.
+            if message.get("type") == "event" and source == "ADMIN_OPEN" and target == "OCCUPIED":
+                self.db.execute("UPDATE shipments SET state='ready' WHERE shipment=? AND device=? AND state='opening'",
+                                (message.get("shipment_id"), self.device))
             for shipment, physical in observations:
                 row = self.db.execute("SELECT state FROM shipments WHERE shipment=? AND device=?", (shipment, self.device)).fetchone()
                 if not row:

@@ -276,9 +276,11 @@ static void command(locker_app_t *a, const char *json, bool authorized) {
       target = locker_deposit(&a->controller, (int)cmd.slot - 1, cmd.shipment, now(a));
     else if (!strcmp(cmd.op, "pickup")) {
       if (authorized) target = locker_pickup_authorized(&a->controller, cmd.slot - 1, cmd.shipment, now(a));
-    } else if (!strcmp(cmd.op, "admin_open"))
+    } else if (!strcmp(cmd.op, "admin_open")) {
       target = locker_admin_open(&a->controller, cmd.slot - 1, now(a));
-    else
+      if (target >= 0)
+        a->armed[target] = false; /* drive the lock again, even in the middle of a pulse */
+    } else
       target = locker_reset_empty(&a->controller, cmd.slot - 1);
     strcpy(result.result, target < 0 ? "rejected" : "accepted");
     result.slot = target < 0 ? 0 : (unsigned)target + 1;
@@ -491,6 +493,8 @@ void locker_app_key(locker_app_t *a, char key) {
   } else if (key == 'C' && a->config.demo_mode) {
     if (locker_admin_open(&a->controller, a->selected, now(a)) < 0)
       a->notice = APP_NOTICE_BUSY;
+    else
+      a->armed[a->selected] = false;
   } else if (key == 'D' && a->config.demo_mode) {
     if (locker_reset_empty(&a->controller, a->selected) < 0)
       a->notice = APP_NOTICE_RESET_FAILED;
