@@ -32,6 +32,7 @@ CTest groups in `simulation/tests/`:
 |---|---|
 | `test_authorization.py` | The production ledger: clock offset, delivery after commit and restart, lockout across restart, protocol validation, stale snapshots, single use and retry |
 | `test_postgres.py` | The ledger cases again on PostgreSQL, plus two backends on one database. Skipped unless `TEST_POSTGRES_URL` is set, for example `postgresql://postgres@127.0.0.1:5432/test`; it only uses temporary schemas |
+| `test_mqtt.py` | Slow processing does not block the MQTT network thread |
 | `test_email.py` | SMTP delivery with STARTTLS and login |
 | `test_end_to_end.py` | A real loopback broker, the FastAPI app and the compiled simulator: login, deposit, delayed code delivery, keypad pickup, duplicate grant, physical completion, event ACK, code reuse rejected |
 
