@@ -1,0 +1,19 @@
+% Main transitions of the compartment state machine
+\begin{tikzpicture}[s/.style={dbox=#1, fill=#1!12, minimum width=2.7cm, font=\diagramfont\ttfamily},
+    l/.style={font=\diagramlabel, align=center}]
+    \node[s=accGreen]  (e) at (0,0)      {EMPTY};
+    \node[s=accOrange] (d) at (6.2,0)    {DEPOSITING};
+    \node[s=myBlue]    (o) at (6.2,-3)   {OCCUPIED};
+    \node[s=accOrange] (p) at (0,-3)     {PICKING\_UP};
+    \node[s=accPurple] (a) at (12.2,0)   {ADMIN\_OPEN};
+    \node[s=accGray]   (x) at (12.2,-3)  {EXPIRED};
+    \node[s=accRed]    (f) at (3.1,-5)   {FAULT};
+    \draw[dto=myBlue] (e) -- node[l, above] {lệnh gửi hàng} (d);
+    \draw[dto=myBlue] (d) -- node[l, right] {có hàng,\\cửa đóng} (o);
+    \draw[dto=myBlue] (o) -- node[l, above] {mã đúng} (p);
+    \draw[dto=myBlue] (p) -- node[l, left] {hết hàng,\\cửa đóng} (e);
+    \draw[dto=accPurple] (a) -- node[l, right] {còn hàng} (x);
+    \draw[dto=accPurple] (a.north) -- ++(0,0.5) -| node[l, above, pos=0.25] {admin mở, sau đó ngăn trống} (e.north);
+    \draw[dto=accRed] (p) -- node[l, left=2pt] {quá thời gian} (f);
+    \draw[dto=accRed] (o) -- node[l, right=2pt] {cửa mở trái phép} (f);
+\end{tikzpicture}

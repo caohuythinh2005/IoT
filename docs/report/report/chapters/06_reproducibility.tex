@@ -1,0 +1,54 @@
+\chapter{Tái lập và kết luận}
+
+\section{Tái lập kết quả}
+\begin{enumerate}
+  \item Lấy mã nguồn tại \url{https://github.com/caohuythinh2005/IoT}, nhánh \texttt{main}.
+  \item Chạy \texttt{./dev.sh setup} để cài môi trường, rồi \texttt{./dev.sh test} để chạy toàn bộ kiểm thử tự động.
+  \item Chạy \Path{./stack.sh} để bật broker, Mailpit, backend và web trên một máy, dùng với mô phỏng Wokwi.
+  \item Để dùng tủ thật, đặt file \Path{.env.shared.local} ở thư mục gốc rồi chạy
+        \texttt{tools/stack.sh start -{}-skip-firmware backend web}. File này chứa mật khẩu nên không có trên GitHub.
+\end{enumerate}
+
+Hướng dẫn chi tiết nằm trong \Path{docs/guides/}.
+
+\section{Đối chiếu các lần chạy}
+\begin{table}[H]
+\centering
+\caption{Mã đơn của các số liệu ở Bảng~\ref{tab:real}}
+\begin{tabularx}{\linewidth}{@{}CCCC@{}}
+\toprule
+Lần & Mã đơn & Tạo đơn & Hoàn tất \\
+\midrule
+1 & \texttt{3ef46658} & 08:47:27 & 08:50:20 \\\rowline
+2 & \texttt{7a706e53} & 08:52:00 & 08:56:17 \\\rowline
+3 & \texttt{ee13379f} & 08:57:46 & 08:59:23 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Kết luận}
+
+Nhóm đã làm được một tủ thật chạy trọn vòng từ gửi hàng, gửi mã qua Gmail đến lấy hàng bằng mã. Cả 7 yêu cầu chức
+năng đều đã hoạt động. Bản tin MQTT được mã hóa, mã lấy hàng không lưu ở dạng gốc, và nhiều backend có thể cùng phục
+vụ một tủ.
+
+\section{Hạn chế}
+
+\begin{itemize}
+    \item Chưa có nguồn dự phòng: mất điện thì tủ ngừng hoạt động.
+    \item Chưa đo độ trễ mở khóa, chưa chạy thử 7 ngày và số lần thử còn ít.
+    \item Tủ cần mạng để kiểm tra mã. Mất Internet thì người nhận không lấy được hàng.
+    \item Cơ sở dữ liệu ở xa làm web cập nhật chậm khi nhiều bản tin đến cùng lúc.
+    \item REST API trong mạng nội bộ chưa dùng HTTPS; API xem trạng thái ngăn chưa yêu cầu đăng nhập.
+    \item Ứng dụng Android chưa được thử với tủ trên điện thoại thật.
+\end{itemize}
+
+\section{Hướng phát triển}
+
+\begin{enumerate}
+    \item Lắp UPS và ắc quy, đo độ trễ mở khóa, chạy thử liên tục 7 ngày với ít nhất 50 lần lấy hàng.
+    \item Gộp các truy vấn để giảm thời gian xử lý mỗi bản tin.
+    \item Đưa backend lên server có HTTPS để dùng ngoài mạng nội bộ.
+    \item Bổ sung thông báo đẩy và quét mã QR trong ứng dụng Android.
+    \item Quản lý nhiều tủ và cập nhật firmware từ xa.
+\end{enumerate}

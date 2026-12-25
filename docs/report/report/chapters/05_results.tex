@@ -1,0 +1,99 @@
+\chapter{Kết quả}
+
+\section{Kiểm thử tự động}
+
+\begin{table}[H]
+    \centering
+    \caption{Kết quả kiểm thử tự động}
+    \begin{tabularx}{\linewidth}{@{}l Y l@{}}
+        \toprule
+        Phần & Nội dung & Kết quả \\
+        \midrule
+        Firmware & Máy trạng thái, giao thức, màn hình, bàn phím, cấu trúc mã nguồn & 5/5 nhóm đạt \\\rowline
+        Mô phỏng & Trình mô phỏng PC, cầu nối MQTT, cấu hình Wokwi & 4/4 nhóm đạt \\\rowline
+        Backend & Cấp và kiểm tra mã, MQTT, email, tài khoản, PostgreSQL & 53 ca đạt \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+Trong 53 ca backend có 20 ca chạy trên PostgreSQL thật. Test đầu--cuối khởi động broker, backend và firmware biên dịch
+trên PC, rồi chạy trọn vòng: đăng nhập, gửi hàng, nhận mã, nhập mã, lấy hàng và từ chối mã đã dùng.
+
+\section{Thử nghiệm trên tủ thật}
+
+Ngày 25/12/2026, nhóm thử với tủ thật 1 ngăn. Tủ nối với EMQX qua Wi-Fi, backend chạy trên máy tính của thành viên và
+dùng PostgreSQL trên Aiven. Thời gian trong Bảng~\ref{tab:real} lấy từ lịch sử đơn hàng trong cơ sở dữ liệu và bao gồm
+cả thao tác của người.
+
+\begin{table}[H]
+    \centering
+    \caption{Ba lần chạy trọn vòng trên tủ thật}
+    \label{tab:real}
+    \begin{tabularx}{\linewidth}{@{}c c P{2.3cm} P{2.6cm} Y@{}}
+        \toprule
+        Lần & Bắt đầu & Gửi đến khi có hàng & Nhập mã đến khi hoàn tất & Kết quả \\
+        \midrule
+        1 & 08:47 & 23\,s & 44\,s & Thành công \\\rowline
+        2 & 08:52 & 28\,s & 147\,s & Thành công, mã gửi qua Gmail \\\rowline
+        3 & 08:57 & 26\,s & 40\,s & Thành công, mã gửi qua Gmail, dùng tài khoản shipper \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+Nhận xét:
+
+\begin{itemize}
+    \item Bảng chỉ gồm các lần chạy trọn vòng. Trước đó nhóm có 3 lần thử để tìm lỗi: 2 đơn bị hủy khi quản trị viên
+          mở tủ và 1 lần tủ từ chối lệnh đến trễ (Mục~\ref{sec:issues}).
+    \item Cả 3 lần lấy hàng bằng mã đều thành công. Số mẫu còn ít nên chưa thể kết luận về độ tin cậy.
+    \item Ở lần 2 và 3, email được gửi 5--7\,s sau khi tủ báo có hàng.
+    \item Ở lần 2, web báo hoàn tất chậm khoảng 2 phút so với lúc cửa đóng. Khi đó tủ mất kết nối 11\,s. Mỗi lượt hỏi
+          cơ sở dữ liệu ở xa mất khoảng 115\,ms và mỗi bản tin trạng thái cần 0,8--1,0\,s để lưu, nên các bản tin dồn
+          lại nhiều khả năng là nguyên nhân chính.
+    \item Từ 08:18 đến 09:06, tủ mất kết nối 7 lần. Các lần nhóm đối chiếu kéo dài từ 1 đến 11\,s và tủ tự kết nối lại.
+          Tín hiệu Wi-Fi đo được khoảng $-78$\,dBm, khá yếu; nguyên nhân chính xác chưa xác định.
+\end{itemize}
+
+\section{Thống kê trên web}
+\begin{figure}[H]
+\centering
+\includegraphics[width=.72\linewidth]{assets/web-stats.png}
+\caption{Trang thống kê của quản trị viên, chụp lúc 09:14 ngày 25/12/2026. Số liệu gồm cả các lần thử tìm lỗi.}
+\end{figure}
+
+\section{Đối chiếu yêu cầu}
+\label{sec:compliance}
+
+Cả 7 yêu cầu chức năng đều đã chạy trên tủ thật. Riêng trạng thái quá hạn (thuộc FR1) và việc từ chối mã đã dùng
+(thuộc FR6) mới được kiểm chứng bằng test tự động.
+
+\begin{table}[H]
+    \centering
+    \caption{Mức độ đáp ứng yêu cầu phi chức năng}
+    \begin{tabularx}{\linewidth}{@{}l l Y@{}}
+        \toprule
+        Mã & Kết quả & Hiện trạng \\
+        \midrule
+        NFR1 & Một phần & Xung khóa 3\,s đã có. Độ trễ chưa đo; với cơ sở dữ liệu ở xa có thể vượt 1,5\,s \\\rowline
+        NFR2 & Một phần & Khóa bàn phím, còi và email cảnh báo đã làm. Chưa đo thời gian trên tủ thật \\\rowline
+        NFR3 & Chưa đạt & Chưa lắp UPS và ắc quy \\\rowline
+        NFR4 & Đạt & Kiểm chứng bằng test tự động \\\rowline
+        NFR5 & Chưa đánh giá & Chưa chạy 7 ngày, mới có 3 lần lấy hàng bằng mã \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\section{Các vấn đề đã giải quyết}
+\label{sec:issues}
+
+\textbf{Tủ từ chối lệnh mở.} Trong một lần thử ban đầu, luồng mạng MQTT của backend bận ghi dữ liệu lên cơ sở dữ liệu ở xa nên lệnh
+mở bị giữ lại quá thời hạn 10\,s. Nhóm chuyển việc xử lý bản tin sang luồng riêng để lệnh luôn được gửi đi ngay.
+
+\textbf{Gmail từ chối gửi mã.} Backend chưa gửi lệnh EHLO nên không biết máy chủ hỗ trợ STARTTLS. Lỗi không lộ ra khi
+thử với hộp thư giả lập Mailpit. Nhóm bổ sung EHLO trước và sau STARTTLS, kèm test tự động.
+
+\textbf{Cảm biến hàng chập chờn.} Tín hiệu hồng ngoại đôi khi mất trong chốc lát. Firmware chỉ công nhận giá trị ổn định
+và báo quản trị viên nếu cảm biến không ổn định.
+
+\textbf{Hai backend ngắt kết nối của nhau.} Hai máy dùng trùng mã định danh MQTT. Mỗi backend giờ có mã riêng khi chạy ở
+chế độ dùng chung. Khi gửi thử 20 bản tin, hai kết nối nhận mỗi bên 10 bản tin, không trùng và không mất.

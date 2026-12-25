@@ -1,4 +1,25 @@
-# Slide báo cáo – Hệ thống tủ đồ thông minh (Nhóm T3M)
+# Báo cáo và slide – Hệ thống tủ đồ thông minh (Nhóm T3M)
+
+| File | Nội dung |
+|---|---|
+| `report-final.tex` / `.pdf` | **Báo cáo cuối kỳ** |
+| `slide-final.tex` / `.pdf` | **Slide cuối kỳ** (19 slide) |
+| `main.tex` / `.pdf` | Slide giữa kỳ, giữ nguyên để đối chiếu |
+
+Biên dịch bản cuối kỳ (chạy 3 lần để cập nhật mục lục):
+
+```bash
+pdflatex slide-final.tex
+lualatex report-final.tex
+```
+
+- **Ảnh tủ thật:** đặt ảnh tại `assets/tu-that.jpg` rồi biên dịch lại, ảnh tự hiện ở phần phần cứng.
+- **Học phần, mã lớp, giảng viên, hệ:** khai báo trong `report/course_info.tex` (báo cáo) và đầu file `slide-final.tex` (slide).
+- Nội dung báo cáo nằm trong `report/chapters/`, mỗi chương một file; cần LuaLaTeX và font TeX Gyre.
+- Hai bản dùng chung sơ đồ `figures/*-final.tex` và kiểu vẽ `config/diagram-styles.tex`.
+- Số liệu thử nghiệm lấy từ bảng `shipment_history` và `system_logs` ngày 25/12/2026.
+
+# Slide giữa kỳ
 
 Slide Beamer dựng từ template LaTeX ở thư mục cha, trả lời đủ 8 ý trong `checklist.docx` (16 slide).
 

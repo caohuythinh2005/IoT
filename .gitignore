@@ -67,3 +67,4 @@ frontend/
 # Local agent instructions (not shared)
 AGENTS.md
 CLAUDE.md
+tmp/

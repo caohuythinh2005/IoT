@@ -1,0 +1,20 @@
+% Colours and TikZ styles shared by slide-final.tex and report-final.tex
+\providecolor{myBlue}{RGB}{0,33,71}
+\providecolor{accOrange}{RGB}{214,110,20}
+\providecolor{accGreen}{RGB}{30,130,76}
+\providecolor{accRed}{RGB}{190,40,40}
+\providecolor{accPurple}{RGB}{110,60,160}
+\providecolor{accGray}{RGB}{120,120,120}
+\usetikzlibrary{arrows.meta, positioning, calc, fit, backgrounds}
+% Diagram text sizes; report-final.tex sets smaller ones because its base font is larger
+\providecommand{\diagramfont}{\sffamily\footnotesize}
+\providecommand{\diagramlabel}{\sffamily\scriptsize}
+\tikzset{
+    dframe/.style={draw=#1!70!black, fill=#1!6, rounded corners=4pt, line width=0.8pt},
+    dhead/.style={fill=#1, text=white, rounded corners=2pt, font=\diagramlabel\bfseries, inner sep=2.5pt},
+    dbox/.style={draw=#1!70!black, fill=white, rounded corners=3pt, align=center, font=\diagramfont,
+                 inner sep=3pt, minimum height=0.85cm},
+    dlab/.style={font=\diagramlabel\bfseries, text=#1!80!black, fill=white, inner sep=1.2pt, align=center},
+    dto/.style={-{Stealth[length=4.5pt]}, line width=0.8pt, #1!80!black},
+    dboth/.style={{Stealth[length=4.5pt]}-{Stealth[length=4.5pt]}, line width=0.8pt, #1!80!black},
+}
