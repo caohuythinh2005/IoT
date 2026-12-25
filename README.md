@@ -7,12 +7,12 @@ One repository, one directory per component:
 |---|---|
 | [`firmware/`](firmware/) | Real-board ESP32 firmware: portable C11 core, ESP32 drivers, unit tests, flashing and provisioning |
 | [`simulation/`](simulation/) | PC simulator, Wokwi project and profile, Python bridge and demo, built from the firmware core |
-| [`backend/`](backend/) | FastAPI: accounts, pickup authorization, pickup-code delivery, MQTT device gateway, SQLite |
+| [`backend/`](backend/) | FastAPI: accounts, pickup authorization, pickup-code delivery, MQTT device gateway; SQLite or PostgreSQL |
 | [`web/`](web/) | React 18 + TypeScript: shipper and admin UI |
-| [`android/`](android/) | Android app (planned, Kotlin + Compose) |
+| [`android/`](android/) | Android app (Kotlin + Jetpack Compose): shipper and admin UI |
 | [`connectivity/`](connectivity/) | MQTT broker, Mailpit, [schema-v4 MQTT contract](connectivity/contracts/mqtt-protocol.md) |
 | [`hardware/`](hardware/) | Shared cabinet architecture, cabinet variants (1-compartment demo, 4 compartments), cut lists, BOM, 3D configurator |
-| [`docs/`](docs/) | Architecture, integration, testing; [`docs/report/`](docs/report/) LaTeX report and slides |
+| [`docs/`](docs/) | Architecture, integration, testing; [`docs/report/`](docs/report/) LaTeX reports and slides, midterm and final; [`docs/images/`](docs/images/) README pictures |
 | [`tools/`](tools/) | Development scripts: `dev.*`, `stack.*`, `reset_data.py` |
 
 `dev.sh` / `dev.bat` / `stack.sh` / `stack.bat` at the root are the entry points.
@@ -20,6 +20,34 @@ One repository, one directory per component:
 
 The workspace root is the only Git repository; `backend/` and `firmware/` are
 ordinary directories tracked from this root.
+
+## Demo
+
+**Videos:** [Google Drive folder](https://drive.google.com/drive/folders/1ed3ric8BZdNR_jYOwjM3VL3lSJ7PZpSL?usp=sharing)
+
+| Video | Content |
+|---|---|
+| `01_web_full_cycle.mp4` | Deposit from the web app, pickup with the emailed code, statistics and activity log |
+| `02_android_app.mp4` | Deposit from the Android app |
+| `03_three_wrong_codes.mp4` | Wrong codes entered on the keypad until pickup is blocked |
+
+**Real cabinet**
+
+| Compartment open | LCD and keypad | Alert after 3 wrong codes |
+|:---:|:---:|:---:|
+| <img src="docs/images/locker-open.jpg" alt="Open compartment with a parcel" width="340"> | <img src="docs/images/locker-keypad.jpg" alt="LCD asking for the pickup code" width="340"> | <img src="docs/images/lockout-alert-email.png" alt="Security alert email" width="130"> |
+
+**Web app**
+
+| Deposit | Overview | Statistics |
+|:---:|:---:|:---:|
+| <img src="docs/images/web-deposit.png" alt="Web deposit page" width="280"> | <img src="docs/images/web-overview.png" alt="Web overview page" width="280"> | <img src="docs/images/web-stats.png" alt="Web statistics page" width="280"> |
+
+**Android app**
+
+| Overview | Parcel | Code sent | Completed |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/images/android-overview.png" alt="Android overview" width="180"> | <img src="docs/images/android-parcel.png" alt="Android parcel form" width="180"> | <img src="docs/images/android-code-sent.png" alt="Android pickup code sent" width="180"> | <img src="docs/images/android-done.png" alt="Android shipment completed" width="180"> |
 
 ## How the system connects
 
