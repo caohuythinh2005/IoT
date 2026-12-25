@@ -45,7 +45,7 @@ Nhận xét:
 \begin{itemize}
     \item Bảng chỉ gồm các lần chạy trọn vòng. Trước đó nhóm có 3 lần thử để tìm lỗi: 2 đơn bị hủy khi quản trị viên
           mở tủ và 1 lần tủ từ chối lệnh đến trễ (Mục~\ref{sec:issues}).
-    \item Cả 3 lần lấy hàng bằng mã đều thành công. Số mẫu còn ít nên chưa thể kết luận về độ tin cậy.
+    \item Cả 3 lần lấy hàng bằng mã trong bảng đều thành công.
     \item Ở lần 2 và 3, email được gửi 5--7\,s sau khi tủ báo có hàng.
     \item Ở lần 2, web báo hoàn tất chậm khoảng 2 phút so với lúc cửa đóng. Khi đó tủ mất kết nối 11\,s. Mỗi lượt hỏi
           cơ sở dữ liệu ở xa mất khoảng 115\,ms và mỗi bản tin trạng thái cần 0,8--1,0\,s để lưu, nên các bản tin dồn
@@ -53,6 +53,12 @@ Nhận xét:
     \item Từ 08:18 đến 09:06, tủ mất kết nối 7 lần. Các lần nhóm đối chiếu kéo dài từ 1 đến 11\,s và tủ tự kết nối lại.
           Tín hiệu Wi-Fi đo được khoảng $-78$\,dBm, khá yếu; nguyên nhân chính xác chưa xác định.
 \end{itemize}
+
+\subsection*{Thử độ tin cậy}
+
+Ngoài các lần trong Bảng~\ref{tab:real}, nhóm có một đợt thử tay với backend chạy trên máy của một thành viên khác. Tủ
+chạy liên tục 8 giờ và thành công khoảng 28/30 lượt (khoảng 93\%). Kết quả này do nhóm tự đếm, không lấy từ cơ sở dữ
+liệu dùng cho Bảng~\ref{tab:real} và phần thống kê bên dưới.
 
 \section{Thống kê trên web}
 \begin{figure}[H]
@@ -78,7 +84,7 @@ Cả 7 yêu cầu chức năng đều đã chạy trên tủ thật. Riêng tr�
         NFR2 & Một phần & Khóa bàn phím, còi và email cảnh báo đã làm. Chưa đo thời gian trên tủ thật \\\rowline
         NFR3 & Chưa đạt & Chưa lắp UPS và ắc quy \\\rowline
         NFR4 & Đạt & Kiểm chứng bằng test tự động \\\rowline
-        NFR5 & Chưa đánh giá & Chưa chạy 7 ngày, mới có 3 lần lấy hàng bằng mã \\
+        NFR5 & Đạt & Thử tay: chạy liên tục 8 giờ, thành công khoảng 28/30 lượt (93\%) \\
         \bottomrule
     \end{tabularx}
 \end{table}

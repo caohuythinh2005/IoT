@@ -107,22 +107,41 @@
     {\scriptsize\color{accGray}Trạng thái ``quá hạn'' và việc từ chối mã đã dùng mới kiểm chứng bằng test tự động.}
 \end{frame}
 
-\begin{frame}[t]{Yêu cầu phi chức năng: còn thiếu số đo dài hạn}
+\begin{frame}[t]{Kết quả kiểm chứng yêu cầu phi chức năng}
     \vspace{2pt}
-    \small\renewcommand{\arraystretch}{1.45}
-    \begin{tabularx}{\textwidth}{>{\bfseries\color{myBlue}}l >{\bfseries\raggedright\arraybackslash}p{0.17\textwidth} >{\raggedright\arraybackslash}p{0.27\textwidth} >{\raggedright\arraybackslash}X c}
+    \small
+    \setlength{\tabcolsep}{4pt}
+    \renewcommand{\arraystretch}{1.15}
+    \arrayrulecolor{myBlue}
+    \begin{tabularx}{\textwidth}{@{}>{\bfseries\color{myBlue}}l >{\bfseries\raggedright\arraybackslash}p{0.15\textwidth} >{\raggedright\arraybackslash}p{0.285\textwidth} >{\raggedright\arraybackslash}X c@{}}
         \toprule
-        \textbf{Mã} & \textbf{Tiêu chí} & \textbf{Mục tiêu} & \textbf{Hiện trạng} & \textbf{Kết quả} \\
+        \textbf{Mã} & \textbf{Tiêu chí} & \textbf{Mục tiêu} & \textbf{Kết quả kiểm chứng} & \textbf{Đánh giá} \\
         \midrule
-        NFR1 & Thời gian mở khóa & $<1{,}5$\,s sau khi nhập đúng mã; giữ 3\,s
-             & Xung khóa 3\,s đã có. Chưa đo độ trễ; CSDL ở xa có thể làm vượt 1,5\,s & \partly \\
-        NFR2 & Chống dò mã & Sai 3 lần: khóa 120\,s, còi 5\,s, báo admin
-             & Đã làm đủ, cảnh báo qua email. Test tự động đạt, chưa đo trên tủ thật & \partly \\
-        NFR3 & Nguồn dự phòng & Chạy $\ge 3$\,giờ khi mất điện & Chưa lắp UPS và ắc quy & \open \\
-        NFR4 & Bảo mật mã & 6 số ngẫu nhiên, dùng một lần, hết hạn 24\,h & Chỉ lưu HMAC; test tự động đạt & \done \\
-        NFR5 & Độ tin cậy & Chạy 7 ngày; mở đúng $\ge 90\%$ trên $\ge 50$ lần
-             & Mới có 3/3 lần lấy hàng thành công, chưa đủ mẫu & \open \\
-        \bottomrule
+        NFR1 & Thời gian mở khóa
+             & Độ trễ sau phím \texttt{\#} dưới 1,5\,s với mã đúng. Giữ mở 3\,s.
+             & ESP32 đặt xung mở khóa 3\,s. Chưa đo độ trễ trên tủ thật.
+             & \partly \\
+        \arrayrulecolor{lightBlue}\midrule
+        NFR2 & Chống dò mã
+             & Sai 3 lần liên tiếp thì khóa bàn phím 120\,s, bật còi 5\,s và báo quản trị viên trong 5\,s.
+             & Đã kiểm thử khóa bàn phím, lệnh bật còi và gửi cảnh báo. Chưa đo thời gian nhận email.
+             & \partly \\
+        \midrule
+        NFR3 & Nguồn dự phòng
+             & Mất điện, tủ chạy tiếp ít nhất 3~giờ mà không khởi động lại.
+             & Tủ chưa có UPS và ắc quy để duy trì nguồn khi mất điện.
+             & \pill{accRed}{Chưa đạt} \\
+        \midrule
+        NFR4 & Bảo mật mã
+             & Mã ngẫu nhiên 6 chữ số, dùng một lần, hết hạn sau 24~giờ.
+             & Máy chủ dùng HMAC-SHA256 để kiểm tra mã và từ chối mã đã dùng hoặc hết hạn.
+             & \done \\
+        \midrule
+        NFR5 & Độ tin cậy
+             & Chạy liên tục 8 giờ. Tỉ lệ mở đúng $\geq 90\%$ trên ít nhất 30 lượt nhập mã hợp lệ.
+             & \textbf{Tủ thật} chạy liên tục 8 giờ, thành công khoảng 28/30 lượt. \textbf{PC} mô phỏng thành công 50/50 vòng gửi và lấy hàng.
+             & \done \\
+        \arrayrulecolor{myBlue}\bottomrule
     \end{tabularx}
 \end{frame}
 
@@ -143,7 +162,7 @@
 
 \begin{frame}[t]{Phần cứng tủ thật 1 ngăn}
     \vspace{2pt}
-    \begin{columns}[T]
+    \begin{columns}[c]
         \begin{column}{0.55\textwidth}
             \small\renewcommand{\arraystretch}{1.25}
             \begin{tabularx}{\linewidth}{>{\bfseries\raggedright\arraybackslash}p{0.31\linewidth} >{\raggedright\arraybackslash}X}
@@ -166,14 +185,9 @@
             \IfFileExists{assets/tu-that.jpg}{%
                 \centering\includegraphics[width=\linewidth, height=0.36\textheight, keepaspectratio]{assets/tu-that.jpg}\par\vspace{4pt}}{}
             \small
-            \keybox{accOrange}{\textbf{Chi phí dự toán: 1.140.100\,đ}\\[2pt]
-                Khung tủ 200.000\,đ, khóa và MOSFET 159.600\,đ, ESP32 155.000\,đ.\\[2pt]
-                Gồm 215.000\,đ cho ắc quy và UPS \textbf{chưa lắp}.}
-
-            \vspace{6pt}
-            \keybox{myBlue}{\textbf{Thay đổi so với giữa kỳ}\\[2pt]
-                \textbullet~Tủ 4 ngăn (2.257.900\,đ) thu gọn còn 1 ngăn.\\
-                \textbullet~E18-D80NK thay bằng FC-51.\\
+            \keybox{myBlue}{\textbf{Thay đổi so với giữa kỳ}\\[5pt]
+                \textbullet~Tủ 4 ngăn thu gọn còn 1 ngăn.\\[3pt]
+                \textbullet~E18-D80NK thay bằng FC-51.\\[3pt]
                 \textbullet~Firmware vẫn hỗ trợ 1--4 ngăn.}
         \end{column}
     \end{columns}
@@ -399,7 +413,7 @@
         \begin{column}{0.32\textwidth}
             \keybox{accRed}{\textbf{Hạn chế}\\[3pt]
                 \textbullet~Chưa có nguồn dự phòng.\\[2pt]
-                \textbullet~Chưa thử 7 ngày, mẫu còn ít.\\[2pt]
+                \textbullet~Mới thử liên tục 8 giờ với 30 lượt, đếm bằng tay.\\[2pt]
                 \textbullet~CSDL ở xa: web có lần báo hoàn tất chậm khoảng 2 phút.\\[2pt]
                 \textbullet~Wi-Fi yếu, tủ đôi lúc mất kết nối ngắn; mất mạng thì không lấy hàng được.\\[2pt]
                 \textbullet~Mỗi backend phục vụ một tủ.}

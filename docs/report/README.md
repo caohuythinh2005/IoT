@@ -17,7 +17,7 @@ lualatex report-final.tex
 - **Học phần, mã lớp, giảng viên, hệ:** khai báo trong `report/course_info.tex` (báo cáo) và đầu file `slide-final.tex` (slide).
 - Nội dung báo cáo nằm trong `report/chapters/`, mỗi chương một file; cần LuaLaTeX và font TeX Gyre.
 - Hai bản dùng chung sơ đồ `figures/*-final.tex` và kiểu vẽ `config/diagram-styles.tex`.
-- Số liệu thử nghiệm lấy từ bảng `shipment_history` và `system_logs` ngày 25/12/2026.
+- Số liệu thử nghiệm lấy từ bảng `shipment_history` và `system_logs` ngày 25/12/2026, riêng đợt thử 8 giờ, 28/30 lượt do nhóm đếm bằng tay.
 
 # Slide giữa kỳ
 

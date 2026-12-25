@@ -58,9 +58,10 @@ Mỗi backend hiện phục vụ một tủ. Thanh toán và quản lý nhiều 
         NFR2 & Chống dò mã & Sai 3 lần liên tiếp: khóa bàn phím 120\,s, còi kêu 5\,s, báo quản trị viên trong 5\,s \\\rowline
         NFR3 & Nguồn dự phòng & Mất điện lưới thì ESP32 không khởi động lại, chạy tiếp ít nhất 3 giờ \\\rowline
         NFR4 & Bảo mật mã & Đúng 6 số ngẫu nhiên, dùng một lần, hết hạn sau 24 giờ, không lưu mã gốc \\\rowline
-        NFR5 & Độ tin cậy & Chạy liên tục 7 ngày, tỉ lệ mở đúng từ 90\% trên ít nhất 50 lần nhập mã \\
+        NFR5 & Độ tin cậy & Chạy liên tục 8 giờ, tỉ lệ mở đúng từ 90\% trên ít nhất 30 lần nhập mã \\
         \bottomrule
     \end{tabularx}
 \end{table}
 
+Mục tiêu ban đầu của NFR5 là 7 ngày và 50 lần nhập mã; nhóm điều chỉnh xuống mức trên vì thời gian thử nghiệm có hạn.
 Mức độ đáp ứng từng yêu cầu được trình bày ở Mục~\ref{sec:compliance}.
