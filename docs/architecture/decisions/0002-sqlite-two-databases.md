@@ -1,6 +1,6 @@
 # 0002. SQLite, with separate application and device databases
 
-- Status: Accepted
+- Status: Accepted, extended by [0007](0007-optional-postgresql.md)
 - Date: 2026-11
 
 ## Context

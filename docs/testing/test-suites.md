@@ -31,6 +31,7 @@ CTest groups in `simulation/tests/`:
 | Test | Covers |
 |---|---|
 | `test_authorization.py` | The production ledger: clock offset, delivery after commit and restart, lockout across restart, protocol validation, stale snapshots, single use and retry |
+| `test_postgres.py` | The ledger cases again on PostgreSQL, plus two backends on one database. Skipped unless `TEST_POSTGRES_URL` is set, for example `postgresql://postgres@127.0.0.1:5432/test`; it only uses temporary schemas |
 | `test_end_to_end.py` | A real loopback broker, the FastAPI app and the compiled simulator: login, deposit, delayed code delivery, keypad pickup, duplicate grant, physical completion, event ACK, code reuse rejected |
 
 Run only the backend: `cd backend && .venv/bin/python -B -m unittest discover -s tests -v`.

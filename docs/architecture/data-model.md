@@ -1,7 +1,7 @@
 # Data model
 
 The backend keeps two SQLite databases with different jobs. Back up each database together with the
-files listed next to it.
+files listed next to it. With a PostgreSQL `DATABASE_URL`, all tables below live in that one database.
 
 ## Application database — `backend/smart_locker.db`
 
@@ -21,7 +21,7 @@ Change them before any deployment.
 
 ## Device ledger — `backend/data/device.sqlite3` + `backend/data/device.key`
 
-Managed with SQL in `backend/app/device/authorization.py`. `device.key` holds the 32-byte HMAC key,
+Managed with SQL in `backend/app/device/authorization.py`; tables are created by `backend/app/device/ledger.py`. `device.key` holds the 32-byte HMAC key,
 created on first start. Without the key, stored digests cannot be verified: back up both files together.
 
 | Table | Columns | Purpose |
@@ -34,7 +34,11 @@ created on first start. Without the key, stored digests cannot be verified: back
 | `auth_snapshots` | `device`, `payload` | Latest telemetry used for allocation |
 | `device_events` | `event_id`, `payload` | Events already committed (deduplication) |
 | `device_results` | `command`, `payload` | Command results reported by the device |
-| `shipment_history` | `shipment`, `device`, `slot`, `state`, `at` | Append-only state changes, written by SQLite triggers on `shipments`; source of `/admin/stats`. Shipments created before the table existed have no history |
+| `device_status` | `device`, `online` | Last connection status, so that several backends log a change once |
+| `admin_commands` | `command`, `slot` | Openings an administrator asked for, until the device answers |
+| `delivery_claims` | `shipment`, `owner`, `until` | PostgreSQL only: which backend is sending a pickup code |
+| `ledger_key` | `id`, `fingerprint` | PostgreSQL only: fingerprint of `device.key`, to refuse a backend with another key |
+| `shipment_history` | `shipment`, `device`, `slot`, `state`, `at` | Append-only state changes, written by database triggers on `shipments`; source of `/admin/stats`. Shipments created before the table existed have no history |
 
 ## Shipment lifecycle
 

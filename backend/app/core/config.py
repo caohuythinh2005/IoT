@@ -1,6 +1,6 @@
 import json
 from pathlib import Path
-from pydantic import Field
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from typing import Optional
 
@@ -17,7 +17,7 @@ class Settings(BaseSettings):
     VERSION: str = "1.0.0"
     API_V1_STR: str = "/api/v1"
     
-    # Database
+    # SQLite file, or a PostgreSQL URL that then also holds the device ledger (DEVICE_DB is unused).
     DATABASE_URL: str = "sqlite:///./smart_locker.db"
     
     # JWT Authentication
@@ -43,6 +43,8 @@ class Settings(BaseSettings):
     MQTT_USERNAME: Optional[str] = None
     MQTT_PASSWORD: Optional[str] = None
     MQTT_KEEPALIVE: int = 60
+    # Same name on every backend that shares one PostgreSQL database; needs broker support for $share.
+    MQTT_SHARED_GROUP: Optional[str] = Field(default=None, pattern=r"^[A-Za-z0-9_-]{1,32}$")
     
     # Gmail SMTP Configuration
     SMTP_HOST: str = "smtp.gmail.com"
@@ -57,6 +59,26 @@ class Settings(BaseSettings):
     LOCKOUT_SECONDS: int = 120
     DEFAULT_UNLOCK_DURATION_MS: int = 3000
     ALARM_DURATION_MS: int = 5000
+
+    @field_validator("DATABASE_URL")
+    @classmethod
+    def _postgres_scheme(cls, value: str) -> str:
+        """Hosting consoles hand out postgres:// URLs; SQLAlchemy 2 no longer accepts that spelling."""
+        return "postgresql://" + value.removeprefix("postgres://") if value.startswith("postgres://") else value
+
+    @model_validator(mode="after")
+    def _shared_group_needs_postgres(self) -> "Settings":
+        if self.MQTT_SHARED_GROUP and not self.uses_postgres:
+            raise ValueError("MQTT_SHARED_GROUP needs a PostgreSQL DATABASE_URL shared by all backends")
+        return self
+
+    @property
+    def uses_postgres(self) -> bool:
+        return self.DATABASE_URL.startswith("postgresql://")
+
+    @property
+    def ledger_target(self) -> str:
+        return self.DATABASE_URL if self.uses_postgres else self.DEVICE_DB
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="allow")
 
