@@ -8,7 +8,7 @@
 #   firmware  build the ESP32 image for the real board (firmware/)
 #   wokwi     build the ESP32 image with the Wokwi profile and stage it for Wokwi (simulation/)
 #   test      firmware unit tests, simulation tests, then backend tests
-#   backend   API on http://127.0.0.1:8000
+#   backend   API on http://127.0.0.1:8000 (BACKEND_HOST=0.0.0.0 opens it to the local network)
 #   broker    loopback-only development MQTT broker on 127.0.0.1:1883
 #   sim       the host firmware simulator through the MQTT bridge (type JSON actions)
 #   demo      scripted firmware demo
@@ -55,7 +55,9 @@ case "$target" in
     ;;
   backend)
     cd backend
-    exec "$python" -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+    host="${BACKEND_HOST:-127.0.0.1}"
+    [ "$host" = 127.0.0.1 ] || "$python" -m app.manage check-network
+    exec "$python" -m uvicorn app.main:app --host "$host" --port 8000
     ;;
   broker)
     exec "$python" connectivity/broker/local_broker.py

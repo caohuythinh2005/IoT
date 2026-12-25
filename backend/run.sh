@@ -59,6 +59,7 @@ check_broker() {
 run_api() {
   ensure_env
   check_broker
+  [ "$HOST" = 127.0.0.1 ] || "$PY" -m app.manage check-network
   # One worker only: the process owns the single MQTT client for this device.
   exec "$PY" -m uvicorn app.main:app --host "$HOST" --port "$PORT"
 }
