@@ -43,8 +43,8 @@ setup() {
 # The stamp is written only after a full install, so an interrupted setup is redone.
 ensure_env() { [ -x "$PY" ] && [ -f "$STAMP" ] || setup; }
 
-# Read MQTT host/port the same way the app does: environment > .env > default.
-dotenv() { [ -f .env ] && sed -n "s/^$1=//p" .env | tail -n1 || true; }
+# Read MQTT host/port the same way the app does: environment > ../.env.shared.local > .env > default.
+dotenv() { cat .env ../.env.shared.local 2>/dev/null | tr -d '\r' | sed -n "s/^$1=//p" | tail -n1 || true; }
 
 check_broker() {
   local host="${MQTT_BROKER_HOST:-$(dotenv MQTT_BROKER_HOST)}" port="${MQTT_BROKER_PORT:-$(dotenv MQTT_BROKER_PORT)}"

@@ -1,5 +1,6 @@
 """MQTT transport for firmware schema v4. Never log credentials."""
 import asyncio
+import base64
 import json
 import logging
 import queue
@@ -32,6 +33,20 @@ def subscriptions():
            [group+prefix+suffix for suffix in ("events", "ack", "auth_request")]
 
 
+def device_key():
+    """The key of the pickup codes: DEVICE_KEY, or a file that is created on first start."""
+    if settings.DEVICE_KEY:
+        return base64.b64decode(settings.DEVICE_KEY)
+    path = Path(settings.DEVICE_KEY_FILE)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        with path.open("xb") as stream:
+            stream.write(secrets.token_bytes(32))
+    except FileExistsError:
+        pass
+    return path.read_bytes()
+
+
 class MQTTManager:
     def __init__(self):
         self.client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id=client_id())
@@ -55,16 +70,9 @@ class MQTTManager:
     def initialize(self):
         with self._initialize_lock:
             if self.gateway is None:
-                key = Path(settings.DEVICE_KEY_FILE)
                 if not settings.uses_postgres:
                     Path(settings.DEVICE_DB).parent.mkdir(parents=True, exist_ok=True)
-                key.parent.mkdir(parents=True, exist_ok=True)
-                try:
-                    with key.open("xb") as stream:
-                        stream.write(secrets.token_bytes(32))
-                except FileExistsError:
-                    pass
-                auth = Authorization(settings.ledger_target, key.read_bytes(), settings.DEFAULT_DEVICE_ID,
+                auth = Authorization(settings.ledger_target, device_key(), settings.DEFAULT_DEVICE_ID,
                     AuthConfig(code_ttl=settings.OTP_EXPIRE_HOURS*3600,
                         max_attempts=settings.MAX_FAILED_ATTEMPTS, block_seconds=settings.LOCKOUT_SECONDS),
                     max_age=settings.DEVICE_SNAPSHOT_MAX_AGE)
