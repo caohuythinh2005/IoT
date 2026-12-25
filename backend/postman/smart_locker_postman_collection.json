@@ -58,7 +58,17 @@
             "key": "Content-Type",
             "value": "application/json"
           }
-        ]
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}",
+              "type": "string"
+            }
+          ]
+        }
       }
     },
     {

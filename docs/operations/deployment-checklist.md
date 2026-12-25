@@ -19,7 +19,7 @@ by anyone outside the team.
 - [ ] Seeded `shipper` and `admin` accounts removed or given strong passwords.
 - [ ] Served behind HTTPS (reverse proxy); CORS restricted to the real web origin.
 - [ ] Exactly one Uvicorn worker.
-- [ ] `GET /lockers` and `GET /lockers/{id}` require authentication.
+- [x] `GET /lockers` and `GET /lockers/{id}` require authentication.
 - [ ] `DEMO_EMAIL=false` with a real SMTP account (Gmail app password or a transactional provider).
 - [ ] `DEVICE_DEMO_DEPOSIT=false`.
 - [ ] Brute-force alert wired to the keypad lockout event.

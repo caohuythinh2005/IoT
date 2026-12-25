@@ -70,5 +70,5 @@ Open it at `http://localhost:5173`, not `127.0.0.1`: the backend CORS list is ex
 | 1 | Simulated clock drift (Wokwi ~0.66×); allocation 409 after > 60 s of missing state | Compensated in the backend; NTP root cause open |
 | 2 | Admin-open compartment becomes FAULT without automatic recovery | Open |
 | 3 | Development broker occasionally reports waiting for a packet acknowledgement | Cause unknown |
-| 4 | `GET /lockers` does not require authentication | Open |
+| 4 | `GET /lockers` does not require authentication | Fixed: any signed-in user |
 | 5 | Brute-force alert email not wired | Open |

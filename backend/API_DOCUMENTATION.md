@@ -6,8 +6,8 @@ Use `/docs` for interactive requests or import `postman/openapi.yaml`. Base path
 |---|---|
 | POST /auth/login | JSON username/password; returns bearer access_token |
 | GET /auth/me | Current authenticated account |
-| GET /lockers | Latest observed physical state; not a guarantee of connectivity |
-| GET /lockers/{slot_id} | Latest observed compartment state |
+| GET /lockers | Any user; latest observed physical state; not a guarantee of connectivity |
+| GET /lockers/{slot_id} | Any user; latest observed compartment state |
 | POST /packages/deposit | Shipper/admin; optional `slot_id`; returns 202 with shipment_id, command_id, slot_id, pending state |
 | GET /cabinet, PUT /cabinet | Any user reads, admin replaces the cabinet layout (positions and inner sizes) |
 | GET /packages/active | Shipper/admin; shipment lifecycle and recipient information; no OTP |

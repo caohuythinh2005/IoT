@@ -59,12 +59,16 @@ paths:
                   $ref: '#/components/schemas/LockerSlotResponse'
                 type: array
                 title: Response Get All Lockers Api V1 Lockers Get
+      security:
+      - HTTPBearer: []
   /api/v1/lockers/{slot_id}:
     get:
       tags:
       - Lockers (Digital Twin)
       summary: Get Locker By Id
       operationId: get_locker_by_id_api_v1_lockers__slot_id__get
+      security:
+      - HTTPBearer: []
       parameters:
       - name: slot_id
         in: path
@@ -210,6 +214,35 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/packages/{shipment_id}:
+    get:
+      tags:
+      - Packages & OTP Management
+      summary: Get Package
+      description: One shipment in any state, so a client can follow it past completion.
+        Declared after /active.
+      operationId: get_package_api_v1_packages__shipment_id__get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: shipment_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Shipment Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/admin/device:
     get:
       tags:
@@ -224,6 +257,64 @@ paths:
               schema: {}
       security:
       - HTTPBearer: []
+  /api/v1/admin/connection:
+    get:
+      tags:
+      - Admin Operations
+      summary: Connection
+      description: Backend-to-broker link and the device's last heartbeat, for the
+        connection page.
+      operationId: connection_api_v1_admin_connection_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+      security:
+      - HTTPBearer: []
+  /api/v1/admin/stats:
+    get:
+      tags:
+      - Admin Operations
+      summary: Stats
+      description: Deposits, pickups, uncollected parcels and connection failures
+        per local day.
+      operationId: stats_api_v1_admin_stats_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: days
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 366
+          minimum: 1
+          default: 30
+          title: Days
+      - name: tz_minutes
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 840
+          minimum: -720
+          default: 0
+          title: Tz Minutes
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatsResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/admin/logs:
     get:
       tags:
@@ -282,6 +373,47 @@ paths:
       deprecated: true
       security:
       - HTTPBearer: []
+  /api/v1/cabinet:
+    get:
+      tags:
+      - Cabinet layout
+      summary: Get Cabinet
+      operationId: get_cabinet_api_v1_cabinet_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CabinetResponse'
+      security:
+      - HTTPBearer: []
+    put:
+      tags:
+      - Cabinet layout
+      summary: Put Cabinet
+      operationId: put_cabinet_api_v1_cabinet_put
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CabinetLayout'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CabinetResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
   /:
     get:
       summary: Root
@@ -294,6 +426,206 @@ paths:
               schema: {}
 components:
   schemas:
+    CabinetLayout:
+      properties:
+        name:
+          type: string
+          maxLength: 80
+          minLength: 1
+          title: Name
+        variant:
+          type: string
+          maxLength: 40
+          title: Variant
+          default: custom
+        rows:
+          type: integer
+          maximum: 12.0
+          minimum: 1.0
+          title: Rows
+        columns:
+          type: integer
+          maximum: 12.0
+          minimum: 1.0
+          title: Columns
+        control_column:
+          type: string
+          enum:
+          - left
+          - right
+          - none
+          title: Control Column
+          default: right
+        compartments:
+          items:
+            $ref: '#/components/schemas/Compartment'
+          type: array
+          minItems: 1
+          title: Compartments
+      type: object
+      required:
+      - name
+      - rows
+      - columns
+      - compartments
+      title: CabinetLayout
+    CabinetResponse:
+      properties:
+        name:
+          type: string
+          maxLength: 80
+          minLength: 1
+          title: Name
+        variant:
+          type: string
+          maxLength: 40
+          title: Variant
+          default: custom
+        rows:
+          type: integer
+          maximum: 12.0
+          minimum: 1.0
+          title: Rows
+        columns:
+          type: integer
+          maximum: 12.0
+          minimum: 1.0
+          title: Columns
+        control_column:
+          type: string
+          enum:
+          - left
+          - right
+          - none
+          title: Control Column
+          default: right
+        compartments:
+          items:
+            $ref: '#/components/schemas/Compartment'
+          type: array
+          minItems: 1
+          title: Compartments
+        max_compartments:
+          type: integer
+          title: Max Compartments
+        updated_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Updated At
+        updated_by:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Updated By
+      type: object
+      required:
+      - name
+      - rows
+      - columns
+      - compartments
+      title: CabinetResponse
+    Compartment:
+      properties:
+        slot_id:
+          type: integer
+          minimum: 1.0
+          title: Slot Id
+          description: Compartment number used by the device (locker id)
+        row:
+          type: integer
+          minimum: 0.0
+          title: Row
+          description: Top row is 0
+        col:
+          type: integer
+          minimum: 0.0
+          title: Col
+          description: Left column is 0
+        row_span:
+          type: integer
+          minimum: 1.0
+          title: Row Span
+          default: 1
+        col_span:
+          type: integer
+          minimum: 1.0
+          title: Col Span
+          default: 1
+        width_mm:
+          type: number
+          maximum: 5000.0
+          exclusiveMinimum: 0.0
+          title: Width Mm
+        height_mm:
+          type: number
+          maximum: 5000.0
+          exclusiveMinimum: 0.0
+          title: Height Mm
+        depth_mm:
+          type: number
+          maximum: 5000.0
+          exclusiveMinimum: 0.0
+          title: Depth Mm
+      type: object
+      required:
+      - slot_id
+      - row
+      - col
+      - width_mm
+      - height_mm
+      - depth_mm
+      title: Compartment
+    ConnectionEvent:
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+          title: Timestamp
+        event_type:
+          type: string
+          title: Event Type
+        details:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Details
+      type: object
+      required:
+      - timestamp
+      - event_type
+      - details
+      title: ConnectionEvent
+    DayStats:
+      properties:
+        date:
+          type: string
+          format: date
+          title: Date
+        deposits:
+          type: integer
+          title: Deposits
+          default: 0
+        pickups:
+          type: integer
+          title: Pickups
+          default: 0
+        uncollected:
+          type: integer
+          title: Uncollected
+          default: 0
+        faults:
+          type: integer
+          title: Faults
+          default: 0
+        connection_failures:
+          type: integer
+          title: Connection Failures
+          default: 0
+      type: object
+      required:
+      - date
+      title: DayStats
     DepositRequest:
       properties:
         receiver_phone:
@@ -308,6 +640,13 @@ components:
             pattern: ^[^\s@]+@[^\s@]+\.[^\s@]+$
           - type: 'null'
           title: Receiver Email
+        slot_id:
+          anyOf:
+          - type: integer
+            minimum: 1.0
+          - type: 'null'
+          title: Slot Id
+          description: Compartment to use; omitted = first free configured compartment
       type: object
       required:
       - receiver_phone
@@ -380,6 +719,99 @@ components:
       - username
       - password
       title: LoginRequest
+    SlotStats:
+      properties:
+        slot_id:
+          type: integer
+          title: Slot Id
+        deposits:
+          type: integer
+          title: Deposits
+      type: object
+      required:
+      - slot_id
+      - deposits
+      title: SlotStats
+    StatsResponse:
+      properties:
+        generated_at:
+          type: string
+          format: date-time
+          title: Generated At
+        days:
+          type: integer
+          title: Days
+        today:
+          $ref: '#/components/schemas/Summary'
+        month:
+          $ref: '#/components/schemas/Summary'
+        range:
+          $ref: '#/components/schemas/Summary'
+        uncollected_now:
+          type: integer
+          title: Uncollected Now
+        daily:
+          items:
+            $ref: '#/components/schemas/DayStats'
+          type: array
+          title: Daily
+        by_slot:
+          items:
+            $ref: '#/components/schemas/SlotStats'
+          type: array
+          title: By Slot
+        recent_connection_events:
+          items:
+            $ref: '#/components/schemas/ConnectionEvent'
+          type: array
+          title: Recent Connection Events
+      type: object
+      required:
+      - generated_at
+      - days
+      - today
+      - month
+      - range
+      - uncollected_now
+      - daily
+      - by_slot
+      - recent_connection_events
+      title: StatsResponse
+    Summary:
+      properties:
+        deposits:
+          type: integer
+          title: Deposits
+        pickups:
+          type: integer
+          title: Pickups
+        uncollected:
+          type: integer
+          title: Uncollected
+        cancelled:
+          type: integer
+          title: Cancelled
+        faults:
+          type: integer
+          title: Faults
+        connection_failures:
+          type: integer
+          title: Connection Failures
+        avg_pickup_minutes:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Avg Pickup Minutes
+      type: object
+      required:
+      - deposits
+      - pickups
+      - uncollected
+      - cancelled
+      - faults
+      - connection_failures
+      - avg_pickup_minutes
+      title: Summary
     TokenResponse:
       properties:
         access_token:
