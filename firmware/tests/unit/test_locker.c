@@ -120,5 +120,15 @@ int main(void) {
   locker_app_destroy(a);a=locker_app_create(&cfg,&p);
   assert(a&&locker_app_healthy(a)&&locker_app_controller(a)->slots[0].state==LOCKER_EXPIRED);
   locker_app_destroy(a);
+  /* A stored parcel changes only internal timers from tick to tick, even if its sensor flickers:
+   * the state is then published on the telemetry period, not on every tick. */
+  a=test_start(&m,&cfg);test_deposit(&m,a,&cfg);
+  locker_mock_advance(&m,cfg.telemetry_ms);locker_app_tick(a);
+  unsigned sent=m.state_sends;
+  for(unsigned i=0;i<10;i++){m.sensors[0].parcel_present=i%2;locker_mock_advance(&m,100);locker_app_tick(a);}
+  assert(m.state_sends==sent);
+  locker_mock_advance(&m,cfg.telemetry_ms);locker_app_tick(a);assert(m.state_sends==sent+1);
+  m.sensors[0].door_closed=false;locker_app_tick(a);assert(m.state_sends==sent+2); /* a real change */
+  locker_app_destroy(a);
   puts("PASS: authorized physical workflow, shipment binding, durable replay/reboot, commit before actuation, bounded outbox");return 0;
 }

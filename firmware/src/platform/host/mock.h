@@ -11,6 +11,7 @@ typedef struct {
   size_t saved_size;
   char file[256], incoming[513], last_json[LOCKER_JSON_CAPACITY];
   char access_json[512], ack_json[512];
+  unsigned state_sends;
   locker_rx_kind_t incoming_kind;
 } locker_mock_t;
 void locker_mock_init(locker_mock_t *mock);

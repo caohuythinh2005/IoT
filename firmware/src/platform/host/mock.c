@@ -92,6 +92,7 @@ static int send_json(void *ctx, const char *topic, const char *json, bool retain
   if (strstr(topic,"/auth_request")) snprintf(m->access_json,sizeof(m->access_json),"%s",json);
   if (strstr(topic,"/ack")) snprintf(m->ack_json,sizeof(m->ack_json),"%s",json);
   (void)retain;
+  if (strstr(topic,"/state")) m->state_sends++;
   snprintf(m->last_json, sizeof(m->last_json), "%s", json);
   if (!m->quiet) {
     puts(json);

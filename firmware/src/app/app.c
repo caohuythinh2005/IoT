@@ -104,6 +104,21 @@ static bool changes(locker_app_t *a, const locker_controller_t *before, const ch
   }
   return changed;
 }
+/* Whether something the telemetry reports has changed. The controller also holds timers that move
+ * on every tick, so comparing it as a whole would publish the state continuously. */
+static bool reportable_change(const locker_controller_t *now, const locker_controller_t *before) {
+  if (now->blocked != before->blocked || now->failures != before->failures)
+    return true;
+  for (unsigned i = 0; i < LOCKER_COUNT; i++) {
+    const locker_slot_t *s = &now->slots[i], *old = &before->slots[i];
+    if (s->state != old->state || s->pulse != old->pulse || s->unstable != old->unstable ||
+        s->sensors.door_closed != old->sensors.door_closed ||
+        s->sensors.parcel_present != old->sensors.parcel_present ||
+        strcmp(s->shipment_id, old->shipment_id))
+      return true;
+  }
+  return false;
+}
 #define REMIND_AFTER_MS 60000 /* door left open during an operation */
 #define REMIND_EVERY_MS 10000
 /* Buzzer warnings: a door forced open on a stored parcel, and a door left open. */
@@ -432,7 +447,7 @@ void locker_app_tick(locker_app_t *a) {
   }
   locker_link_status_t link = a->ports.transport.status(a->ports.transport.context);
   if (t - a->last_telemetry >= a->config.telemetry_ms ||
-      memcmp(&before, &a->controller, sizeof(before)) || link.connected != a->online) {
+      reportable_change(&a->controller, &before) || link.connected != a->online) {
     a->last_telemetry = t;
     protocol_snapshot_t snapshot = {
       .device_id = a->config.device_id, .uptime = t,
