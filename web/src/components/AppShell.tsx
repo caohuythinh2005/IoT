@@ -5,6 +5,7 @@ import { LanguageSwitch, useT, type MessageKey } from "../i18n";
 import { CabinetFocusProvider, useCabinetFocus } from "./CabinetContext";
 import { CabinetView } from "./CabinetView";
 import { Icon, type IconName } from "./Icon";
+import { PickupWatcher } from "./PickupWatcher";
 import { isStale, SlotDetail } from "./SlotDetail";
 
 interface NavItem { to: string; label: MessageKey; icon: IconName; admin?: boolean; end?: boolean }
@@ -86,6 +87,7 @@ export function AppShell() {
           </footer>
         </aside>
         <main className="content"><Outlet /></main>
+        <PickupWatcher />
       </div>
     </CabinetFocusProvider>
   );

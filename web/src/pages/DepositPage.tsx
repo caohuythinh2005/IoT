@@ -11,6 +11,7 @@ import { CLEARANCE_MM, formatMm, recommend, type ItemSize } from "../lib/cabinet
 import { PARCEL_PRESETS, type ItemId, type ParcelPreset } from "../lib/items";
 import { useT } from "../i18n";
 import { commandTone, isKnownCommandResult, shipmentTone } from "../lib/labels";
+import { askNotificationPermission } from "../lib/watchlist";
 
 /** Active shipments still hold their compartment even when the device reports it empty. */
 const HOLDING = new Set(["pending", "ready", "reserved", "opening"]);
@@ -95,6 +96,7 @@ export function DepositPage() {
 
   function onSubmit(e: FormEvent) {
     e.preventDefault();
+    askNotificationPermission();
     deposit.mutate({ receiver_phone: phone.trim(), receiver_email: email.trim() || undefined,
       slot_id: chosen ?? undefined }, { onSuccess: (d) => select(d.slot_id) });
   }

@@ -369,5 +369,10 @@
     "password": "Password",
     "submit": "Sign in",
     "submitting": "Signing in…"
+  },
+  "pickup": {
+    "title": "Compartment {id}: parcel collected",
+    "body": "{recipient} took the parcel and the door is shut.",
+    "dismiss": "Got it"
   }
 }

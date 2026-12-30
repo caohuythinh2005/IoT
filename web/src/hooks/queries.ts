@@ -1,6 +1,8 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { adminApi, cabinetApi, lockersApi, packagesApi } from "../api/endpoints";
 import type { CabinetLayout, DepositRequest } from "../api/types";
+import { useAuth } from "../auth/AuthContext";
+import { watchShipment } from "../lib/watchlist";
 
 /** Telemetry and shipment state change by themselves (device → MQTT → backend),
  *  and the backend has no push channel, so the UI polls. */
@@ -29,6 +31,17 @@ export const useShipment = (shipmentId: string) =>
     queryKey: ["shipments", shipmentId],
     queryFn: () => packagesApi.get(shipmentId),
     refetchInterval: (q) => (["completed", "cancelled", "fault"].includes(q.state.data?.state ?? "") ? false : POLL_MS),
+  });
+
+/** Follows shipments waiting to be collected, also while the tab is hidden. */
+export const useWatchedShipments = (ids: string[]) =>
+  useQueries({
+    queries: ids.map((id) => ({
+      queryKey: ["shipments", id],
+      queryFn: () => packagesApi.get(id),
+      refetchInterval: POLL_MS,
+      refetchIntervalInBackground: true,
+    })),
   });
 
 /** Polls until the device has reported a result for the command, then stops. */
@@ -69,9 +82,13 @@ export const useLogs = (limit: number) =>
 
 export function useDeposit() {
   const qc = useQueryClient();
+  const { user } = useAuth();
   return useMutation({
     mutationFn: (body: DepositRequest) => packagesApi.deposit(body),
-    onSuccess: () => { void qc.invalidateQueries({ queryKey: keys.shipments }); },
+    onSuccess: (deposit) => {
+      if (user) watchShipment(deposit.shipment_id, user.username);
+      void qc.invalidateQueries({ queryKey: keys.shipments });
+    },
   });
 }
 

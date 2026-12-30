@@ -369,5 +369,10 @@
     "password": "Mật khẩu",
     "submit": "Đăng nhập",
     "submitting": "Đang đăng nhập…"
+  },
+  "pickup": {
+    "title": "Ngăn {id}: người nhận đã lấy hàng",
+    "body": "{recipient} đã lấy hàng và cửa đã đóng.",
+    "dismiss": "Đã xem"
   }
 }
