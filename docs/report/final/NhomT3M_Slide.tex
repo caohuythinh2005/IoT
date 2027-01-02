@@ -168,7 +168,7 @@
     \vspace{2pt}
     \begin{columns}[c]
         \begin{column}{0.55\textwidth}
-            \small\renewcommand{\arraystretch}{1.25}
+            \footnotesize\renewcommand{\arraystretch}{1.2}
             \begin{tabularx}{\linewidth}{>{\bfseries\raggedright\arraybackslash}p{0.31\linewidth} >{\raggedright\arraybackslash}X}
                 \toprule
                 \textbf{Khối} & \textbf{Linh kiện} \\
@@ -177,9 +177,11 @@
                 Cảm biến cửa & Công tắc từ MC-38 \\
                 Cảm biến hàng & Hồng ngoại FC-51, cấp 3,3\,V \\
                 Đọc cảm biến & 74HC165, một IC đủ cho 4 ngăn \\
-                Chấp hành & Khóa chốt 12\,V, MOSFET cách ly quang, diode 1N4007 \\
+                Chấp hành & Khóa chốt điện 12\,V, module MOSFET cách ly quang, diode 1N4007 \\
                 Giao tiếp & LCD 20$\times$4 I$^2$C, bàn phím 4$\times$4, LED WS2812, còi \\
-                Nguồn & Adapter 12\,V, LM2596 hạ xuống 5\,V \\
+                Nguồn & Adapter 12\,V 3\,A; bộ chia 1 ra 2; mạch LM2596S ra 5\,V 5\,A, 4 cổng USB \\
+                Mạch phụ trợ & Chuyển mức BSS138, điện trở 10\,k$\Omega$ và 330\,$\Omega$ \\
+                Dây nối & Dây cắm 30\,cm (đực--đực, đực--cái, cái--cái), dây nguồn 12\,V, breadboard \\
                 Vỏ tủ & Formex 5\,mm, 400$\times$400$\times$400\,mm \\
                 \bottomrule
             \end{tabularx}
@@ -242,7 +244,7 @@
     \begin{columns}[T]
         \begin{column}{0.48\textwidth}
             \textbullet~Số trên đường nối là chân GPIO, mọi GND nối chung.\\[2pt]
-            \textbullet~12\,V chỉ cấp cho khóa và LM2596.
+            \textbullet~12\,V chia 2 nhánh: LM2596 và khóa (qua MOSFET).
         \end{column}
         \begin{column}{0.48\textwidth}
             \textbullet~Cảm biến và 74HC165 chạy 3,3\,V để bảo vệ ESP32.\\[2pt]
@@ -346,6 +348,10 @@
             {\footnotesize\textbf{Admin:} thống kê gửi, lấy và mất kết nối}
         \end{column}
     \end{columns}
+
+    \vspace{8pt}
+    \keybox{accGreen}{\footnotesize\textbf{Mới:} khi người nhận đã lấy hàng và đóng cửa, web báo cho shipper đang mở web,
+        kèm thông báo của hệ điều hành nếu được cho phép.}
 \end{frame}
 
 \begin{frame}[t]{Ứng dụng Android}
@@ -378,7 +384,7 @@
     \end{columns}
 
     \vspace{5pt}
-    \keybox{accPurple}{\footnotesize\textbf{Kotlin, Jetpack Compose:} chung REST API và chức năng với web, trừ nạp cấu hình qua USB.}
+    \keybox{accPurple}{\footnotesize\textbf{Kotlin, Jetpack Compose:} chung REST API và chức năng với web, trừ nạp cấu hình qua USB và thông báo đã lấy hàng.}
 \end{frame}
 
 % =========================================================
@@ -406,7 +412,7 @@
         Backend: PostgreSQL & Lặp lại các ca trên; hai backend cùng lúc: mã chỉ gửi một lần, không cấp trùng ngăn, tự nối lại CSDL & 24 ca đạt \\
         Backend: phần khác & Cấu hình tủ, thống kê, mật khẩu, email, MQTT, trọn vòng đầu--cuối & 15 ca đạt \\
         Mô phỏng & Trọn vòng trên PC, cầu nối MQTT, cấu hình Wokwi & 4/4 nhóm đạt \\
-        Web & Kiểm tra kiểu TypeScript, đủ 319 chuỗi tiếng Việt và tiếng Anh & Đạt \\
+        Web & Kiểm tra kiểu TypeScript, đủ 322 chuỗi tiếng Việt và tiếng Anh & Đạt \\
         \bottomrule
     \end{tabularx}
 \end{frame}
@@ -523,23 +529,24 @@
 
 \begin{frame}[t]{Phân công công việc}
     \vspace{2pt}
-    \footnotesize\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.4}
+    \footnotesize\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.25}
     \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash\leavevmode\bfseries\color{myBlue}}p{0.125\textwidth} *{4}{>{\raggedright\arraybackslash}X}}
         \toprule
         & \textbf{Nguyễn Hà Anh Tuấn} & \textbf{Vũ Đức Tâm} & \textbf{Nguyễn Đình Tuấn Minh} & \textbf{Cao Huy Thịnh} \\
         & 20230076 & 20230064 & 20230048 & 20230069 \\
         \midrule
-        Firmware & MQTT/TLS, Wi-Fi; cảm biến cửa MC-38 & MQTT/TLS, bản tin JSON; cảm biến hàng FC-51 & Máy trạng thái ngăn, lưu flash; đọc 74HC165 & Bàn phím, màn hình LCD; lọc nhiễu cảm biến \\
+        Firmware & MQTT/TLS (đợt 1), Wi-Fi; cảm biến cửa MC-38 & MQTT/TLS (đợt 2), bản tin JSON; cảm biến hàng FC-51 & Máy trạng thái ngăn, lưu flash; đọc 74HC165 & Bàn phím, màn hình LCD; lọc nhiễu cảm biến \\
         Backend & Tài khoản, JWT, phân quyền & Gửi hàng, mở khẩn cấp, nhật ký & Cấp và kiểm tra mã, chống dò mã & PostgreSQL, gửi email, Google Cloud \\
         Web & Đăng nhập, tổng quan & Gửi hàng, chọn ngăn & Đơn đang xử lý, nhật ký & Thống kê, cấu hình tủ \\
-        Android & Đăng nhập, tổng quan & Gửi hàng, sơ đồ tủ & Đơn đang xử lý & Gọi REST API, trang admin \\
-        Lắp mạch, làm tủ & Cảm biến MC-38, còi; lắp vỏ tủ, bản lề & Cảm biến FC-51, LED; gắn bàn phím, LCD & 74HC165, MOSFET; lắp vỏ tủ, bản lề & Nguồn, ESP32, LCD, dây cảm biến; gắn khóa 12\,V \\
+        Android & Tester & Toàn bộ ứng dụng & Tester & Tester \\
+        Lắp mạch, làm tủ & Cảm biến MC-38, còi; lắp vỏ tủ, bản lề; hỗ trợ lắp mạch vào tủ & Cảm biến FC-51, LED; hỗ trợ đóng tủ, lắp mạch vào tủ & 74HC165; lắp vỏ tủ, bản lề; hỗ trợ lắp mạch vào tủ & Nguồn, ESP32, LCD, MOSFET, dây cảm biến; gắn khóa 12\,V; đóng tủ \\
+        Quay demo & Demo tủ thật & Demo tủ thật; demo Android & Demo tủ thật & Demo tủ thật \\
         Kiểm tra chéo & Phần của Tâm, Minh & Phần của Minh, Thịnh & Phần của Thịnh, Tuấn & Phần của Tuấn, Tâm \\
         \bottomrule
     \end{tabularx}
 
     \vspace{5pt}
-    \keybox{accGreen}{\footnotesize\textbf{Cách làm việc:} mỗi mảng chia đều cho 4 người; cả nhóm làm chung một phòng, cùng lắp mạch, làm tủ và thử nghiệm.
+    \keybox{accGreen}{\footnotesize\textbf{Cách làm việc:} mỗi mảng chia đều cho 4 người, riêng Android do Tâm làm, ba người còn lại kiểm thử; cả nhóm làm chung một phòng, cùng lắp mạch, làm tủ và thử nghiệm.
         \textbf{Mã nguồn:} \href{https://github.com/caohuythinh2005/IoT}{\texttt{github.com/caohuythinh2005/IoT}}}
 \end{frame}
 
@@ -569,7 +576,7 @@
                 \textbullet~Lắp UPS và ắc quy, chạy thử 7 ngày.\\[2pt]
                 \textbullet~Giảm số lần truy vấn CSDL.\\[2pt]
                 \textbullet~Đưa web lên cloud, thêm đổi mật khẩu.\\[2pt]
-                \textbullet~Thông báo đẩy, quét QR.\\[2pt]
+                \textbullet~Thông báo đẩy từ server, quét QR trên Android.\\[2pt]
                 \textbullet~Quản lý nhiều tủ, cập nhật firmware từ xa.}
         \end{column}
     \end{columns}

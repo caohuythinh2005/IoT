@@ -2,7 +2,7 @@
 
 Status legend: **Done** — implemented and checked by automated tests, on the real one-compartment cabinet, or
 both; **Open** — not implemented. Results of the runs on 25 December 2026 are in the
-[final report](../report/final/report-final.pdf); see also [acceptance tests](../testing/acceptance-tests.md).
+[final report](../report/final/NhomT3M_Report.pdf); see also [acceptance tests](../testing/acceptance-tests.md).
 
 ## Functional requirements
 

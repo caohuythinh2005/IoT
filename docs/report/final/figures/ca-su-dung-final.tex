@@ -1,0 +1,26 @@
+% Use cases of the three roles
+\begin{tikzpicture}[
+    actor/.style={dbox=#1, fill=#1!12, text width=2.1cm, minimum height=1.1cm, font=\diagramfont\bfseries},
+    uc/.style={draw=#1!70!black, fill=white, rounded corners=0.36cm, align=center, font=\diagramfont,
+               text width=4.3cm, minimum height=0.72cm, inner sep=2pt}]
+    \draw[dframe=accGray] (-2.75,0.75) rectangle (8.05,-5.15);
+    \node[dhead=accGray] at (2.65,0.75) {Hệ thống tủ đồ thông minh};
+    % shipper and recipient
+    \node[uc=myBlue]   (s1) at (0,0)     {Tạo đơn, mở ngăn gửi hàng};
+    \node[uc=myBlue]   (s2) at (0,-0.95) {Theo dõi đơn đang xử lý};
+    \node[uc=myBlue]   (s3) at (0,-1.9)  {Nhận báo hàng đã được lấy};
+    \node[uc=accGreen] (r1) at (0,-3.4)  {Nhận mã qua email};
+    \node[uc=accGreen] (r2) at (0,-4.35) {Nhập mã tại tủ, lấy hàng};
+    % administrator
+    \node[uc=accPurple] (q1) at (5.3,0)     {Xem trạng thái và kết nối của tủ};
+    \node[uc=accPurple] (q2) at (5.3,-1.1)  {Mở ngăn khẩn cấp};
+    \node[uc=accPurple] (q3) at (5.3,-2.2)  {Xem thống kê và nhật ký};
+    \node[uc=accPurple] (q4) at (5.3,-3.3)  {Cấu hình bố trí ngăn};
+    \node[uc=accPurple] (q5) at (5.3,-4.4)  {Nhận email cảnh báo};
+    \node[actor=myBlue]    (S) at (-4.9,-0.95)  {Shipper};
+    \node[actor=accGreen]  (R) at (-4.9,-3.875) {Người nhận};
+    \node[actor=accPurple] (Q) at (10.2,-2.2)   {Quản trị viên};
+    \foreach \u in {s1,s2,s3} \draw[line width=0.8pt, myBlue!80!black] (S.east) -- (\u.west);
+    \foreach \u in {r1,r2} \draw[line width=0.8pt, accGreen!80!black] (R.east) -- (\u.west);
+    \foreach \u in {q1,q2,q3,q4,q5} \draw[line width=0.8pt, accPurple!80!black] (Q.west) -- (\u.east);
+\end{tikzpicture}

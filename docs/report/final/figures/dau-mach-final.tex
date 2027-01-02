@@ -26,8 +26,10 @@
     \draw[dto=accRed] (fet) -- node[dlab=accRed] {12\,V} (lock);
     % power
     \node[dbox=accGray, text width=2.5cm] (ad) at (1.5,0.7) {Adapter 12\,V};
+    \node[dbox=accGray, text width=1.9cm] (split) at (4.9,0.7) {Bộ chia\\1 ra 2};
     \node[dbox=accGray, text width=2.4cm] (buck) at (8.8,0.7) {LM2596};
-    \draw[dto=accRed] (ad) -- node[dlab=accRed] {12\,V} (buck);
-    \draw[dto=accRed] (ad.south) -- ++(0,-0.4) -| (fet.south);
+    \draw[dto=accRed] (ad) -- (split);
+    \draw[dto=accRed] (split) -- node[dlab=accRed] {12\,V} (buck);
+    \draw[dto=accRed] (split.south) -- ++(0,-0.4) -| node[dlab=accRed, pos=0.25] {12\,V} (fet.south);
     \draw[dto=accOrange] (buck) -- node[dlab=accOrange] {5\,V} (esp);
 \end{tikzpicture}

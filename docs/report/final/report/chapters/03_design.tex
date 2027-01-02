@@ -23,19 +23,30 @@ Hai điểm quan trọng trong Hình~\ref{fig:seq}:
 \begin{table}[H]
     \centering
     \caption{Linh kiện của tủ thật 1 ngăn}
-    \begin{tabularx}{\linewidth}{@{}P{3.4cm} P{5cm} Y@{}}
+    \label{tab:parts}
+    \begin{tabularx}{\linewidth}{@{}P{2.3cm} P{5.2cm} P{1.9cm} Y@{}}
         \toprule
-        Khối & Linh kiện & Ghi chú \\
+        Khối & Linh kiện & Số lượng & Ghi chú \\
         \midrule
-        Điều khiển & ESP32 DevKit V1, WROOM-32 & Có sẵn Wi-Fi 2,4\,GHz \\\rowline
-        Cảm biến cửa & Công tắc từ MC-38 & Đứt dây thì báo cửa mở \\\rowline
-        Cảm biến hàng & Hồng ngoại FC-51 & Cấp 3,3\,V, mức thấp khi có vật \\\rowline
-        Đọc cảm biến & 74HC165 & Một IC đọc 8 tín hiệu, đủ cho 4 ngăn \cite{hc165} \\\rowline
-        Khóa & Khóa chốt 12\,V, module MOSFET & Có diode 1N4007 chống xung ngược \cite{diode} \\\rowline
-        Nhập liệu & Bàn phím màng 4$\times$4 & Quét 5\,ms một lần \\\rowline
-        Hiển thị, báo hiệu & LCD 20$\times$4 I$^2$C, LED WS2812, còi thụ động & LCD ở địa chỉ 0x27 \cite{hd44780,ws2812} \\\rowline
-        Nguồn & Adapter 12\,V, LM2596 & Khóa dùng 12\,V, phần còn lại dùng 5\,V và 3,3\,V \cite{lm2596} \\\rowline
-        Vỏ tủ & Formex 5\,mm & Kích thước ngoài 400$\times$400$\times$400\,mm \\
+        Điều khiển & ESP32 DevKit V1, WROOM-32, 30 chân & 1 & Có sẵn Wi-Fi 2,4\,GHz \\\rowline
+        Cảm biến cửa & Công tắc từ MC-38 & 1 & Đứt dây thì báo cửa mở \\\rowline
+        Cảm biến hàng & Module hồng ngoại FC-51 & 1 & Cấp 3,3\,V, mức thấp khi có vật \\\rowline
+        Đọc cảm biến & IC 74HC165, vỏ DIP-16 & 1 & Đọc 8 tín hiệu, đủ cho 4 ngăn; mua 2, dùng 1 \cite{hc165} \\\rowline
+        Khóa & Khóa chốt điện từ 12\,V, 0,6\,A & 1 & Chỉ cấp điện 3\,s mỗi lần mở \\\rowline
+        Đóng cắt khóa & Module MOSFET cách ly quang & 1 & Nhận tín hiệu 3,3\,V từ ESP32, đóng cắt đường 12\,V \\\rowline
+        Bảo vệ khóa & Diode 1N4007 & 1 & Chống xung ngược từ cuộn khóa \cite{diode} \\\rowline
+        Nhập liệu & Bàn phím màng 4$\times$4 & 1 & Quét 5\,ms một lần \\\rowline
+        Hiển thị & LCD 20$\times$4 kèm module I$^2$C PCF8574 & 1 & Địa chỉ 0x27 \cite{hd44780} \\\rowline
+        Chuyển mức & Module BSS138, 4 kênh & 1 & Nối I$^2$C 3,3\,V của ESP32 với LCD 5\,V \\\rowline
+        Báo hiệu & LED WS2812, còi thụ động & 1 mỗi loại & LED báo trống, có hàng, lỗi; còi phát 2\,kHz \cite{ws2812} \\\rowline
+        Nguồn chính & Adapter 12\,V 3\,A, jack DC 5,5$\times$2,1\,mm & 1 & Nguồn vào duy nhất của tủ \\\rowline
+        Chia nguồn & Bộ chia nguồn 12\,V, 1 đầu vào 2 đầu ra & 1 & Một nhánh tới mạch hạ áp, một nhánh tới khóa qua MOSFET \\\rowline
+        Hạ áp & Mạch LM2596S, vào 9--36\,V, ra 5\,V 5\,A, 4 cổng USB, vỏ nhôm & 1 & Cấp 5\,V cho ESP32, LCD và LED \cite{lm2596} \\\rowline
+        Điện trở & 10\,k$\Omega$ và 330\,$\Omega$ & 1 mỗi loại & Kéo xuống cho MC-38; nối tiếp chân dữ liệu của LED \\\rowline
+        Dây tín hiệu & Dây cắm 40 sợi, dài 30\,cm: đực--đực, đực--cái, cái--cái & 1 tệp mỗi loại & Nối ESP32, breadboard và các module \\\rowline
+        Dây nguồn & Dây điện đơn theo cỡ AWG & -- & Đường 12\,V tới khóa, MOSFET và mạch hạ áp \\\rowline
+        Lắp mạch & Breadboard & 1 & Chỉ dùng cho phần 3,3\,V và 5\,V \\\rowline
+        Vỏ tủ & Formex 5\,mm, bản lề, ke góc & 1 bộ & Kích thước ngoài 400$\times$400$\times$400\,mm \\
         \bottomrule
     \end{tabularx}
 \end{table}
@@ -118,7 +129,7 @@ vít vào cạnh tấm nên thiết kế dùng keo và ke góc.
         Linh kiện & Vị trí & Gia công, lưu ý \\
         \midrule
         ESP32 & Khoang điện, trên tấm hậu & 4 cọc đồng M3, cách tấm hậu khoảng 8\,mm \\\rowline
-        LM2596 & Khoang điện, trên tấm hậu & Chỉnh đúng 5\,V bằng đồng hồ trước khi nối ESP32 và LCD \\\rowline
+        LM2596 & Khoang điện, trên tấm hậu & Đo đúng 5\,V bằng đồng hồ trước khi nối ESP32 và LCD \\\rowline
         MOSFET, mạch chuyển mức, 74HC165 & Khoang điện, trên tấm hậu & Mỗi khóa một module MOSFET \\\rowline
         Adapter 12\,V & Ngoài tủ, cắm vào jack DC ở tấm hậu & Lỗ $\varnothing$8\,mm trên tấm hậu \\\rowline
         LCD 20$\times$4 & Mặt bảng điều khiển, phía trên & Khoét lỗ 97$\times$40\,mm, bắt 4 vít M3 \\\rowline
@@ -167,7 +178,8 @@ thiết kế đi qua mạch chuyển mức.
 Khi lắp mạch (Hình~\ref{fig:wiring}), nhóm chú ý các điểm sau:
 
 \begin{itemize}
-    \item \textbf{Tách nguồn:} đường 12\,V chỉ đi tới LM2596 và module MOSFET, không đưa lên breadboard.
+    \item \textbf{Tách nguồn:} đường 12\,V từ adapter qua bộ chia 1 ra 2: một nhánh tới mạch hạ áp LM2596, một nhánh tới khóa qua module MOSFET.
+          Đường này không đưa lên breadboard.
     \item \textbf{Khóa:} diode 1N4007 mắc song song với cuộn khóa, vạch quay về cực dương.
     \item \textbf{Cảm biến cửa:} MC-38 nối giữa ngõ A của 74HC165 và 3,3\,V, có điện trở 10\,k$\Omega$ kéo xuống GND. Khi đứt dây,
           tủ hiểu là cửa đang mở.
@@ -350,6 +362,10 @@ Yêu cầu bị từ chối với mã 409 khi không còn ngăn trống hoặc t
 Web viết bằng React và TypeScript, hỗ trợ tiếng Việt và tiếng Anh. Shipper có các trang tổng quan, gửi hàng và đơn
 đang xử lý. Quản trị viên có thêm cấu hình tủ, thống kê, kết nối thiết bị và nhật ký.
 
+Khi người nhận đã lấy hàng và đóng cửa, web báo cho shipper ở bất kỳ trang nào đang mở, kèm thông báo của hệ điều hành
+nếu shipper cho phép. Trình duyệt tự nhớ các đơn đã gửi từ máy đó, tối đa 7 ngày, và hỏi backend 3\,s một lần đến khi đơn chuyển sang
+\texttt{completed}. Cách này không cần sửa backend nhưng chỉ hoạt động khi web còn mở trên trình duyệt đã gửi hàng.
+
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.8\linewidth]{assets/web-deposit.png}
@@ -363,7 +379,7 @@ Web viết bằng React và TypeScript, hỗ trợ tiếng Việt và tiếng An
 \end{figure}
 
 Ứng dụng Android viết bằng Kotlin và Jetpack Compose. Ứng dụng dùng chung REST API và có cùng chức năng với web, trừ phần
-nạp cấu hình qua USB. Hình~\ref{fig:android} là lần gửi hàng lúc 11:44 ngày 25/12/2026 với tủ thật, chụp trên máy ảo Android.
+nạp cấu hình qua USB và thông báo khi người nhận đã lấy hàng. Hình~\ref{fig:android} là lần gửi hàng lúc 11:44 ngày 25/12/2026 với tủ thật, chụp trên máy ảo Android.
 
 \begin{figure}[H]
     \centering

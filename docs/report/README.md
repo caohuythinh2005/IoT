@@ -12,8 +12,8 @@ LaTeX sources and PDFs of the course reports of team T3M (written in Vietnamese)
 
 | File | Content |
 |---|---|
-| [`final/report-final.pdf`](final/report-final.pdf) | Report, built from `report-final.tex` |
-| [`final/NhomT3M_Slide.pdf`](final/NhomT3M_Slide.pdf) | Slides, built from `slide-final.tex` |
+| [`final/NhomT3M_Report.pdf`](final/NhomT3M_Report.pdf) | Report, built from `NhomT3M_Report.tex` |
+| [`final/NhomT3M_Slide.pdf`](final/NhomT3M_Slide.pdf) | Slides, built from `NhomT3M_Slide.tex` |
 | `final/report/` | Course information, preface, references and one file per chapter |
 | `final/figures/`, `final/assets/` | Diagrams shared by the report and the slides; photos and screenshots |
 
@@ -21,11 +21,11 @@ Build from `docs/report/final/`, three passes each to update the table of conten
 LuaLaTeX and the TeX Gyre fonts.
 
 ```bash
-pdflatex -jobname=NhomT3M_Slide slide-final.tex
-lualatex report-final.tex
+pdflatex NhomT3M_Slide.tex
+lualatex NhomT3M_Report.tex
 ```
 
-- Course, class and instructor: `final/report/course_info.tex` (report) and the top of `final/slide-final.tex` (slides).
+- Course, class and instructor: `final/report/course_info.tex` (report) and the top of `final/NhomT3M_Slide.tex` (slides).
 - Test results come from the `shipment_history` and `system_logs` tables on 25 December 2026. The 8-hour run
   (28 of 30) was counted by hand.
 

@@ -2,28 +2,104 @@
 
 \section{Phát biểu bài toán}
 
-Khi người nhận vắng mặt, shipper phải chờ, quay lại lần sau hoặc gửi nhờ bảo vệ. Việc này tốn thời gian của
-cả hai bên và dễ làm thất lạc hàng. Tủ đồ thông minh tách thời điểm giao khỏi thời điểm nhận: shipper để hàng
-vào ngăn có khóa, người nhận đến lấy lúc thuận tiện.
+Khâu cuối của việc giao hàng đòi hỏi shipper và người nhận có mặt ở cùng một nơi, cùng một lúc. Điều này khó thực hiện vì
+shipper thường giao trong giờ hành chính, khi người nhận đang đi học hoặc đi làm. Khi người nhận vắng mặt, shipper phải chờ,
+quay lại lần sau hoặc gửi nhờ bảo vệ. Mỗi cách đều có nhược điểm:
 
-Đề tài hướng tới sảnh chung cư, trường học và tòa nhà văn phòng, là những nơi có sẵn Wi-Fi và điện lưới.
+\begin{itemize}
+    \item \textbf{Chờ hoặc giao lại} làm mất thời gian của cả hai bên và làm chậm các đơn tiếp theo của shipper.
+    \item \textbf{Gửi nhờ bảo vệ hoặc hàng xóm} khiến hàng nằm ở nơi không có khóa riêng. Khi mất hàng, khó xác định hàng đã được
+          giao lúc nào và ai là người lấy.
+    \item \textbf{Để hàng trước cửa} thì không có gì bảo vệ hàng.
+\end{itemize}
+
+Tủ đồ thông minh tách thời điểm giao khỏi thời điểm nhận (Hình~\ref{fig:compare}). Shipper để hàng vào ngăn có khóa rồi đi
+ngay. Người nhận có mã qua email và đến lấy lúc thuận tiện, trong vòng 24 giờ.
+
+\begin{figure}[H]
+    \centering
+    \resizebox{\linewidth}{!}{\input{figures/so-sanh-final}}
+    \caption{Giao hàng trực tiếp và giao hàng qua tủ khi người nhận vắng mặt}
+    \label{fig:compare}
+\end{figure}
+
+Để thay được việc trao tay, tủ phải giải quyết ba vấn đề:
+
+\begin{enumerate}
+    \item \textbf{Đúng người:} chỉ người có mã mới mở được ngăn, và mã không dùng lại được.
+    \item \textbf{Đúng thực tế:} hệ thống phải biết hàng đã thật sự nằm trong ngăn hoặc đã được lấy ra, không chỉ dựa vào việc khóa
+          đã mở. Vì vậy mỗi ngăn có một cảm biến cửa và một cảm biến hàng.
+    \item \textbf{Có dấu vết:} mỗi lần gửi, lấy và mở khẩn cấp đều được ghi lại kèm thời gian để tra cứu khi có tranh chấp.
+\end{enumerate}
+
+Đề tài hướng tới sảnh chung cư, trường học và tòa nhà văn phòng. Những nơi này có nhiều người nhận hàng ở cùng một địa điểm,
+có sẵn Wi-Fi và điện lưới, và tủ có thể đặt cố định trong nhà.
 
 \section{Người dùng}
 
-\begin{itemize}
-    \item \textbf{Shipper} gửi hàng qua web hoặc ứng dụng Android.
-    \item \textbf{Người nhận} nhận mã qua email và nhập mã tại bàn phím của tủ. Người nhận không cần tài khoản
-          hay cài ứng dụng.
-    \item \textbf{Quản trị viên} giám sát trạng thái tủ, xem thống kê và nhật ký, mở khẩn cấp khi cần.
-\end{itemize}
+Hệ thống có ba nhóm người dùng với nhu cầu và cách truy cập khác nhau. Bảng~\ref{tab:users} tóm tắt từng nhóm,
+Hình~\ref{fig:usecase} nêu các chức năng tương ứng.
+
+\begin{table}[H]
+    \centering
+    \caption{Các nhóm người dùng}
+    \label{tab:users}
+    \begin{tabularx}{\linewidth}{@{}P{2.2cm} Y P{3.9cm} P{3.1cm}@{}}
+        \toprule
+        Người dùng & Nhu cầu & Công cụ & Tài khoản \\
+        \midrule
+        Shipper & Gửi hàng nhanh, không phải chờ; biết khi nào hàng được lấy & Web hoặc ứng dụng Android & Cần, vai trò shipper \\\rowline
+        Người nhận & Lấy hàng lúc thuận tiện, thao tác đơn giản & Email và bàn phím của tủ & Không cần \\\rowline
+        Quản trị viên & Biết tình trạng tủ, xử lý sự cố, tra cứu lịch sử & Web hoặc ứng dụng Android, email cảnh báo & Cần, vai trò quản trị viên \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \resizebox{\linewidth}{!}{\input{figures/ca-su-dung-final}}
+    \caption{Các chức năng chính theo vai trò. Quản trị viên cũng gửi hàng được như shipper}
+    \label{fig:usecase}
+\end{figure}
+
+Người nhận là nhóm đông nhất và có thể chỉ dùng tủ một lần, nên nhóm không yêu cầu họ cài ứng dụng hay đăng ký tài khoản. Mọi thao tác
+của người nhận chỉ gồm đọc email, nhập 6 số và phím \texttt{\#}, lấy hàng rồi đóng cửa.
 
 \section{Mục tiêu và phạm vi}
 
-Mục tiêu là làm được một tủ thật chạy trọn vòng gửi và lấy hàng, với phần mềm có thể mở rộng thêm ngăn.
-Thiết kế ban đầu là tủ 4 ngăn. Vì chi phí, nhóm làm bản thật 1 ngăn; firmware vẫn hỗ trợ từ 1 đến 4 ngăn
-thông qua một tham số cấu hình.
+Mục tiêu chung là làm được một tủ thật chạy trọn vòng gửi và lấy hàng, với phần mềm có thể mở rộng thêm ngăn. Các mục tiêu cụ thể:
 
-Mỗi backend hiện phục vụ một tủ. Thanh toán và quản lý nhiều tủ nằm ngoài phạm vi bài tập lớn.
+\begin{enumerate}
+    \item Lắp một tủ thật dùng ESP32, có khóa điện, bàn phím, màn hình và hai loại cảm biến.
+    \item Viết firmware hoạt động an toàn khi mất mạng, mất điện hoặc nhận lệnh lặp.
+    \item Xây dựng backend quản lý đơn hàng, cấp mã và kiểm tra mã, chạy được trên cloud.
+    \item Làm giao diện web và ứng dụng Android cho shipper và quản trị viên.
+    \item Bảo vệ mã lấy hàng và đường truyền theo các yêu cầu ở Mục~\ref{sec:security-req}.
+    \item Kiểm chứng bằng test tự động và bằng các lần chạy trên tủ thật.
+\end{enumerate}
+
+Thiết kế ban đầu là tủ 4 ngăn. Vì chi phí, nhóm làm bản thật 1 ngăn; firmware vẫn hỗ trợ từ 1 đến 4 ngăn
+thông qua một tham số cấu hình. Bảng~\ref{tab:scope} nêu những gì thuộc và không thuộc phạm vi bài tập lớn.
+
+\begin{table}[H]
+    \centering
+    \caption{Phạm vi của đề tài}
+    \label{tab:scope}
+    \begin{tabularx}{\linewidth}{@{}P{2.5cm} Y Y@{}}
+        \toprule
+        Khía cạnh & Trong phạm vi & Ngoài phạm vi \\
+        \midrule
+        Phần cứng & Tủ thật 1 ngăn, dùng trong nhà, cấp điện từ adapter 12\,V & Tủ thật nhiều ngăn, tủ ngoài trời, nguồn dự phòng \\\rowline
+        Số lượng tủ & Mỗi backend phục vụ một tủ & Quản lý nhiều tủ, cập nhật firmware từ xa \\\rowline
+        Gửi mã & Email & SMS, mã QR \\\rowline
+        Nghiệp vụ & Gửi hàng, lấy hàng, mở khẩn cấp, thống kê, nhật ký & Thanh toán, thu hộ, liên kết với hãng vận chuyển \\\rowline
+        Mạng & Tủ có Wi-Fi và Internet & Lấy hàng khi tủ mất Internet \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+Đề tài giả định nơi đặt tủ có Wi-Fi 2,4\,GHz và điện lưới ổn định, người nhận có email, và shipper nhập đúng email của
+người nhận.
 
 \section{Yêu cầu chức năng}
 
