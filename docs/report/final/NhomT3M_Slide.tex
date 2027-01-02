@@ -539,17 +539,16 @@
         & \textbf{Nguyễn Hà Anh Tuấn} & \textbf{Vũ Đức Tâm} & \textbf{Nguyễn Đình Tuấn Minh} & \textbf{Cao Huy Thịnh} \\
         & 20230076 & 20230064 & 20230048 & 20230069 \\
         \hline
-        Firmware & -- & -- & -- & \phaseboth{Máy trạng thái ngăn, lưu flash; Wi-Fi, đồng bộ giờ; cảm biến, bàn phím, LCD} \\ \hline
+        Firmware & -- & -- & \phaseone{Máy trạng thái ngăn, lưu flash} & \phaseone{Wi-Fi, bàn phím, LCD}; \phasetwo{cảm biến, đồng bộ giờ} \\ \hline
         Kết nối & \phaseone{MQTT/TLS} & \phasetwo{MQTT/TLS từ phần Tuấn, JSON; nối backend--tủ demo} & -- & -- \\ \hline
-        Wokwi & -- & \phaseone{Demo Wokwi} & \phaseone{Nối qua MQTT công khai} & \phaseone{Mạch, cấu hình ban đầu} \\ \hline
-        Backend & \phaseone{Nối với firmware (MQTT); cấp và kiểm tra mã, chống dò mã} & \phaseone{Tài khoản, JWT; gửi hàng, mở khẩn cấp, nhật ký} & -- & \phasetwo{PostgreSQL, gửi email, Google Cloud} \\ \hline
-        Web & -- & \phaseboth{Đăng nhập, tổng quan, gửi hàng, đơn đang xử lý, nhật ký, tài khoản admin; ghép luồng} & -- & \phasetwo{Thiết kế lại giao diện (màu sắc, bố cục); đề xuất ngăn, thống kê, cấu hình tủ} \\ \hline
+        Wokwi & -- & \phaseone{Demo Wokwi} & \phaseone{Cấu hình, nối MQTT công khai} & \phaseone{Sơ đồ mạch mô phỏng} \\ \hline
+        Backend & \phaseone{Nối với firmware (MQTT); cấp và kiểm tra mã, chống dò mã}; \phasetwo{gửi mã qua Gmail} & \phaseone{Tài khoản, JWT; gửi hàng, mở khẩn cấp, nhật ký} & \phasetwo{Triển khai PostgreSQL trên Aiven} & \phasetwo{Triển khai backend lên Google Cloud} \\ \hline
+        Web & \phasetwo{Đề xuất ngăn theo cỡ kiện} & \phaseboth{Đăng nhập, tổng quan, gửi hàng, đơn đang xử lý, nhật ký, tài khoản admin; ghép luồng} & -- & \phasetwo{Thiết kế lại giao diện (màu sắc, bố cục); thống kê, cấu hình tủ} \\ \hline
         Android & -- & \phasetwo{Toàn bộ ứng dụng} & -- & -- \\ \hline
-        Lắp mạch & \phasetwo{Còi, LED} & -- & \phasetwo{Cảm biến MC-38, FC-51, 74HC165} & \phasetwo{Nguồn, ESP32, LCD, bàn phím, MOSFET, khóa 12\,V, dây nối} \\ \hline
-        Làm tủ & \phasetwo{Lắp vỏ tủ, bản lề} & -- & \phasetwo{Lắp vỏ tủ, bản lề} & -- \\ \hline
+        Lắp mạch & \phasetwo{LCD, còi, LED} & -- & \phasetwo{Cảm biến MC-38, FC-51, 74HC165; khóa 12\,V} & \phasetwo{Nguồn, ESP32, bàn phím, MOSFET, chuyển mức 3,3--5\,V} \\ \hline
+        Làm tủ & \phasetwo{Lắp vỏ tủ, bản lề} & -- & \phasetwo{Thiết kế khung tủ 3D; lắp vỏ tủ, bản lề} & -- \\ \hline
         Tích hợp & \phasetwo{Lắp mạch vào tủ} & -- & \phasetwo{Lắp mạch vào tủ} & -- \\ \hline
         Quay demo & \phasetwo{Demo tủ thật} & \phasetwo{Demo tủ thật; demo Android} & \phasetwo{Demo tủ thật} & \phasetwo{Demo tủ thật} \\ \hline
-        Soát chéo & \phasetwo{Phần của Tâm, Minh} & \phasetwo{Phần của Minh, Thịnh} & \phasetwo{Phần của Thịnh, Tuấn} & \phasetwo{Phần của Tuấn, Tâm} \\ \hline
     \end{tabularx}
 
     \vspace{2pt}

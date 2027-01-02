@@ -1,7 +1,7 @@
 \chapter{Phân công công việc}
 
-Công việc được chia theo từng mảng, mỗi phần có một thành viên phụ trách chính (Bảng~\ref{tab:work}). Firmware và ứng dụng
-Android mỗi mảng do một người phụ trách; các mảng còn lại chia cho nhiều người. Dự án triển khai trong hai đợt, đánh dấu bằng màu chữ
+Công việc được chia theo từng mảng, mỗi phần có một thành viên phụ trách chính (Bảng~\ref{tab:work}). Ứng dụng Android
+do một người phụ trách; các mảng còn lại chia cho nhiều người. Dự án triển khai trong hai đợt, đánh dấu bằng màu chữ
 trong bảng: đợt 1 đến báo cáo giữa kỳ, đợt 2 từ sau giữa kỳ đến cuối kỳ.
 
 \begin{table}[H]
@@ -14,17 +14,16 @@ trong bảng: đợt 1 đến báo cáo giữa kỳ, đợt 2 từ sau giữa k�
 \hline
 Mảng & Nguyễn Hà Anh Tuấn \newline 20230076 & Vũ Đức Tâm \newline 20230064 & Nguyễn Đình Tuấn Minh \newline 20230048 & Cao Huy Thịnh \newline 20230069 \\
 \hline
-Firmware & -- & -- & -- & \phaseboth{Máy trạng thái ngăn, lưu và khôi phục trạng thái từ flash; kết nối Wi-Fi, đồng bộ giờ; đọc cảm biến qua 74HC165, lọc nhiễu; bàn phím, LCD, còi, LED} \\\hline
+Firmware & -- & -- & \phaseone{Máy trạng thái ngăn, lưu và khôi phục trạng thái từ flash} & \phaseone{Kết nối Wi-Fi, bàn phím, LCD, còi, LED}; \phasetwo{đọc cảm biến qua 74HC165, lọc nhiễu, đồng bộ giờ} \\\hline
 Kết nối & \phaseone{MQTT qua TLS} & \phasetwo{MQTT qua TLS từ phần của Tuấn; bản tin JSON; cấu hình kết nối backend với tủ demo} & -- & -- \\\hline
-Wokwi & -- & \phaseone{Demo trên Wokwi} & \phaseone{Thay kết nối bằng broker MQTT công khai} & \phaseone{Sơ đồ mạch, cấu hình mô phỏng ban đầu} \\\hline
-Backend & \phaseone{Nối backend với firmware qua MQTT; cấp và kiểm tra mã, chống dò mã} & \phaseone{Tài khoản, JWT, phân quyền; gửi hàng, mở khẩn cấp, nhật ký} & -- & \phasetwo{PostgreSQL, gửi email, triển khai Google Cloud} \\\hline
-Web & -- & \phaseboth{Đăng nhập, tổng quan, gửi hàng, đơn đang xử lý, nhật ký, tài khoản admin; ghép luồng web với backend} & -- & \phasetwo{Thiết kế lại giao diện: màu sắc, bố cục; đề xuất ngăn theo cỡ kiện; trang thống kê, cấu hình tủ} \\\hline
+Wokwi & -- & \phaseone{Demo trên Wokwi} & \phaseone{Cấu hình mô phỏng, nối broker MQTT công khai} & \phaseone{Sơ đồ mạch mô phỏng} \\\hline
+Backend & \phaseone{Nối backend với firmware qua MQTT; cấp và kiểm tra mã, chống dò mã}; \phasetwo{gửi mã qua Gmail} & \phaseone{Tài khoản, JWT, phân quyền; gửi hàng, mở khẩn cấp, nhật ký} & \phasetwo{Triển khai PostgreSQL trên Aiven} & \phasetwo{Triển khai backend lên Google Cloud} \\\hline
+Web & \phasetwo{Đề xuất ngăn theo cỡ kiện} & \phaseboth{Đăng nhập, tổng quan, gửi hàng, đơn đang xử lý, nhật ký, tài khoản admin; ghép luồng web với backend} & -- & \phasetwo{Thiết kế lại giao diện: màu sắc, bố cục; trang thống kê, cấu hình tủ} \\\hline
 Android & -- & \phasetwo{Toàn bộ ứng dụng: giao diện shipper và quản trị, gọi REST API} & -- & -- \\\hline
-Lắp mạch & \phasetwo{Mạch còi, LED} & -- & \phasetwo{Mạch cảm biến cửa MC-38, cảm biến hồng ngoại FC-51, mạch đọc cảm biến 74HC165} & \phasetwo{Mạch nguồn, ESP32, LCD, bàn phím, MOSFET, khóa chốt điện 12\,V, nối dây cảm biến về ESP32} \\\hline
-Làm tủ & \phasetwo{Lắp vỏ tủ Formex, cửa, bản lề} & -- & \phasetwo{Lắp vỏ tủ Formex, cửa, bản lề} & -- \\\hline
+Lắp mạch & \phasetwo{Mạch LCD, còi, LED} & -- & \phasetwo{Mạch cảm biến cửa MC-38, cảm biến hồng ngoại FC-51, mạch đọc cảm biến 74HC165; khóa chốt điện 12\,V} & \phasetwo{Mạch nguồn, ESP32, bàn phím, MOSFET, mạch chuyển mức 3,3\,V--5\,V (BSS138)} \\\hline
+Làm tủ & \phasetwo{Lắp vỏ tủ Formex, cửa, bản lề} & -- & \phasetwo{Thiết kế khung tủ 3D; lắp vỏ tủ Formex, cửa, bản lề} & -- \\\hline
 Tích hợp & \phasetwo{Lắp mạch vào tủ} & -- & \phasetwo{Lắp mạch vào tủ} & -- \\\hline
 Quay demo & \phasetwo{Demo web và tủ thật} & \phasetwo{Demo web và tủ thật; demo ứng dụng Android} & \phasetwo{Demo web và tủ thật} & \phasetwo{Demo web và tủ thật} \\\hline
-Kiểm tra chéo & \phasetwo{Phần của Tâm, Minh} & \phasetwo{Phần của Minh, Thịnh} & \phasetwo{Phần của Thịnh, Tuấn} & \phasetwo{Phần của Tuấn, Tâm} \\\hline
 \end{tabularx}
 
 \vspace{4pt}
