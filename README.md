@@ -26,13 +26,14 @@ firmware runs on a PC simulator and in Wokwi.
 
 ## Demo
 
-**Videos:** [Google Drive folder](https://drive.google.com/drive/folders/1ed3ric8BZdNR_jYOwjM3VL3lSJ7PZpSL?usp=sharing)
+**Videos:** [Google Drive folder](https://drive.google.com/drive/folders/1Jk2EdmcZntOoRxX8nT35jb7XymO_9oZ8?usp=sharing)
 
 | Video | Content |
 |---|---|
 | `01_web_full_cycle.mp4` | Deposit from the web app, pickup with the emailed code, statistics and activity log |
 | `02_android_app.mp4` | Deposit from the Android app |
 | `03_three_wrong_codes.mp4` | Wrong codes entered on the keypad until pickup is blocked |
+| `04_demo_combined.mp4` | Full cycle with the web app and the cabinet side by side, including the pickup notification and the statistics |
 
 **Real cabinet**
 

@@ -29,6 +29,11 @@
 \institute{}
 \date[\presentationDate]{\paperConference, \paperPublishedYear}
 
+% Work phases in the allocation table
+\definecolor{phaseYellow}{RGB}{196,138,0}
+\newcommand{\phaseone}[1]{\textcolor{phaseYellow}{#1}}
+\newcommand{\phasetwo}[1]{\textcolor{accRed}{#1}}
+\newcommand{\phaseboth}[1]{\textcolor{accGreen}{#1}}
 \newcommand{\done}{\pill{accGreen}{Đạt}}
 \newcommand{\partly}{\pill{accOrange}{Một phần}}
 \newcommand{\open}{\pill{accRed}{Chưa}}
@@ -446,7 +451,7 @@
         Khi backend chạy trên laptop (3 lần, 08:47--08:59), từ duyệt mã đến hoàn tất mất 40--147\,s.}
 
     \vspace{6pt}
-    \keybox{myBlue}{\footnotesize\textbf{Video demo:} \href{https://drive.google.com/drive/folders/1ed3ric8BZdNR_jYOwjM3VL3lSJ7PZpSL?usp=sharing}{\texttt{drive.google.com/drive/folders/1ed3ric8BZdNR\_jYOwjM3VL3lSJ7PZpSL}}}
+    \keybox{myBlue}{\footnotesize\textbf{Video demo:} \href{https://drive.google.com/drive/folders/1Jk2EdmcZntOoRxX8nT35jb7XymO_9oZ8?usp=sharing}{\texttt{drive.google.com/drive/folders/1Jk2EdmcZntOoRxX8nT35jb7XymO\_9oZ8}}}
 \end{frame}
 
 \begin{frame}[t]{Kết quả yêu cầu chức năng: 7/7 đã chạy trên tủ thật}
@@ -528,26 +533,30 @@
 \section{Phân công công việc}
 
 \begin{frame}[t]{Phân công công việc}
-    \vspace{2pt}
-    \footnotesize\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.25}
-    \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash\leavevmode\bfseries\color{myBlue}}p{0.125\textwidth} *{4}{>{\raggedright\arraybackslash}X}}
-        \toprule
+    \scriptsize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1}\setlength{\extrarowheight}{0.8pt}
+    \begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash\leavevmode\bfseries\color{myBlue}}p{0.085\textwidth}|*{4}{>{\raggedright\arraybackslash}X|}}
+        \hline
         & \textbf{Nguyễn Hà Anh Tuấn} & \textbf{Vũ Đức Tâm} & \textbf{Nguyễn Đình Tuấn Minh} & \textbf{Cao Huy Thịnh} \\
         & 20230076 & 20230064 & 20230048 & 20230069 \\
-        \midrule
-        Firmware & MQTT/TLS (đợt 1), Wi-Fi; cảm biến cửa MC-38 & MQTT/TLS (đợt 2), bản tin JSON; cảm biến hàng FC-51 & Máy trạng thái ngăn, lưu flash; đọc 74HC165 & Bàn phím, màn hình LCD; lọc nhiễu cảm biến \\
-        Backend & Tài khoản, JWT, phân quyền & Gửi hàng, mở khẩn cấp, nhật ký & Cấp và kiểm tra mã, chống dò mã & PostgreSQL, gửi email, Google Cloud \\
-        Web & Đăng nhập, tổng quan & Gửi hàng, chọn ngăn & Đơn đang xử lý, nhật ký & Thống kê, cấu hình tủ \\
-        Android & Tester & Toàn bộ ứng dụng & Tester & Tester \\
-        Lắp mạch, làm tủ & Cảm biến MC-38, còi; lắp vỏ tủ, bản lề; hỗ trợ lắp mạch vào tủ & Cảm biến FC-51, LED; hỗ trợ đóng tủ, lắp mạch vào tủ & 74HC165; lắp vỏ tủ, bản lề; hỗ trợ lắp mạch vào tủ & Nguồn, ESP32, LCD, MOSFET, dây cảm biến; gắn khóa 12\,V; đóng tủ \\
-        Quay demo & Demo tủ thật & Demo tủ thật; demo Android & Demo tủ thật & Demo tủ thật \\
-        Kiểm tra chéo & Phần của Tâm, Minh & Phần của Minh, Thịnh & Phần của Thịnh, Tuấn & Phần của Tuấn, Tâm \\
-        \bottomrule
+        \hline
+        Firmware & -- & -- & -- & \phaseboth{Máy trạng thái ngăn, lưu flash; Wi-Fi, đồng bộ giờ; cảm biến, bàn phím, LCD} \\ \hline
+        Kết nối & \phaseone{MQTT/TLS} & \phasetwo{MQTT/TLS từ phần Tuấn, JSON; nối backend--tủ demo} & -- & -- \\ \hline
+        Wokwi & -- & \phaseone{Demo Wokwi} & \phaseone{Nối qua MQTT công khai} & \phaseone{Mạch, cấu hình ban đầu} \\ \hline
+        Backend & \phaseone{Nối với firmware (MQTT); cấp và kiểm tra mã, chống dò mã} & \phaseone{Tài khoản, JWT; gửi hàng, mở khẩn cấp, nhật ký} & -- & \phasetwo{PostgreSQL, gửi email, Google Cloud} \\ \hline
+        Web & -- & \phaseboth{Đăng nhập, tổng quan, gửi hàng, đơn đang xử lý, nhật ký, tài khoản admin; ghép luồng} & -- & \phasetwo{Thiết kế lại giao diện (màu sắc, bố cục); đề xuất ngăn, thống kê, cấu hình tủ} \\ \hline
+        Android & -- & \phasetwo{Toàn bộ ứng dụng} & -- & -- \\ \hline
+        Lắp mạch & \phasetwo{Còi, LED} & -- & \phasetwo{Cảm biến MC-38, FC-51, 74HC165} & \phasetwo{Nguồn, ESP32, LCD, bàn phím, MOSFET, khóa 12\,V, dây nối} \\ \hline
+        Làm tủ & \phasetwo{Lắp vỏ tủ, bản lề} & -- & \phasetwo{Lắp vỏ tủ, bản lề} & -- \\ \hline
+        Tích hợp & \phasetwo{Lắp mạch vào tủ} & -- & \phasetwo{Lắp mạch vào tủ} & -- \\ \hline
+        Quay demo & \phasetwo{Demo tủ thật} & \phasetwo{Demo tủ thật; demo Android} & \phasetwo{Demo tủ thật} & \phasetwo{Demo tủ thật} \\ \hline
+        Soát chéo & \phasetwo{Phần của Tâm, Minh} & \phasetwo{Phần của Minh, Thịnh} & \phasetwo{Phần của Thịnh, Tuấn} & \phasetwo{Phần của Tuấn, Tâm} \\ \hline
     \end{tabularx}
 
-    \vspace{5pt}
-    \keybox{accGreen}{\footnotesize\textbf{Cách làm việc:} mỗi mảng chia đều cho 4 người, riêng Android do Tâm làm, ba người còn lại kiểm thử; cả nhóm làm chung một phòng, cùng lắp mạch, làm tủ và thử nghiệm.
-        \textbf{Mã nguồn:} \href{https://github.com/caohuythinh2005/IoT}{\texttt{github.com/caohuythinh2005/IoT}}}
+    \vspace{2pt}
+    {\scriptsize\textbf{Chú thích:}~\phaseone{chữ vàng} đợt 1\quad\phasetwo{chữ đỏ} đợt 2\quad\phaseboth{chữ xanh lá} cả đợt 1 và 2}
+
+    \vspace{2pt}
+    \keybox{accGreen}{\footnotesize\textbf{Mã nguồn:} \href{https://github.com/caohuythinh2005/IoT}{\texttt{github.com/caohuythinh2005/IoT}}}
 \end{frame}
 
 % =========================================================
