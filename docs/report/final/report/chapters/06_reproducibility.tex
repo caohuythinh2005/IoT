@@ -36,23 +36,32 @@ Thư mục & Nội dung \\
 Hướng dẫn chi tiết nằm trong \Path{docs/guides/}.
 
 \section{Đối chiếu các lần chạy}
+
+Bảng~\ref{tab:runs} liệt kê 7 lần chạy trọn vòng trên tủ thật trong ngày demo 25/12/2026, kèm mã đơn để tra lại trong cơ sở dữ liệu.
+Buổi sáng sớm, backend chạy trên laptop của thành viên; từ 11:11, backend chạy trên Google Cloud Run. Đây là các lần chạy ngắn
+để quay demo và đo thời gian, không phải đợt thử độ tin cậy 8 giờ với khoảng 28/30 lượt ở Chương 5.
+
 \begin{table}[H]
 \centering
-\caption{Mã đơn của các số liệu ở Bảng~\ref{tab:real} và của 3 lần chạy với backend trên laptop}
-\begin{tabularx}{\linewidth}{@{}CCCC@{}}
+\caption{Mã đơn của 7 lần chạy trọn vòng ngày 25/12/2026}
+\label{tab:runs}
+\begin{tabularx}{\linewidth}{@{}l P{3.2cm} CCCC@{}}
 \toprule
-Lần & Mã đơn & Tạo đơn & Hoàn tất \\
+Lần & Backend & Mã đơn & Tạo đơn & Hoàn tất & Tổng thời gian \\
 \midrule
-1 & \texttt{d82d4fd9} & 11:38:27 & 11:39:14 \\\rowline
-2 & \texttt{8ff04c14} & 11:42:16 & 11:43:29 \\\rowline
-3 & \texttt{0690b73a} & 11:44:39 & 11:45:40 \\\rowline
-4 & \texttt{7ec4689d} & 11:47:38 & 11:50:47 \\\rowline
-Laptop 1 & \texttt{3ef46658} & 08:47:27 & 08:50:20 \\\rowline
-Laptop 2 & \texttt{7a706e53} & 08:52:00 & 08:56:17 \\\rowline
-Laptop 3 & \texttt{ee13379f} & 08:57:46 & 08:59:23 \\
+Laptop 1 & Laptop & \texttt{3ef46658} & 08:47:27 & 08:50:20 & 2 phút 53 giây \\\rowline
+Laptop 2 & Laptop & \texttt{7a706e53} & 08:52:00 & 08:56:17 & 4 phút 17 giây \\\rowline
+Laptop 3 & Laptop & \texttt{ee13379f} & 08:57:46 & 08:59:23 & 1 phút 37 giây \\\rowline
+1 & Google Cloud Run & \texttt{d82d4fd9} & 11:38:27 & 11:39:14 & 47 giây \\\rowline
+2 & Google Cloud Run & \texttt{8ff04c14} & 11:42:16 & 11:43:29 & 1 phút 13 giây \\\rowline
+3 & Google Cloud Run & \texttt{0690b73a} & 11:44:39 & 11:45:40 & 1 phút 01 giây \\\rowline
+4 & Google Cloud Run & \texttt{7ec4689d} & 11:47:38 & 11:50:47 & 3 phút 09 giây \\
 \bottomrule
 \end{tabularx}
 \end{table}
+
+Lần 1 đến 4 tương ứng với Bảng~\ref{tab:real}. Tổng thời gian gồm cả thao tác của người, như đặt hàng, mở email và nhập mã. Lần 4 lâu hơn vì
+nhóm cố ý nhập sai 3 mã và chờ hết 120\,s khóa bàn phím.
 
 \section{Kết luận}
 
