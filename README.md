@@ -8,7 +8,7 @@ one-compartment cabinet runs it end to end with the backend on Google Cloud Run.
 firmware runs on a PC simulator and in Wokwi.
 
 [Demo](#demo) · [Quick start](#quick-start) · [Documentation](docs/README.md) ·
-[Final report (PDF, Vietnamese)](docs/report/final/report-final.pdf)
+[Final report (PDF, Vietnamese)](docs/report/final/NhomT3M_Report.pdf)
 
 ## Features
 

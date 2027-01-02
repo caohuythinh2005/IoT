@@ -1,0 +1,26 @@
+% Direct delivery compared with delivery through the locker when the recipient is away
+\begin{tikzpicture}[b/.style={dbox=#1, text width=2.35cm, minimum height=1.15cm}]
+    % direct delivery
+    \node[dhead=accRed, anchor=west] at (-1.4,1.15) {Giao trực tiếp};
+    \node[b=accRed] (a1) at (0,0) {Shipper đến nơi};
+    \node[b=accRed] (a2) at (3.9,0) {Người nhận\\vắng mặt};
+    \node[b=accRed] (a3) at (8.2,0.75) {Chờ hoặc\\hẹn giao lại};
+    \node[b=accRed] (a4) at (8.2,-0.75) {Gửi nhờ\\bảo vệ};
+    \node[b=accRed] (a5) at (12.5,0.75) {Tốn thời gian\\hai bên};
+    \node[b=accRed] (a6) at (12.5,-0.75) {Dễ thất lạc, khó\\xác định ai nhận};
+    \draw[dto=accRed] (a1) -- (a2);
+    \draw[dto=accRed] (a2.east) -- ++(0.5,0) |- (a3.west);
+    \draw[dto=accRed] (a2.east) -- ++(0.5,0) |- (a4.west);
+    \draw[dto=accRed] (a3) -- (a5);
+    \draw[dto=accRed] (a4) -- (a6);
+    \draw[accGray!60, dashed] (-1.4,-1.75) -- (13.9,-1.75);
+    % through the locker
+    \node[dhead=accGreen, anchor=west] at (-1.4,-2.3) {Giao qua tủ};
+    \node[b=accGreen] (b1) at (0,-3.4) {Shipper\\tạo đơn};
+    \node[b=accGreen] (b2) at (3.9,-3.4) {Để hàng vào\\ngăn, đóng cửa};
+    \node[b=accGreen] (b3) at (8.2,-3.4) {Người nhận có\\mã qua email};
+    \node[b=accGreen] (b4) at (12.5,-3.4) {Đến lấy trong\\24 giờ};
+    \draw[dto=accGreen] (b1) -- node[dlab=accGreen, above=2pt] {tủ mở} (b2);
+    \draw[dto=accGreen] (b2) -- node[dlab=accGreen, above=2pt] {có hàng} (b3);
+    \draw[dto=accGreen] (b3) -- node[dlab=accGreen, above=2pt] {nhập mã} (b4);
+\end{tikzpicture}

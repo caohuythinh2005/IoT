@@ -16,19 +16,22 @@ electrical rules are in [hardware interface](../interfaces/hardware-interface.md
 | 12 V, 0.6 A solenoid lock | Through an opto-isolated MOSFET module, 1N4007 across the coil |
 | WS2812 LED, passive buzzer | |
 | BSS138 level shifter, 4 channels | For the LCD I²C lines |
-| 12 V adapter (2 A or more), LM2596 | The cabinet has no UPS or battery |
+| 12 V 3 A adapter, 5.5×2.1 mm DC jack | The cabinet has no UPS or battery |
+| 12 V splitter, 1 in 2 out | One branch to the buck module, one to the lock through the MOSFET module |
+| LM2596S buck module, 9–36 V in, fixed 5 V 5 A out on 4 USB ports | |
+| Breadboard, 30 cm jumper wires | 3.3 V and 5 V only |
 
 ## Power
 
 ```text
-12 V adapter → DC jack
+12 V adapter → DC jack → 1-to-2 splitter
    ├── LM2596 → 5.0 V → ESP32 VIN, LCD, WS2812, level shifter HV
    └── MOSFET module → 12 V lock (1N4007 in parallel, stripe to +)
 ESP32 3V3 → 74HC165, FC-51, MC-38, buzzer, level shifter LV
 All grounds are connected.
 ```
 
-- Set the LM2596 to 5.0 V with a meter **before** connecting the ESP32.
+- Check that the LM2596S module gives 5.0 V with a meter **before** connecting the ESP32.
 - Never bring 12 V onto the breadboard.
 - ESP32 pins do not tolerate 5 V. Run the 74HC165 and the FC-51 from 3.3 V, and take the LCD I²C lines through the
   level shifter: the pull-ups on the LCD module go to 5 V.
