@@ -50,6 +50,11 @@
 \newcolumntype{M}[1]{>{\hsize=#1\hsize\centering\arraybackslash}X}
 % Light rule between body rows of tables whose cells wrap onto several lines.
 \newcommand{\rowline}{\arrayrulecolor{black!22}\specialrule{.4pt}{2pt}{2pt}\arrayrulecolor{black}}
+% Work phases in the allocation table
+\definecolor{phaseYellow}{RGB}{196,138,0}
+\newcommand{\phaseone}[1]{\textcolor{phaseYellow}{#1}}
+\newcommand{\phasetwo}[1]{\textcolor{accRed}{#1}}
+\newcommand{\phaseboth}[1]{\textcolor{accGreen}{#1}}
 \newcommand{\Path}[1]{\nolinkurl{#1}}
 \begin{document}
 \input{report/titlepage}

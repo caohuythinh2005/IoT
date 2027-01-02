@@ -1,30 +1,32 @@
 \chapter{Phân công công việc}
 
-Trừ ứng dụng Android do Vũ Đức Tâm phát triển và ba thành viên còn lại kiểm thử, nhóm không giao mỗi người một mảng riêng. Từng mảng còn lại được chia đều thành
-bốn phần, mỗi thành viên phụ trách chính một phần (Bảng~\ref{tab:work}). Cách chia này giúp ai cũng nắm được toàn bộ hệ thống, từ mạch điện đến giao diện.
+Công việc được chia theo từng mảng, mỗi phần có một thành viên phụ trách chính (Bảng~\ref{tab:work}). Firmware và ứng dụng
+Android mỗi mảng do một người phụ trách; các mảng còn lại chia cho nhiều người. Dự án triển khai trong hai đợt, đánh dấu bằng màu chữ
+trong bảng: đợt 1 đến báo cáo giữa kỳ, đợt 2 từ sau giữa kỳ đến cuối kỳ.
 
 \begin{table}[H]
 \centering
 \small
 \caption{Phần việc phụ trách chính của các thành viên}
 \label{tab:work}
-\begin{tabularx}{\linewidth}{@{}P{1.6cm} Y Y Y Y@{}}
-\toprule
+\renewcommand{\arraystretch}{1.05}\setlength{\extrarowheight}{1pt}
+\begin{tabularx}{\linewidth}{|P{1.5cm}|Y|Y|Y|Y|}
+\hline
 Mảng & Nguyễn Hà Anh Tuấn \newline 20230076 & Vũ Đức Tâm \newline 20230064 & Nguyễn Đình Tuấn Minh \newline 20230048 & Cao Huy Thịnh \newline 20230069 \\
-\midrule
-Firmware & MQTT qua TLS (đợt 1), kết nối Wi-Fi; cảm biến cửa MC-38 & MQTT qua TLS (đợt 2), bản tin JSON; cảm biến hàng FC-51 & Máy trạng thái ngăn, lưu và khôi phục trạng thái từ flash; đọc 74HC165 & Đọc bàn phím, hiển thị LCD; lọc nhiễu cảm biến, còi, LED \\\rowline
-Backend & Tài khoản, JWT, phân quyền & Gửi hàng, mở khẩn cấp, nhật ký & Cấp và kiểm tra mã, chống dò mã & PostgreSQL, gửi email, triển khai Google Cloud \\\rowline
-Web & Đăng nhập, tổng quan & Gửi hàng, chọn ngăn & Đơn đang xử lý, nhật ký & Thống kê, cấu hình tủ \\\rowline
-Android & Kiểm thử (tester) & Toàn bộ ứng dụng: giao diện shipper và quản trị, gọi REST API & Kiểm thử (tester) & Kiểm thử (tester) \\\rowline
-Lắp mạch, làm tủ & Mạch cảm biến cửa MC-38, còi; lắp vỏ tủ Formex, cửa, bản lề; hỗ trợ lắp mạch vào tủ & Mạch cảm biến hàng FC-51, LED; hỗ trợ đóng tủ, lắp mạch vào tủ & Mạch đọc cảm biến 74HC165; lắp vỏ tủ Formex, cửa, bản lề; hỗ trợ lắp mạch vào tủ & Mạch nguồn, ESP32, LCD, MOSFET, nối dây cảm biến về ESP32; gắn khóa 12\,V; đóng tủ \\\rowline
-Quay demo & Demo web và tủ thật & Demo web và tủ thật; demo ứng dụng Android & Demo web và tủ thật & Demo web và tủ thật \\\rowline
-Kiểm tra chéo & Phần của Tâm, Minh & Phần của Minh, Thịnh & Phần của Thịnh, Tuấn & Phần của Tuấn, Tâm \\
-\bottomrule
+\hline
+Firmware & -- & -- & -- & \phaseboth{Máy trạng thái ngăn, lưu và khôi phục trạng thái từ flash; kết nối Wi-Fi, đồng bộ giờ; đọc cảm biến qua 74HC165, lọc nhiễu; bàn phím, LCD, còi, LED} \\\hline
+Kết nối & \phaseone{MQTT qua TLS} & \phasetwo{MQTT qua TLS từ phần của Tuấn; bản tin JSON; cấu hình kết nối backend với tủ demo} & -- & -- \\\hline
+Wokwi & -- & \phaseone{Demo trên Wokwi} & \phaseone{Thay kết nối bằng broker MQTT công khai} & \phaseone{Sơ đồ mạch, cấu hình mô phỏng ban đầu} \\\hline
+Backend & \phaseone{Nối backend với firmware qua MQTT; cấp và kiểm tra mã, chống dò mã} & \phaseone{Tài khoản, JWT, phân quyền; gửi hàng, mở khẩn cấp, nhật ký} & -- & \phasetwo{PostgreSQL, gửi email, triển khai Google Cloud} \\\hline
+Web & -- & \phaseboth{Đăng nhập, tổng quan, gửi hàng, đơn đang xử lý, nhật ký, tài khoản admin; ghép luồng web với backend} & -- & \phasetwo{Thiết kế lại giao diện: màu sắc, bố cục; đề xuất ngăn theo cỡ kiện; trang thống kê, cấu hình tủ} \\\hline
+Android & -- & \phasetwo{Toàn bộ ứng dụng: giao diện shipper và quản trị, gọi REST API} & -- & -- \\\hline
+Lắp mạch & \phasetwo{Mạch còi, LED} & -- & \phasetwo{Mạch cảm biến cửa MC-38, cảm biến hồng ngoại FC-51, mạch đọc cảm biến 74HC165} & \phasetwo{Mạch nguồn, ESP32, LCD, bàn phím, MOSFET, khóa chốt điện 12\,V, nối dây cảm biến về ESP32} \\\hline
+Làm tủ & \phasetwo{Lắp vỏ tủ Formex, cửa, bản lề} & -- & \phasetwo{Lắp vỏ tủ Formex, cửa, bản lề} & -- \\\hline
+Tích hợp & \phasetwo{Lắp mạch vào tủ} & -- & \phasetwo{Lắp mạch vào tủ} & -- \\\hline
+Quay demo & \phasetwo{Demo web và tủ thật} & \phasetwo{Demo web và tủ thật; demo ứng dụng Android} & \phasetwo{Demo web và tủ thật} & \phasetwo{Demo web và tủ thật} \\\hline
+Kiểm tra chéo & \phasetwo{Phần của Tâm, Minh} & \phasetwo{Phần của Minh, Thịnh} & \phasetwo{Phần của Thịnh, Tuấn} & \phasetwo{Phần của Tuấn, Tâm} \\\hline
 \end{tabularx}
+
+\vspace{4pt}
+{\small\textbf{Chú thích:} \phaseone{chữ vàng} là đợt 1, \phasetwo{chữ đỏ} là đợt 2, \phaseboth{chữ xanh lá} là cả đợt 1 và 2.}
 \end{table}
-
-Bốn thành viên làm việc trực tiếp trong cùng một phòng, cùng quan sát, viết mã, lắp mạch, làm tủ và sửa lỗi. Vì nhiều phần được làm chung,
-lịch sử commit trên GitHub không phản ánh đầy đủ đóng góp của từng người.
-
-Phần của mỗi người được hai thành viên khác kiểm tra chéo. Người kiểm tra đọc lại mã nguồn, soát mạch và thử lại phần đó. Cả nhóm cùng thử nghiệm trên tủ thật, viết
-báo cáo và làm slide.
